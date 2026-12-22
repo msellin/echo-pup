@@ -6,7 +6,8 @@ compatibility_date = "2026-05-01"
 
 [assets]
 directory = "./dist"
-run_worker_first = ["/api/*"]
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/g/*", "/c/*"]
 
 [[d1_databases]]
 binding = "DB"
@@ -34,4 +35,9 @@ simple = { limit = 240, period = 60 }
 name = "BOARD_LIMIT"
 namespace_id = "1704"
 simple = { limit = 480, period = 60 }
+# Group create/join/admin and challenge-link creation.
+[[ratelimits]]
+name = "GROUP_LIMIT"
+namespace_id = "1705"
+simple = { limit = 20, period = 60 }
 # TICKET_SECRET is a Worker secret: npx wrangler secret put TICKET_SECRET (local dev: .dev.vars)

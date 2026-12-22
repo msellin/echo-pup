@@ -24,6 +24,8 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
 | src/render.ts | Canvas drawing (palette and timings from docs/design.md) |
 | src/audio.ts | procedural Web Audio sounds |
 | src/stats.ts | localStorage run log + "Copy my results" |
+| src/groups.ts | group boards (whiteboard), challenge links, Share (all DOM built there) |
+| server/groups.ts, server/pages.ts | group + challenge API; /g and /c pages with per-link Open Graph tags |
 
 ## Team docs
 - docs/product.md: scope, success gates, **friend playtest protocol**, decision rules
@@ -206,3 +208,35 @@ title screen says so. Leaderboard names show up in the report if the player set 
 - Mute is top-left (safe-area aware) and hidden during a run (M still works).
 - The stats notice is HTML (title screen and leaderboard panel), shown only in builds that send stats.
 - Leaderboard (endless) opens on All time while This week has fewer than 10 entries, else This week.
+
+## Group boards, challenge links, Share (2026-12-22)
+For any group (a gym, an office, a class, friends). No accounts: anonymous player ids plus the chosen name.
+- **Make a group**: 🏆 Leaderboard → "👥 Make a group board". Name: same rules as nicknames, up to 24 characters. Gives
+  an **invite link** `/g/<code>` (14 random characters, ~69 bits) and a separate **admin link** `/g/<code>#admin=<secret>`
+  (128 random bits; only its SHA-256 is stored, never derivable from the code; the `#` part never reaches server logs).
+  Up to 5 groups per IP a day.
+- **Join**: opening `/g/<code>` loads the game in today's daily cave and asks "Join <group>?" (asks for a name only if
+  none is saved). One group per player; joining another leaves the old one; Leave is on the board. 40 joins per IP a day.
+- **Board ("whiteboard")**: today's cave ranked within the group (best score per player, "try 4" = scored runs today),
+  "12 of 31 have played today", and week points: 1 per day played + 3/2/1 for that day's top three (Mon–Sun, UTC).
+  Scores are the normal server-verified ones; groups only filter by player id.
+- **Admin link**: rename the group, hide (or show again) an entry. Nothing else. A hidden player who leaves and joins
+  again stays hidden.
+- **Share** (death screen, every mode): "🦇 Echo Pup · <date> / <best of today> (#2 of 12 in <group>) / Beat me: <link>".
+  Native share sheet if there is one, else clipboard, else a text box to copy from. In the daily cave with a name, the
+  link is a **challenge link** `/c/<id>` (signed, stateless: day, score, name): it opens that day's cave with a
+  "Beat Kristi's 1,240" target (turns green when beaten); after that UTC day it says the cave closed and opens today's.
+- **Link previews**: the Worker serves `/g/*` and `/c/*` as the normal page with per-link `og:title`/`og:description`
+  ("Kristi flew 1,240. Beat that." / "Same cave for everyone today. One button. No sign-up."), `og:image` stays og.png.
+- **Platforms**: groups, challenge links and our URL in Share only when `PORTAL === ''` (own site, itch.io; links point
+  to the API host, i.e. the live site). Portal builds (CrazyGames, Poki) forbid links off their site and Poki blocks
+  external requests: no group UI there, and Share copies the score text without any URL.
+- **Database**: `server/migrations/0001_groups.sql` adds `groups` and `group_members` (idempotent). `npm run db:local`
+  applies it locally; for the live database run
+  `npx wrangler d1 execute ping --remote --file=server/migrations/0001_groups.sql` once before deploying this build.
+- **API**: `POST /api/group`, `GET /api/group/<code>`, `POST /api/group/<code>/join`, `POST /api/group/leave`,
+  `POST /api/group/<code>/admin`, `POST /api/challenge`, `GET /api/challenge/<id>` (details at the top of
+  server/groups.ts). New rate limit binding `GROUP_LIMIT` (20/min per IP) for create, join, admin and challenge.
+- Tests: `npm test` (week points, group names) and `npm run test:api` sections 11–14 (codes, joins, one group per
+  player, admin secret, hide, tampered challenge, OG tags, create limit). Checked by eye at 375x812 and 1024x768:
+  create → join from a second origin → board → challenge link (open and closed day) → admin hide.

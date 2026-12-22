@@ -1,0 +1,505 @@
+// Group boards ("whiteboard"), challenge links and Share. Everything is built here in the DOM (own styles), so the
+// shared page markup only needs the existing #share button. Generic wording: a group can be a gym, an office, friends.
+//
+// Links and groups only on our own site and itch (PORTAL === ''): portals forbid links off their site and Poki blocks
+// external requests, so there Share copies text without our URL and no group UI is shown.
+import { Game } from './game';
+import { PORTAL } from './portal';
+import { API, flushPending, getName, playerId, setName } from './net';
+import { GROUP_NAME_MAX, cleanGroupName, groupNameHelp, nameHelp } from './names';
+import { loadBest, saveMode, todayUTC } from './stats';
+
+/** Groups, challenge links and our URL in Share text. */
+export const linksOn = PORTAL === '' && API !== null;
+/** Base of links we hand out: the API host for builds hosted elsewhere (itch), else this site. */
+const base = () => (API || location.origin).replace(/\/+$/, '');
+
+const read = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const write = (k: string, v: string | null) => {
+  try {
+    if (v === null) localStorage.removeItem(k);
+    else localStorage.setItem(k, v);
+  } catch {
+    /* storage unavailable */
+  }
+};
+const readJson = <T>(k: string): T | null => {
+  try {
+    return JSON.parse(read(k) ?? 'null') as T;
+  } catch {
+    return null;
+  }
+};
+
+// --- Links in the address bar. Read before the Game is created (imports run first), so a group or challenge
+//     link opens straight into today's daily cave. -------------------------------------------------------------
+const GROUP_RE = /^\/g\/([a-hjkmnp-z2-9]{14})\/?$/;
+const CHALLENGE_RE = /^\/c\/([A-Za-z0-9_.-]{10,140})\/?$/;
+const linkGroup = linksOn ? GROUP_RE.exec(location.pathname)?.[1] ?? null : null;
+const linkChallenge = linksOn ? CHALLENGE_RE.exec(location.pathname)?.[1] ?? null : null;
+const linkAdmin = linkGroup ? /(?:^#|&)admin=([A-Za-z0-9_-]{22})(?:&|$)/.exec(location.hash)?.[1] ?? null : null;
+if (linkGroup || linkChallenge) saveMode('daily');
+
+// --- Local state ------------------------------------------------------------------------------------------------
+interface MyGroup {
+  code: string;
+  name: string;
+}
+const GROUP_KEY = 'ping.group.v1';
+const adminKey = (code: string) => `ping.groupadmin.${code}`;
+const myGroup = () => {
+  const g = readJson<MyGroup>(GROUP_KEY);
+  return g && typeof g.code === 'string' && typeof g.name === 'string' ? g : null;
+};
+const setMyGroup = (g: MyGroup | null) => write(GROUP_KEY, g ? JSON.stringify(g) : null);
+
+interface Target {
+  name: string;
+  score: number;
+  day: string;
+}
+const TARGET_KEY = 'ping.challenge.v1';
+
+/** Endless best of today (the stored endless best is all-time); daily bests are per day already. */
+const endlessKey = (day: string) => `ping.daybest.endless.${day}`;
+function bestToday(mode: 'endless' | 'daily') {
+  const day = todayUTC();
+  if (mode === 'daily') return loadBest('daily', day).score;
+  return Number(read(endlessKey(day)) ?? 0) || 0;
+}
+
+// --- API --------------------------------------------------------------------------------------------------------
+export interface GroupBoard {
+  code: string;
+  name: string;
+  day: string;
+  members: number;
+  played: number;
+  member: boolean;
+  admin: boolean;
+  today: { name: string; tag: string; score: number; tries: number; me: boolean }[];
+  points: { name: string; tag: string; points: number; days: number; me: boolean }[];
+  hidden?: { name: string; tag: string }[];
+}
+async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, extra: Record<string, string> = {}): Promise<{ ok: boolean; status: number; data: T & { error?: string } }> {
+  try {
+    const res = await fetch(`${API}${path}`, {
+      method,
+      headers: { 'x-player': playerId, ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...extra },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    let data = {} as T & { error?: string };
+    try {
+      data = await res.json();
+    } catch {
+      /* not JSON */
+    }
+    return { ok: res.ok, status: res.status, data };
+  } catch {
+    return { ok: false, status: 0, data: { error: 'offline' } as T & { error?: string } };
+  }
+}
+const fetchGroup = (code: string) => {
+  const secret = read(adminKey(code));
+  return call<GroupBoard>('GET', `/api/group/${code}`, undefined, secret ? { 'x-admin': secret } : {});
+};
+const errText = (e: string | undefined) =>
+  e === 'offline' ? 'No connection. Try again in a moment.' : e === 'slow down' ? 'Too many tries. Wait a bit and try again.' : e === 'full' ? 'This group is full.' : 'Something went wrong. Try again.';
+
+// --- DOM --------------------------------------------------------------------------------------------------------
+const CSS = `
+#gp { position: fixed; inset: 0; z-index: 7; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.65); }
+#gp.open { display: flex; }
+#gp .wb { position: relative; box-sizing: border-box; width: min(460px, calc(100vw - 20px)); max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto;
+  padding: 18px 18px 16px; color: #17222b; background: #f4f6f3; border: 6px solid #b9c0c4; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  font: 600 16px system-ui, -apple-system, sans-serif; -webkit-user-select: text; user-select: text; }
+#gp h2 { margin: 0 40px 2px 0; font: 800 clamp(22px, 7vw, 30px)/1.1 system-ui, sans-serif; color: #0b3d91; overflow-wrap: anywhere; }
+#gp h3 { margin: 16px 0 6px; font: 800 13px system-ui, sans-serif; letter-spacing: .12em; color: #b3261e; }
+#gp p { margin: 6px 0; line-height: 1.35; }
+#gp .sub { color: #4b5a63; font-size: 14px; }
+#gp .big { font-size: 18px; }
+#gp ol { list-style: none; margin: 0; padding: 0; }
+#gp li { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: baseline; padding: 7px 4px; border-bottom: 2px dashed #d3d8da; font-variant-numeric: tabular-nums; }
+#gp li .r { font-weight: 800; color: #4b5a63; }
+#gp li .n { font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gp li .s { font-size: 22px; font-weight: 800; }
+#gp li .t { font-size: 13px; color: #6b7a83; min-width: 40px; text-align: right; }
+#gp li.me .n, #gp li.me .s { color: #0a7a2f; }
+#gp li.h { opacity: .5; }
+#gp li button { padding: 2px 8px; font-size: 12px; }
+#gp .empty { padding: 10px 4px; color: #6b7a83; }
+#gp button { font: 700 15px system-ui, sans-serif; color: #17222b; background: #fff; border: 2px solid #17222b; border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+#gp button.go { color: #fff; background: #0b3d91; border-color: #0b3d91; }
+#gp button.x { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; padding: 0; font-size: 18px; border: none; background: none; }
+#gp .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#gp input, #gp textarea { box-sizing: border-box; width: 100%; font: 600 16px system-ui, sans-serif; color: #17222b; background: #fff; border: 2px solid #8a969c; border-radius: 8px; padding: 9px 10px; margin: 4px 0; }
+#gp textarea { font: 14px ui-monospace, Menlo, monospace; height: 110px; resize: none; }
+#gp label { display: block; margin-top: 10px; font-size: 14px; color: #4b5a63; }
+#gp .err { color: #b3261e; min-height: 1.2em; font-size: 14px; }
+#gp .link { display: flex; gap: 6px; } #gp .link input { flex: 1; min-width: 0; } #gp .link input[readonly] { font: 13px ui-monospace, Menlo, monospace; }
+#gp .note { font-size: 12px; color: #6b7a83; }
+#gt { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 4; display: none; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
+  padding: 7px 14px; border-radius: 999px; font: 700 14px system-ui, sans-serif; color: #000; background: #FFF04D; box-shadow: 0 0 14px rgba(255,240,77,.55); text-align: center; pointer-events: none; }
+#gt.done { background: #39FF14; box-shadow: 0 0 14px rgba(57,255,20,.55); }
+#gt.info { color: #fff; background: rgba(20,30,36,.92); box-shadow: none; border: 1px solid rgba(255,255,255,.3); }
+#glb { display: block; margin: 0 14px 4px; padding: 9px 10px; font-size: 14px; color: #000; background: #f4f6f3; border-color: #f4f6f3; }
+`;
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const fmt = (n: number) => Math.floor(n).toLocaleString('en-US');
+const dayText = (day: string) => new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+let panel: HTMLDivElement;
+let box: HTMLDivElement;
+let banner: HTMLDivElement;
+let onClose: (() => void) | null = null;
+const isOpen = () => panel?.classList.contains('open');
+
+function openPanel(html: string) {
+  box.innerHTML = `<button class="x" aria-label="Close">✕</button>${html}`;
+  box.querySelector('.x')!.addEventListener('click', closePanel);
+  panel.classList.add('open');
+}
+function closePanel() {
+  panel.classList.remove('open');
+  const f = onClose;
+  onClose = null;
+  f?.();
+}
+const $in = <T extends HTMLElement>(sel: string) => box.querySelector(sel) as T;
+
+let bannerUntil = 0;
+function info(text: string, ms = 5000) {
+  banner.className = 'info';
+  banner.textContent = text;
+  bannerUntil = Date.now() + ms;
+}
+
+async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function linkRow(label: string, url: string, note = '') {
+  return `<label>${esc(label)}</label><div class="link"><input readonly value="${esc(url)}"><button data-copy="${esc(url)}">Copy</button></div>${note ? `<div class="note">${esc(note)}</div>` : ''}`;
+}
+function wireCopy() {
+  box.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const ok = await copy(b.dataset.copy!);
+      if (!ok) (b.previousElementSibling as HTMLInputElement).select();
+      b.textContent = ok ? 'Copied ✓' : 'Select + copy';
+      setTimeout(() => (b.textContent = 'Copy'), 1500);
+    }),
+  );
+}
+/** A name field only when no name is saved; returns the saved name or null (with the reason shown). */
+function nameField() {
+  return getName() ? '' : `<label>Your name on the board</label><input class="pname" maxlength="14" autocomplete="nickname" placeholder="Your name">`;
+}
+function takeName(): string | null {
+  const saved = getName();
+  if (saved) return saved;
+  const v = setName($in<HTMLInputElement>('.pname')?.value ?? '');
+  if (!v) $in<HTMLElement>('.err').textContent = nameHelp;
+  else void flushPending(); // runs played before the name was set go to the boards now
+  return v;
+}
+
+// --- Views ------------------------------------------------------------------------------------------------------
+let game: Game;
+
+function playToday() {
+  closePanel();
+  if (game.mode !== 'daily') (document.getElementById('mode') as HTMLButtonElement | null)?.click(); // main's handler switches mode
+}
+
+async function join(code: string, groupName: string) {
+  const name = takeName();
+  if (!name) return;
+  const r = await call<{ name: string }>('POST', `/api/group/${code}/join`, { name });
+  if (!r.ok) {
+    $in<HTMLElement>('.err').textContent = r.data.error === 'name' ? nameHelp : r.data.error === 'not found' ? 'This group no longer exists.' : errText(r.data.error);
+    return;
+  }
+  setMyGroup({ code, name: r.data.name ?? groupName });
+  await showBoard(code);
+}
+
+function showJoin(b: GroupBoard) {
+  const cur = myGroup();
+  openPanel(`<h2>Join ${esc(b.name)}?</h2>
+    <p class="sub">A private board for today's cave. ${b.members} ${b.members === 1 ? 'player' : 'players'} · ${b.played} played today.</p>
+    ${cur && cur.code !== b.code ? `<p class="sub">You'll leave ${esc(cur.name)}.</p>` : ''}
+    ${nameField()}<div class="err"></div>
+    <div class="row"><button class="go">Join</button><button class="no">Not now</button></div>`);
+  $in('.go').addEventListener('click', () => void join(b.code, b.name));
+  $in('.no').addEventListener('click', closePanel);
+  $in<HTMLInputElement>('.pname')?.addEventListener('keydown', (e) => e.key === 'Enter' && void join(b.code, b.name));
+}
+
+function boardHtml(b: GroupBoard) {
+  const hideBtn = (tag: string, hidden: boolean) => (b.admin ? `<button data-hide="${esc(tag)}" data-h="${hidden ? 0 : 1}">${hidden ? 'Show' : 'Hide'}</button>` : '');
+  const today = b.today.length
+    ? `<ol>${b.today
+        .map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="r">${i + 1}</span><span class="n">${esc(r.name)}</span><span class="s">${fmt(r.score)}</span><span class="t">${r.tries > 1 ? `try ${r.tries}` : ''}${hideBtn(r.tag, false)}</span></li>`)
+        .join('')}</ol>`
+    : `<div class="empty">Nobody has flown today's cave yet. Be first.</div>`;
+  const week = b.points.length
+    ? `<ol>${b.points
+        .map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="r">${i + 1}</span><span class="n">${esc(r.name)}</span><span class="s">${r.points}</span><span class="t">${r.days} ${r.days === 1 ? 'day' : 'days'}</span></li>`)
+        .join('')}</ol>`
+    : `<div class="empty">No points yet this week.</div>`;
+  const hidden = b.admin && b.hidden?.length
+    ? `<h3>HIDDEN</h3><ol>${b.hidden.map((r) => `<li class="h"><span class="r">–</span><span class="n">${esc(r.name)}</span><span class="s"></span><span class="t">${hideBtn(r.tag, true)}</span></li>`).join('')}</ol>`
+    : '';
+  const admin = b.admin
+    ? `<h3>ADMIN</h3><label>Group name</label><div class="link"><input class="gname" maxlength="${GROUP_NAME_MAX}" value="${esc(b.name)}"><button class="ren">Rename</button></div>
+       <div class="note">Only people with the admin link can do this. Hide removes someone from this board.</div>`
+    : '';
+  return `<h2>${esc(b.name)}</h2>
+    <p class="sub">${esc(dayText(b.day))} · today's cave</p>
+    <p class="big"><b>${b.played} of ${b.members}</b> ${b.played === 1 && b.members !== 1 ? 'has' : 'have'} played today</p>
+    <h3>TODAY</h3>${today}
+    <h3>THIS WEEK · POINTS</h3>${week}
+    <div class="note">1 point for each day you play, +3 / +2 / +1 for the day's top three.</div>
+    ${hidden}
+    ${b.member ? '' : '<p class="sub">You are not on this board.</p>'}
+    <div class="err"></div>
+    <div class="row">${b.member ? '<button class="go play">Play today\'s cave</button><button class="inv">Invite</button><button class="leave">Leave</button>' : '<button class="go join">Join</button>'}</div>
+    ${admin}`;
+}
+
+async function showBoard(code: string) {
+  const r = await fetchGroup(code);
+  if (!r.ok) {
+    if (r.status === 404) {
+      if (myGroup()?.code === code) setMyGroup(null);
+      openPanel(`<h2>Group not found</h2><p class="sub">This group link doesn't work any more.</p>`);
+    } else openPanel(`<h2>Group board</h2><p class="err">${esc(errText(r.data.error))}</p>`);
+    return;
+  }
+  const b = r.data;
+  const mine = myGroup();
+  if (b.member && (!mine || mine.code !== code || mine.name !== b.name)) setMyGroup({ code, name: b.name });
+  if (!b.member && mine?.code === code) setMyGroup(null);
+  openPanel(boardHtml(b));
+  $in('.play')?.addEventListener('click', playToday);
+  $in('.join')?.addEventListener('click', () => showJoin(b));
+  $in('.inv')?.addEventListener('click', () => showInvite(b.code, b.name));
+  $in('.leave')?.addEventListener('click', async () => {
+    if (!confirm(`Leave ${b.name}?`)) return;
+    const res = await call('POST', '/api/group/leave', {});
+    if (!res.ok) return void ($in<HTMLElement>('.err').textContent = errText(res.data.error));
+    setMyGroup(null);
+    closePanel();
+    info(`You left ${b.name}.`);
+  });
+  const secret = read(adminKey(code));
+  const admin = async (body: Record<string, unknown>) => {
+    const res = await call('POST', `/api/group/${code}/admin`, { secret, ...body });
+    if (!res.ok) return void ($in<HTMLElement>('.err').textContent = res.data.error === 'name' ? groupNameHelp : res.data.error === 'admin' ? 'Admin link not valid.' : errText(res.data.error));
+    await showBoard(code);
+  };
+  $in('.ren')?.addEventListener('click', () => void admin({ name: $in<HTMLInputElement>('.gname').value }));
+  box.querySelectorAll<HTMLButtonElement>('[data-hide]').forEach((btn) => btn.addEventListener('click', () => void admin({ hide: { tag: btn.dataset.hide, hidden: btn.dataset.h === '1' } })));
+}
+
+function showInvite(code: string, name: string, secret?: string) {
+  const invite = `${base()}/g/${code}`;
+  openPanel(`<h2>${esc(name)}</h2>
+    ${secret ? '<p class="sub">Your group board is ready. Share the invite link with your group.</p>' : ''}
+    ${linkRow('Invite link (anyone with it can join)', invite)}
+    ${secret ? linkRow('Admin link: keep it to yourself', `${invite}#admin=${secret}`, 'Lets you rename the group and hide entries. Save it somewhere: it is shown only now.') : ''}
+    <div class="row"><button class="go open">Open board</button>${typeof navigator.share === 'function' ? '<button class="sh">Share invite</button>' : ''}</div>`);
+  wireCopy();
+  $in('.open').addEventListener('click', () => void showBoard(code));
+  $in('.sh')?.addEventListener('click', () => void navigator.share({ text: `Join ${name} on Echo Pup: same cave for everyone today, one button, no sign-up.`, url: invite }).catch(() => {}));
+}
+
+function showCreate() {
+  openPanel(`<h2>Make a group board</h2>
+    <p class="sub">A private board for your gym, office, class or friends: today's cave ranked within the group, plus points for the week. Anyone with the invite link can join. No sign-up.</p>
+    <label>Group name</label><input class="gname" maxlength="${GROUP_NAME_MAX}" placeholder="e.g. Night Owls">
+    ${nameField()}<div class="err"></div>
+    <div class="row"><button class="go">Create</button></div>`);
+  const go = async () => {
+    const err = $in<HTMLElement>('.err');
+    const gname = cleanGroupName($in<HTMLInputElement>('.gname').value);
+    if (!gname) return void (err.textContent = groupNameHelp);
+    const name = takeName();
+    if (!name) return;
+    const r = await call<{ code: string; admin: string; name: string }>('POST', '/api/group', { name: gname });
+    if (!r.ok) return void (err.textContent = r.data.error === 'name' ? groupNameHelp : errText(r.data.error));
+    write(adminKey(r.data.code), r.data.admin);
+    const j = await call('POST', `/api/group/${r.data.code}/join`, { name });
+    if (j.ok) setMyGroup({ code: r.data.code, name: r.data.name });
+    showInvite(r.data.code, r.data.name, r.data.admin);
+  };
+  $in('.go').addEventListener('click', () => void go());
+}
+
+/** Open the group board (or the create form when not in a group). */
+export function openGroups() {
+  const g = myGroup();
+  if (g) void showBoard(g.code);
+  else showCreate();
+}
+
+// --- Challenge target -------------------------------------------------------------------------------------------
+async function loadChallenge(id: string) {
+  const r = await call<Target & { open: boolean }>('GET', `/api/challenge/${encodeURIComponent(id)}`);
+  if (!r.ok) {
+    info(r.status === 404 ? 'That challenge link is broken. Here is today\'s cave.' : 'Could not load the challenge. Here is today\'s cave.', 6000);
+    return;
+  }
+  const c = r.data;
+  if (!c.open) {
+    write(TARGET_KEY, null);
+    info(`The ${dayText(c.day)} cave has closed. Here is today's.`, 8000);
+    return;
+  }
+  write(TARGET_KEY, JSON.stringify({ name: c.name, score: c.score, day: c.day }));
+}
+function tickBanner() {
+  if (Date.now() < bannerUntil) {
+    banner.style.display = game.phase === 'run' || isOpen() ? 'none' : 'block';
+    return;
+  }
+  const t = readJson<Target>(TARGET_KEY);
+  if (!t || t.day !== todayUTC()) {
+    if (t) write(TARGET_KEY, null);
+    banner.style.display = 'none';
+    return;
+  }
+  const show = game.mode === 'daily' && game.phase !== 'run' && !isOpen();
+  banner.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  const beat = loadBest('daily', t.day).score > t.score;
+  banner.className = beat ? 'done' : '';
+  banner.textContent = beat ? `You beat ${t.name}'s ${fmt(t.score)} ✓` : `Beat ${t.name}'s ${fmt(t.score)}`;
+}
+
+// --- Share --------------------------------------------------------------------------------------------------------
+async function shareText(): Promise<string> {
+  const mode = game.mode;
+  const day = todayUTC();
+  const best = bestToday(mode);
+  let line = mode === 'daily' ? `Today's cave: ${fmt(best)}` : `Endless: ${fmt(best)}`;
+  if (!linksOn) return `🦇 Echo Pup · ${dayText(day)}\n${line}\nCan you beat it?`;
+  let link = `${base()}/`;
+  if (mode === 'daily' && getName()) {
+    await flushPending(); // the best run may still be waiting to be sent
+    const g = myGroup();
+    const [ch, gb] = await Promise.all([call<{ id: string }>('POST', '/api/challenge', {}), g ? fetchGroup(g.code) : Promise.resolve(null)]);
+    if (ch.ok && ch.data.id) link = `${base()}/c/${ch.data.id}`;
+    const i = gb?.ok ? gb.data.today.findIndex((r) => r.me) : -1;
+    if (gb?.ok && i >= 0) line += ` (#${i + 1} of ${gb.data.played} in ${gb.data.name})`;
+  }
+  return `🦇 Echo Pup · ${dayText(day)}\n${line}\nBeat me: ${link}`;
+}
+function showText(text: string) {
+  openPanel(`<h2>Share</h2><p class="sub">Copy this text:</p><textarea readonly>${esc(text)}</textarea>`);
+  const ta = $in<HTMLTextAreaElement>('textarea');
+  ta.focus();
+  ta.select();
+}
+/** The Share button (death screen, every mode): native share sheet, else clipboard, else a text box to copy from. */
+export async function shareRun(btn: HTMLButtonElement) {
+  const label = btn.textContent;
+  btn.textContent = '…';
+  const text = await shareText();
+  const done = (t: string) => {
+    btn.textContent = t;
+    setTimeout(() => (btn.textContent = label), 1500);
+  };
+  if (linksOn && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ text });
+      return done(label ?? 'Share');
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return done(label ?? 'Share');
+    }
+  }
+  if (await copy(text)) return done('Copied ✓');
+  done(label ?? 'Share');
+  showText(text);
+}
+
+// --- Setup ----------------------------------------------------------------------------------------------------------
+export function setupGroups(g: Game) {
+  game = g;
+  const style = document.createElement('style');
+  style.textContent = CSS;
+  document.head.appendChild(style);
+  panel = document.createElement('div');
+  panel.id = 'gp';
+  panel.setAttribute('role', 'dialog');
+  panel.innerHTML = '<div class="wb"></div>';
+  box = panel.firstElementChild as HTMLDivElement;
+  banner = document.createElement('div');
+  banner.id = 'gt';
+  document.body.append(panel, banner);
+  panel.addEventListener('pointerdown', (e) => e.stopPropagation());
+  panel.addEventListener('click', (e) => e.target === panel && closePanel());
+  // While a panel is open, keys belong to it (typing, Enter, Escape), never to the game: keys inside the panel stop
+  // at the panel; stray keys (focus on the page) are stopped before the game's window listener sees them.
+  const onKey = (e: KeyboardEvent) => {
+    if (!isOpen()) return;
+    if (e.key === 'Escape') closePanel();
+    e.stopPropagation();
+  };
+  panel.addEventListener('keydown', onKey);
+  addEventListener('keydown', (e) => !panel.contains(e.target as Node) && onKey(e), true);
+
+  // Today's endless best, for Share (the stored endless best is all-time).
+  const prev = game.onDeath;
+  game.onDeath = (newBest) => {
+    prev(newBest);
+    const r = game.lastRecord;
+    if (r && r.mode === 'endless') {
+      const k = endlessKey(todayUTC());
+      if (r.score > Number(read(k) ?? 0)) write(k, String(r.score));
+    }
+  };
+  setInterval(tickBanner, 250);
+  if (!linksOn) return;
+
+  // Entry point in the leaderboard panel (kept in this module; the panel markup is not touched).
+  const lbPanel = document.querySelector('#lb .panel');
+  const tabs = lbPanel?.querySelector('.tabs');
+  if (lbPanel && tabs) {
+    const b = document.createElement('button');
+    b.id = 'glb';
+    const label = () => {
+      const mine = myGroup();
+      b.textContent = mine ? `👥 ${mine.name}: group board` : '👥 Make a group board (gym, office, friends)';
+    };
+    label();
+    lbPanel.insertBefore(b, tabs);
+    b.addEventListener('click', () => {
+      (document.querySelector('#lb .close') as HTMLButtonElement | null)?.click();
+      openGroups();
+    });
+    setInterval(label, 1000);
+  }
+
+  if (linkGroup) {
+    if (linkAdmin) write(adminKey(linkGroup), linkAdmin);
+    void fetchGroup(linkGroup).then((r) => {
+      if (!r.ok) return void info(r.status === 404 ? 'That group link does not work.' : errText(r.data.error), 6000);
+      if (r.data.member || r.data.admin) void showBoard(linkGroup);
+      else showJoin(r.data);
+    });
+  }
+  if (linkChallenge) void loadChallenge(linkChallenge);
+  if (linkGroup || linkChallenge) history.replaceState(null, '', '/' + location.search);
+}
