@@ -66,9 +66,15 @@ score: this name and a random player ID." (only while the name is asked). Issues
 **Dates (portal checked 2026-12-22):** new submissions from new developers are paused from 21 Dec to 10 Jan. You can
 prepare a draft now and submit from 10 Jan. One game in review at a time; 3 rejections in a row mean a 14-day wait.
 
-**Before you start:** their /submit page asks you to confirm six statements first. Read all six there; only one was written
-down here: "the first minute makes it clear what to do". It was not true on 2026-12-22 (33 of 36 phone runs ended in under
-5 s, mostly on the ceiling; see `dev/active/HANDOVER.md`). Don't tick it until you believe it.
+**Before you start:** their /submit page asks you to confirm these six statements in your own name (from the owner's
+screenshot, 2026-12-22):
+- [x] Loads and plays in desktop Chrome within 20 seconds, no errors (confirm once in their preview tool)
+- [ ] Tested and works on mobile, or it's marked desktop only (open the preview on a real phone first)
+- [x] Default language is English
+- [ ] The first minute makes it clear what to do, minimal reading or instructions needed (**not true yet:** half of the real
+      phone players never lasted 4 seconds; see task 1 in `docs/roadmap.md`)
+- [x] Someone other than you has tested and played the game start to finish
+- [x] Not an asset-based template or a 1:1 clone. I own or have the rights to all code, art, and sound
 
 1. Sign in, complete the profile and payout details, then choose "Submit a game". (The form's exact step names were not
    checked: match by what each field asks for.)

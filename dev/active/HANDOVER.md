@@ -17,6 +17,8 @@ Owner has two "Margus" rows again on today, week and all time (his phone is a se
 Our recommendation is the first task: soft walls in the opening. It replaces the older "gentler start" (slower clock) idea.
 **Real people so far, without the owner and test runs:** 8 phone players. 4 never lasted 4 seconds (one of them tried 27 times), 4 did
 well (290, 1002, 1738, 2284).
+**CrazyGames kit is final for this version** (privacy line in, six statements listed in `docs/crazygames.md`, two not true or not checked
+yet). Rebuild the zip after any game change. Tiny known flaw: at 667x331 in English the death panel can end 11 px below the screen.
 **There is no gym launch.** The owner just shares the link with people he trains with; it is already shared.
 
 **Waiting for the owner's decision (asked, not answered; do not build without an OK):**

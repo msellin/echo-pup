@@ -223,7 +223,12 @@
       /* Short screens: tighter. Short landscape: info left, buttons right, so the card stays clear of the fatal rock. */
       @media (max-height: 640px) and (orientation: portrait) { #dp .card { gap: 10px; padding: 12px 14px 14px; } #dp .info { gap: 6px; } #dp .score { font-size: var(--fs-40); } }
       @media (max-height: 520px) and (orientation: landscape) {
-        #dp .card { width: min(500px, calc(100vw - 16px)); display: grid; grid-template-columns: 1fr 1fr; align-items: center; column-gap: 12px; padding: 12px; }
+        #dp .card { width: min(500px, calc(100vw - 16px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; column-gap: 12px; padding: 12px; }
+        #dp .row2, #dp .seg { grid-auto-columns: auto; } #dp .seg { grid-template-columns: auto auto; }
+        #dp .info { min-width: 0; }
+        #dp .acts .row2 button, #dp .acts .seg button { padding: 0 6px; font-size: 13px; gap: 5px; letter-spacing: 0; min-width: 0; }
+        :lang(et) #dp .acts .seg .ico { display: none; }
+        #dp #startname form { max-width: 100%; } #dp #startname input { width: auto; flex: 1 1 110px; min-width: 0; max-width: 150px; } #dp #startname button { padding: 0 10px; }
         #dp .acts button { letter-spacing: .03em; }
         #dp .info { gap: 6px; }
         #dp .score { font-size: 52px; }
