@@ -8,7 +8,7 @@
 import { BUILD_ID } from '../src/config';
 import type { Db } from './api';
 
-export interface Scripted { ip: string; score: number; durS: number }
+export interface Scripted { ip: string; score: number; durS: number; cause?: string | null; pings?: number | null }
 export interface Candidate { board: string; player: string; score: number; ticks: number; taps: string; ip: string | null }
 
 const MIN_SCORE = 500; // short runs often end alike, so a person on the same connection could match a scripted one
@@ -25,7 +25,10 @@ export function findBots(scripted: Scripted[], scores: Candidate[]): Candidate[]
   const ips = new Set(scripted.map((s) => s.ip));
   return scores.filter((c) => {
     if (c.score < MIN_SCORE) return false;
-    if (scripted.some((s) => s.score === c.score && Math.abs(s.durS - c.ticks / 120) < 0.3)) return true;
+    // Every run that gets out of a cave lasts equally long (speed follows distance), so there the length says nothing:
+    // the number of taps must match too.
+    const sameTaps = (s: Scripted) => s.cause !== 'escaped' || s.pings === (JSON.parse(c.taps) as { t: number[] }).t.length;
+    if (scripted.some((s) => s.score === c.score && Math.abs(s.durS - c.ticks / 120) < 0.3 && sameTaps(s))) return true;
     if (!c.ip || !ips.has(c.ip)) return false;
     const t = (JSON.parse(c.taps) as { t: number[] }).t;
     return t.length >= 100 && tenths(t) >= 0.45;
@@ -35,7 +38,8 @@ export function findBots(scripted: Scripted[], scores: Candidate[]): Candidate[]
 async function scriptedRuns(db: Db, since: number): Promise<Scripted[]> {
   const r = await db
     .prepare(
-      `SELECT ip, json_extract(data, '$.score') AS score, json_extract(data, '$.durS') AS durS FROM runlog
+      `SELECT ip, json_extract(data, '$.score') AS score, json_extract(data, '$.durS') AS durS,
+         json_extract(data, '$.deathCause') AS cause, json_extract(data, '$.pings') AS pings FROM runlog
        WHERE build = ? AND at > ? AND json_extract(data, '$.input') NOT IN ('touch', 'mouse', 'pen', 'keyboard', 'pointer') ORDER BY at DESC LIMIT 2000`,
     )
     .bind(BUILD_ID, since)

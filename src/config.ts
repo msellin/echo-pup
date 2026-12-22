@@ -68,5 +68,10 @@ export type Cfg = typeof CFG;
 
 export const BUILD_ID = 'proto-8';
 
+/** The finishable Daily cave (docs/three-modes-plan.md §1; the rule itself is in src/escape.ts). Game and server both
+ *  read this. `from` is the first UTC day with the rule: set it to the release Monday, and bump BUILD_ID in the same
+ *  commit (an older page would fly on past 500 m and have its run refused). An object so that tests can move the date. */
+export const ESCAPE = { from: '2099-01-05', m: 500, bonus: 2500 };
+
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

@@ -39,7 +39,7 @@ game.home = homeState();
 let handTaps = 0; // taps in this run that came from a real finger, mouse or key
 game.onDeath = () => {
   if (game.lastRecord && game.taps.length - handTaps > 2) game.lastRecord.auto = true; // a script: listed, not ranked
-  sfx.death();
+  if (!game.escaped) sfx.death(); // getting out is no crash
   addToRecords(metres(game.px), game.longestSilence, game.maxMult, Math.floor(game.score));
   lb.onDeath();
   telemetry.onDeath();

@@ -29,13 +29,14 @@ for (const [p, rs] of byPlayer) {
   const first = logs.slice(0, 3), last = logs.length >= 8 ? logs.slice(-3) : [];
   const am = (ls: RunLog[]) => med(ls.map((l) => l.avgMult ?? 1));
   const restarted = logs.length > 1;
-  const seen = logs.filter((l) => l.fatalWall !== 'never').length;
+  const crashes = logs.filter((l) => l.deathCause !== 'escaped'); // getting out is no death
+  const seen = crashes.filter((l) => l.fatalWall !== 'never').length;
   if (restarted) g2++;
   if (logs.length >= 8 || play >= 180) g5++;
   if (last.length) { g4n++; if (am(last) >= am(first) * 1.15) g4++; }
-  fair += seen; deaths += logs.length;
+  fair += seen; deaths += crashes.length;
   const label = (rs.find((r) => r.name)?.name ?? '#' + p.slice(0, 6)).padEnd(14).slice(0, 14);
-  console.log(`${label}  ${String(logs.length).padStart(4)}  ${(Math.round(play) + 's').padStart(5)}  ${String(Math.max(...logs.map((l) => l.score))).padStart(4)}  ${f1(med(first.map((l) => l.durS))).padStart(6)} → ${f1(med(last.map((l) => l.durS))).padEnd(6)}  ${am(first).toFixed(2).padStart(7)} → ${(last.length ? am(last).toFixed(2) : '–').padEnd(8)}  ${restarted ? 'yes' : 'no '}        ${seen}/${logs.length}`);
+  console.log(`${label}  ${String(logs.length).padStart(4)}  ${(Math.round(play) + 's').padStart(5)}  ${String(Math.max(...logs.map((l) => l.score))).padStart(4)}  ${f1(med(first.map((l) => l.durS))).padStart(6)} → ${f1(med(last.map((l) => l.durS))).padEnd(6)}  ${am(first).toFixed(2).padStart(7)} → ${(last.length ? am(last).toFixed(2) : '–').padEnd(8)}  ${restarted ? 'yes' : 'no '}        ${seen}/${crashes.length}`);
 }
 const n = byPlayer.size;
 console.log(`
