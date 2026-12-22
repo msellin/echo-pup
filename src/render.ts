@@ -32,6 +32,42 @@ function mix(a: string, b: string, t: number): string {
   return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`;
 }
 
+/** The bat's shape at the origin (world units). f: wing height factor (1 = held up, negative = pushed down). */
+function batShape(ctx: CanvasRenderingContext2D, f: number, flash: boolean) {
+  ctx.save();
+  ctx.translate(0, -2);
+  ctx.scale(1, f);
+  ctx.translate(0, 2);
+  ctx.fillStyle = flash ? '#FFFFFF' : COL.wing;
+  ctx.beginPath();
+  ctx.moveTo(4, -2);
+  ctx.lineTo(-2, -16);
+  ctx.lineTo(-16, -12);
+  ctx.quadraticCurveTo(-13, -8, -12, -4); // three scallops on the trailing edge
+  ctx.quadraticCurveTo(-9, -6, -7, -1);
+  ctx.quadraticCurveTo(-4, -3, -2, 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = flash ? '#FFFFFF' : COL.player;
+  ctx.beginPath();
+  ctx.moveTo(13, 1); // snout
+  ctx.lineTo(8, -4);
+  ctx.lineTo(7, -11); // front ear
+  ctx.lineTo(4, -5);
+  ctx.lineTo(1, -11); // back ear
+  ctx.lineTo(0, -4);
+  ctx.lineTo(-8, 1);
+  ctx.lineTo(-2, 5);
+  ctx.lineTo(7, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.arc(7.5, -0.5, 1.3, 0, Math.PI * 2); // eye
+  ctx.fill();
+}
+
 interface Mote {
   x: number;
   y: number;
@@ -60,7 +96,11 @@ export class Renderer {
   private flashes: Seg[] = [];
   private wallColors: string[] = [];
   private vignette: HTMLCanvasElement | null = null;
-  private title: HTMLCanvasElement | null = null;
+  private wordmark: HTMLCanvasElement | null = null; // title wordmark (bat glyph + "ECHO PUP"), pre-rendered per resize
+  private wordPad = 0; // glow padding around the wordmark's content box, CSS px
+  private attract = false; // title screen: the bat flies a demo in the centre (render only)
+  private fromTitle = false; // this run started from the title: no roost flip, the camera eases to the play position
+  private fracNow = CFG.playerScreenFrac; // the bat's screen x this frame (frac, or the centre on the title)
   private trail: [number, number][] = [];
   private motes: Mote[] = [];
   private motesFor: unknown = null;
@@ -74,6 +114,10 @@ export class Renderer {
   challenge: () => { name: string; score: number } | null = () => null;
   /** First-run rescue is slowing the clock (set by main): show the prompt. */
   rescue = false;
+  /** Game time when the first-run ceiling hint started (set by main), -1 when none. */
+  ceilHintAt = -1;
+  /** Top of the HTML bottom bar (CSS px, 0 when hidden): title text stays above it. */
+  bottomTop = 0;
   statsNotice = false; // set by main.ts; the notice itself is in the HTML now
   ticketWait: () => boolean = () => false; // a ranked cave is being fetched
   // Player position interpolated between the last two physics steps (smooth on 144 Hz screens).
@@ -84,6 +128,7 @@ export class Renderer {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
     this.resize();
     addEventListener('resize', () => this.resize());
+    void document.fonts?.ready.then(() => this.buildCaches()); // a web display font may load after the first frame
   }
 
   resize() {
@@ -129,37 +174,45 @@ export class Renderer {
     vc.fillStyle = gr;
     vc.fillRect(0, 0, W, H);
     this.vignette = v;
-    // V5 title, pre-rendered with letter spacing and glow.
-    const px = (this.cssH > this.cssW ? 56 : 72) * this.dpr;
+    // Title wordmark (polish review 2, item 3): the in-game bat at about 3x beside "ECHO PUP" in the display font,
+    // cyan with an 18 px glow. Pre-rendered once per resize; drawHud scales it down to fit short screens.
+    const px = clamp(this.cssW * 0.09, 44, 96) * this.dpr;
+    const pad = 24 * this.dpr;
     const t = document.createElement('canvas');
     const tc = t.getContext('2d')!;
     tc.font = FONT(px, 800);
     const letters = 'ECHO PUP'.split('');
-    const sp = px * 0.18;
+    const sp = px * 0.06;
     const widths = letters.map((ch) => tc.measureText(ch).width);
-    const total = widths.reduce((a, b) => a + b, 0) + sp * (letters.length - 1);
-    t.width = Math.ceil(total + 24 * this.dpr);
-    t.height = Math.ceil(px * 1.4);
+    const textW = widths.reduce((a, b) => a + b, 0) + sp * (letters.length - 1);
+    const bs = px / 30; // bat glyph scale: about 3x the in-game bat at 96 px
+    const batW = 30 * bs;
+    const gap = px * 0.2;
+    t.width = Math.ceil(pad * 2 + batW + gap + textW);
+    t.height = Math.ceil(pad * 2 + px * 0.95);
+    const base = pad + px * 0.83; // cap height of the type is about 0.72 em; the bat sits a little higher
     tc.font = FONT(px, 800);
-    tc.textBaseline = 'middle';
-    tc.lineJoin = 'round';
+    tc.textBaseline = 'alphabetic';
+    tc.save();
+    tc.translate(pad + batW * 0.55, base - px * 0.42);
+    tc.rotate(-0.18);
+    tc.scale(bs, bs);
+    tc.shadowColor = 'rgba(255,159,28,0.55)';
+    tc.shadowBlur = 14 * this.dpr;
+    batShape(tc, 1, false);
+    tc.restore();
     for (const pass of [0, 1]) {
-      let x = 12 * this.dpr;
+      let x = pad + batW + gap;
+      tc.shadowColor = pass === 0 ? 'rgba(0,245,255,0.9)' : 'transparent';
+      tc.shadowBlur = pass === 0 ? 18 * this.dpr : 0;
+      tc.fillStyle = COL.wall;
       letters.forEach((ch, i) => {
-        if (pass === 0) {
-          tc.globalAlpha = 0.25;
-          tc.strokeStyle = COL.wall;
-          tc.lineWidth = 6 * this.dpr;
-          tc.strokeText(ch, x, t.height / 2);
-        } else {
-          tc.globalAlpha = 1;
-          tc.fillStyle = COL.wall;
-          tc.fillText(ch, x, t.height / 2);
-        }
+        tc.fillText(ch, x, base);
         x += widths[i] + sp;
       });
     }
-    this.title = t;
+    this.wordmark = t;
+    this.wordPad = pad / this.dpr;
     this.ctx.font = FONT(this.cssH > this.cssW ? 32 : 36);
     this.digitW = this.ctx.measureText('0').width;
   }
@@ -198,7 +251,18 @@ export class Renderer {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-    const camX = this.ix - this.viewW * this.frac;
+    // Title: the bat flies in the screen centre; after the first tap the camera eases to the play position over
+    // 300 ms (render only: the world and the physics are the same, only the view moves).
+    this.attract = g.phase === 'ready' && g.firstRunOfSession;
+    if (g.phase === 'ready') this.fromTitle = this.attract;
+    else if (g.phase === 'dead') this.fromTitle = false;
+    const sinceStart = g.time - g.runStart;
+    this.fracNow = this.frac;
+    if (this.attract) this.fracNow = 0.5;
+    else if (this.fromTitle && g.phase === 'run' && sinceStart < 0.3 && !this.calm)
+      this.fracNow = 0.5 + (this.frac - 0.5) * (1 - Math.pow(1 - sinceStart / 0.3, 3));
+    if (this.attract && !this.calm) this.iy += 4 * Math.sin((g.time * Math.PI * 2) / 1.6); // a slow hover bob
+    const camX = this.ix - this.viewW * this.fracNow;
     this.camX = camX;
     // V10 shake: ±9 px over 180 ms, ease-out-cubic, after an 80 ms hit-stop.
     let shake = 0;
@@ -601,7 +665,7 @@ export class Renderer {
       // Roost: on the ready screen the bat hangs upside down under a small ledge; the first tap flips it upright
       // within 160 ms. Visual only: the physics body is the same circle throughout.
       const sinceStart = g.time - g.runStart;
-      const hang = g.phase === 'ready' ? 1 : g.phase === 'run' && sinceStart < 0.16 ? 1 - sinceStart / 0.16 : 0;
+      const hang = g.phase === 'ready' && !this.attract ? 1 : g.phase === 'run' && sinceStart < 0.16 && !this.fromTitle ? 1 - sinceStart / 0.16 : 0;
       if (hang > 0) {
         ctx.globalAlpha = 0.7 * hang;
         ctx.strokeStyle = COL.wall;
@@ -636,41 +700,17 @@ export class Renderer {
     let f = 1;
     if (g.phase === 'run' && g.lastPingAt >= 0 && sincePing < 0.18) {
       f = sincePing < 0.07 ? 1 - 1.7 * (sincePing / 0.07) : -0.7 + 1.7 * ((sincePing - 0.07) / 0.11); // down 70 ms, up 110 ms
+    } else if (this.attract) {
+      // Title demo: a wing beat with each demo ping, a slow glide flutter between them.
+      const last = g.rings[g.rings.length - 1];
+      const s = last ? g.time - last.t0 : 9;
+      if (this.calm) f = 1;
+      else if (s < 0.18) f = s < 0.07 ? 1 - 1.7 * (s / 0.07) : -0.7 + 1.7 * ((s - 0.07) / 0.11);
+      else f = 0.85 + 0.15 * Math.sin((g.time * Math.PI * 2) / 0.8);
     } else if (g.phase !== 'run') {
       f = g.phase === 'ready' ? 0.35 + 0.08 * Math.sin((g.time * Math.PI * 2) / 2.4) : 1 - 0.33 * (0.5 + 0.5 * Math.sin((g.time * Math.PI * 2) / 1.2)); // hanging: wing folded, slow breath
     }
-    ctx.save();
-    ctx.translate(0, -2);
-    ctx.scale(1, f);
-    ctx.translate(0, 2);
-    ctx.fillStyle = flash ? '#FFFFFF' : COL.wing;
-    ctx.beginPath();
-    ctx.moveTo(4, -2);
-    ctx.lineTo(-2, -16);
-    ctx.lineTo(-16, -12);
-    ctx.quadraticCurveTo(-13, -8, -12, -4); // three scallops on the trailing edge
-    ctx.quadraticCurveTo(-9, -6, -7, -1);
-    ctx.quadraticCurveTo(-4, -3, -2, 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-    ctx.fillStyle = flash ? '#FFFFFF' : COL.player;
-    ctx.beginPath();
-    ctx.moveTo(13, 1); // snout
-    ctx.lineTo(8, -4);
-    ctx.lineTo(7, -11); // front ear
-    ctx.lineTo(4, -5);
-    ctx.lineTo(1, -11); // back ear
-    ctx.lineTo(0, -4);
-    ctx.lineTo(-8, 1);
-    ctx.lineTo(-2, 5);
-    ctx.lineTo(7, 5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.arc(7.5, -0.5, 1.3, 0, Math.PI * 2); // eye
-    ctx.fill();
+    batShape(ctx, f, flash);
   }
 
   private text(s: string, x: number, y: number, px: number, color: string, align: CanvasTextAlign = 'center', alpha = 1) {
@@ -688,16 +728,22 @@ export class Renderer {
   }
 
   // V13: fixed-advance digits so the score doesn't jitter while counting.
-  private number(n: number, cx: number, y: number, px: number, color: string) {
+  private number(n: number, cx: number, y: number, px: number, color: string, glow = false) {
     const ctx = this.ctx;
     ctx.font = FONT(px);
     const adv = this.ctx.measureText('0').width;
     const s = String(n);
     let x = cx - (adv * s.length) / 2 + adv / 2;
+    if (glow) {
+      ctx.shadowColor = 'rgba(255,255,255,0.35)';
+      ctx.shadowBlur = 10 * this.dpr;
+    }
     for (const ch of s) {
       this.text(ch, x, y, px, color);
       x += adv;
     }
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
   }
 
   /** Greedy word wrap at the given font size. */
@@ -736,36 +782,17 @@ export class Renderer {
     const top = m + this.safeTop;
     const right = W - m - this.safeRight;
 
-    if (g.mode === 'daily') this.text(`DAILY CAVE ${g.day.slice(5)}`, right, top + 20, 14, COL.hud2, 'right'); // not magenta: that is the rock colour
+    // Daily mode: a small chip top right (not magenta: that is the rock colour). Under BEST when that shows there.
+    const bestTopRight = g.phase !== 'run' && g.best.score > 0;
+    if (g.mode === 'daily') this.chip(`DAILY ${g.day.slice(5)}`, right, bestTopRight ? top + 22 : top);
 
     if (g.phase === 'ready') {
-      const title = g.firstRunOfSession && this.title;
-      if (title) {
-        // V5 title screen.
-        const fit = Math.min(1, (W * 0.9) / (title.width / this.dpr)); // narrow phones: shrink to fit
-        const tw = (title.width / this.dpr) * fit;
-        const th = (title.height / this.dpr) * fit;
-        const cy = Math.max(H * (portrait ? 0.2 : 0.32), this.titleTop + th / 2 + 6); // below a challenge pill
-        ctx.drawImage(title, W / 2 - tw / 2, cy - th / 2, tw, th);
-        let y = cy + th / 2 + 6;
-        for (const line of this.wrap(TAGLINES[TAGLINE], W - 32, portrait ? 15 : 17)) {
-          this.text(line, W / 2, y, portrait ? 15 : 17, COL.hud, 'center', 0.85);
-          y += 20;
-        }
-        if (ROTATE_HINT && portrait) {
-          y += 4;
-          for (const line of this.wrap('↻ Turn your screen sideways to see further ahead', W - 32, 14)) {
-            this.text(line, W / 2, y, 14, COL.hud2, 'center', 0.9);
-            y += 18;
-          }
-        }
-        this.text('TAP TO PING', W / 2, H * 0.68, 18, COL.hud, 'center', this.pulse(g.time));
-      } else if (!g.paused) {
+      if (this.attract && this.wordmark) this.drawTitle(g, top);
+      else if (!g.paused) {
         this.text('TAP TO GO', W / 2, H / 2 + 60, 16, COL.hud, 'center', this.pulse(g.time) * 0.9);
+        if (g.mode === 'daily') this.text(this.nextCave(), W / 2, H / 2 - 64, 14, COL.hud2);
+        if (this.ticketWait()) this.text('GETTING RANKED CAVE…', W / 2, H / 2 + 84, 14, COL.hud2, 'center', 0.8);
       }
-      // Above the tap prompt on the title screen, above the bat otherwise: the name field and buttons sit below.
-      if (g.mode === 'daily') this.text(this.nextCave(), W / 2, title ? H * 0.68 - 28 : H / 2 - 64, 14, COL.hud2);
-      if (this.ticketWait()) this.text('GETTING RANKED CAVE…', W / 2, title ? H * 0.68 - (g.mode === 'daily' ? 48 : 28) : H / 2 + 84, 14, COL.hud2, 'center', 0.8);
       if (g.best.score > 0) this.text(`BEST ${g.best.score}`, right, top, 14, COL.hud2, 'right');
       if (g.paused) this.drawPaused();
       return;
@@ -774,53 +801,344 @@ export class Renderer {
     const score = Math.floor(g.score);
     // "New best" only means something against an earlier run, and not for a tiny score.
     const beating = this.prevBest > 0 && score > this.prevBest && score >= 100;
-    if (g.phase === 'run') this.number(score, W / 2, top, portrait ? 32 : 36, COL.hud);
-    if (g.best.score > 0) this.text(`BEST ${Math.max(g.best.score, score)}`, right, top, 14, beating ? COL.green : COL.hud2, 'right');
-    if (beating && g.phase === 'run' && g.newBestAt >= 0 && g.time - g.newBestAt < 0.9) this.text('NEW BEST', W / 2, top + 42, 14, COL.green);
-
-    // Multiplier + V12 silence pips (x2..x5), the next pip fills during silence. Hidden while paused: mute sits there.
-    if (g.phase === 'run' && !g.paused) {
-      const mx = portrait ? W / 2 - 30 : m + this.safeLeft;
-      const my = portrait ? top + 44 : top;
-      const since = g.time - g.multChangedAt;
-      const u = clamp(since / 0.15, 0, 1);
-      const back = 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2); // ease-out-back
-      const popS = !this.calm && g.multUp && since < 0.15 ? 1.4 - 0.4 * back : 1;
-      const flash = !this.calm && !g.multUp && since < 0.1;
-      ctx.save();
-      ctx.translate(mx, my);
-      ctx.scale(popS, popS);
-      this.text(`x${g.mult}`, 0, 0, 24, flash ? COL.hud : COL.green, 'left');
-      ctx.restore();
-      const charge = clamp(g.silentAcc / CFG.silenceStepS, 0, 1);
-      const pulse = !this.calm && g.mult >= CFG.maxMult ? 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 4)) : 1;
-      ctx.fillStyle = COL.green;
-      for (let i = 0; i < CFG.maxMult - 1; i++) {
-        const px = mx + i * 16;
-        const py = my + 30;
-        ctx.globalAlpha = 0.25;
-        ctx.fillRect(px, py, 12, 6);
-        const full = i < g.mult - 1;
-        const filling = i === g.mult - 1 && g.mult < CFG.maxMult;
-        if (full || filling) {
-          ctx.globalAlpha = full ? pulse : 0.8;
-          ctx.fillRect(px, py, full ? 12 : 12 * charge, 6);
-        }
+    // HUD as one unit (polish review 2, item 6): score, the multiplier pill under it, then a small BEST label.
+    const sPx = portrait || W < 600 ? 34 : 40;
+    const pillY = top + sPx + 6;
+    let hudBottom = top;
+    if (g.phase === 'run') {
+      this.number(score, W / 2, top, sPx, COL.hud, true);
+      this.drawMultPill(g, W / 2, pillY);
+      hudBottom = pillY + 22;
+      let label = '';
+      let col = '#B8C2CA';
+      if (beating) {
+        label = 'NEW BEST';
+        col = COL.green;
+      } else if (this.prevBest > 0 && score >= this.prevBest * 0.75) label = `BEST ${this.prevBest} · ${this.prevBest - score} TO GO`;
+      if (label) {
+        this.label(label, W / 2, hudBottom + 6, col);
+        hudBottom += 24;
       }
-      ctx.globalAlpha = 1;
       // A rise is also shown beside the bat, where the eyes are.
-      if (g.multUp && g.multChangedAt >= 0 && since < 0.4) {
-        const bx = (this.viewW * this.frac) * this.scale;
+      const since = g.time - g.multChangedAt;
+      if (!g.paused && g.multUp && g.multChangedAt >= 0 && since < 0.4) {
+        const bx = this.viewW * this.fracNow * this.scale;
         this.text(`x${g.mult}`, bx + 22, this.offY + this.iy * this.scale - 30, 18, COL.green, 'left');
       }
-    }
+    } else if (g.best.score > 0) this.text(`BEST ${Math.max(g.best.score, score)}`, right, top, 14, beating ? COL.green : COL.hud2, 'right');
 
+    if (g.phase === 'run' && !g.paused) this.drawCeilingHint(g, hudBottom);
     if (this.rescue && g.phase === 'run') {
       const by = this.offY + this.iy * this.scale;
-      this.text('TAP TO FLY UP', W / 2, Math.max(top + 40, by - 70), 22, COL.hud, 'center', this.pulse(g.time * 2));
+      this.text('TAP TO FLY UP', W / 2, Math.max(hudBottom + 16, by - 70), 22, COL.hud, 'center', this.pulse(g.time * 2));
     }
     if (g.phase === 'dead') this.drawDeathPanel(g, score, top, portrait);
     if (g.paused) this.drawPaused();
+  }
+
+  /** Rounded-rectangle path (CSS px). */
+  private rr(x: number, y: number, w: number, h: number, r: number) {
+    const ctx = this.ctx;
+    r = Math.min(r, h / 2, w / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /** Letter spacing for small caps labels, where the browser supports it on canvas. */
+  private spacing(v: string) {
+    const c = this.ctx as CanvasRenderingContext2D & { letterSpacing?: string };
+    if ('letterSpacing' in c) c.letterSpacing = v;
+  }
+
+  /** 12 px caps label (600 weight, .08em spacing, never the dim grey at this size). */
+  private label(s: string, cx: number, y: number, color: string, align: CanvasTextAlign = 'center') {
+    const ctx = this.ctx;
+    this.spacing('0.08em');
+    ctx.font = FONT(12, 600);
+    ctx.textAlign = align;
+    ctx.textBaseline = 'top';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#000';
+    ctx.strokeText(s, cx, y);
+    ctx.fillStyle = color;
+    ctx.fillText(s, cx, y);
+    this.spacing('0px');
+  }
+
+  /** Small outlined chip, right-aligned at x (DAILY 12-22). */
+  private chip(s: string, x: number, y: number) {
+    const ctx = this.ctx;
+    this.spacing('0.08em');
+    ctx.font = FONT(12, 600);
+    const w = ctx.measureText(s).width + 16;
+    this.spacing('0px');
+    this.rr(x - w, y, w, 20, 10);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    this.label(s, x - w / 2, y + 4, '#B8C2CA');
+  }
+
+  /** The multiplier pill under the score: "x3" and the silence pips, one step brighter per level. A ping that costs a
+   *  level flashes it white for 100 ms and shakes it 3 px for 150 ms (no red: red is the crash colour). */
+  private drawMultPill(g: Game, cx: number, y: number) {
+    const ctx = this.ctx;
+    const h = 22;
+    const n = CFG.maxMult - 1;
+    const pipsW = n * 14 + (n - 1) * 4;
+    ctx.font = FONT(15, 800);
+    const lw = ctx.measureText(`x${CFG.maxMult}`).width;
+    const w = 12 + lw + 8 + pipsW + 12;
+    const since = g.time - g.multChangedAt;
+    const lost = !g.multUp && g.multChangedAt >= 0 && since < 0.15;
+    const flash = lost && since < 0.1;
+    const shake = lost && !this.calm ? 3 * Math.sin(since * Math.PI * 2 * 20) * (1 - since / 0.15) : 0;
+    const u = clamp(since / 0.15, 0, 1);
+    const back = 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2); // ease-out-back
+    const pop = !this.calm && g.multUp && since < 0.15 ? 1.25 - 0.25 * back : 1;
+    const level = g.mult >= 3 ? 1 : g.mult === 2 ? 0.7 : 0.4;
+    ctx.save();
+    ctx.translate(cx + shake, y + h / 2);
+    ctx.scale(pop, pop);
+    const x0 = -w / 2;
+    const y0 = -h / 2;
+    this.rr(x0, y0, w, h, h / 2);
+    if (g.mult >= 3) {
+      ctx.globalAlpha = 0.25; // soft glow from x3
+      ctx.strokeStyle = COL.green;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = flash ? 'rgba(255,255,255,0.3)' : `rgba(57,255,20,${0.12 * (0.5 + level / 2)})`;
+    ctx.fill();
+    ctx.globalAlpha = flash ? 1 : level;
+    ctx.strokeStyle = flash ? COL.hud : 'rgba(57,255,20,0.5)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = flash ? COL.hud : COL.green;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`x${g.mult}`, x0 + 12, 1);
+    const charge = clamp(g.silentAcc / CFG.silenceStepS, 0, 1);
+    const pulse = !this.calm && g.mult >= CFG.maxMult ? 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 4)) : 1;
+    for (let i = 0; i < n; i++) {
+      const px = x0 + 12 + lw + 8 + i * 18;
+      ctx.globalAlpha = 0.25 * level + 0.1;
+      this.rr(px, -2, 14, 4, 2);
+      ctx.fill();
+      const full = i < g.mult - 1;
+      const filling = i === g.mult - 1 && g.mult < CFG.maxMult;
+      if ((full || filling) && (full || charge > 0)) {
+        ctx.globalAlpha = (full ? pulse : 0.8) * Math.max(level, 0.7);
+        this.rr(px, -2, full ? 14 : Math.max(4, 14 * charge), 4, 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  /** Screen y of the lowest ceiling point and the highest floor point (rocks included) over a screen-x span. */
+  private wallBounds(g: Game, x0: number, x1: number): [number, number] {
+    const sc = this.scale;
+    const wx0 = this.camX + x0 / sc;
+    const wx1 = this.camX + x1 / sc;
+    let ceil = -Infinity;
+    let floor = Infinity;
+    for (const s of g.cave.segs) {
+      if (s.maxX < wx0 || s.minX > wx1) continue;
+      const up = s.kind === 'ceiling' || (s.kind === 'spike' && (s.y1 + s.y2) / 2 < g.py);
+      if (up) ceil = Math.max(ceil, s.y1, s.y2);
+      else floor = Math.min(floor, s.y1, s.y2);
+    }
+    return [this.offY + (ceil === -Infinity ? 0 : ceil) * sc, this.offY + (floor === Infinity ? CFG.worldH : floor) * sc];
+  }
+
+  /** Title screen (polish review 2, item 3): wordmark + tagline above the bat, which flies its demo in the centre, and
+   *  one "TAP TO PLAY" pill below it. Keep-out rule: no title text within 12 px of a wall line. Each block goes in the
+   *  open cave between the wall and the bat, else beyond the wall line, else smaller; if nothing fits it gets a 70%
+   *  black backing plate. */
+  private drawTitle(g: Game, top: number) {
+    const W = this.cssW;
+    const H = this.cssH;
+    const ctx = this.ctx;
+    const portrait = H > W;
+    const wm = this.wordmark!;
+    const K = 12; // keep-out from wall lines
+    const sc = this.scale;
+    const batY = this.offY + g.py * sc;
+    const batR = Math.max(22, 26 * sc); // the bat and its charge ring
+    const topLimit = Math.max(top + (W < 700 ? 48 : 0), this.titleTop + 8); // clear of mute and a challenge pill
+    const botLimit = (this.bottomTop || H - 64) - 8;
+    const span = Math.min(W - 24, Math.max(wm.width / this.dpr, 320));
+    const [ceil, floor] = this.wallBounds(g, W / 2 - span / 2, W / 2 + span / 2);
+
+    // Upper block: wordmark, then the tagline.
+    const tagPx = portrait ? 15 : 17;
+    const tag = this.wrap(TAGLINES[TAGLINE], W - 40, tagPx);
+    const pad = this.wordPad;
+    const wmW = wm.width / this.dpr - 2 * pad;
+    const wmH = wm.height / this.dpr - 2 * pad;
+    const tagH = tag.length * (tagPx + 4);
+    type Box = { y: number; h: number; plate: boolean };
+    const fitIn = (h: number, a: number, b: number): Box | null => (b - a >= h ? { y: (a + b) / 2 - h / 2, h, plate: false } : null);
+    const corridorUp: [number, number] = [ceil + K, batY - batR - K];
+    const aboveCeil: [number, number] = [topLimit, ceil - K];
+    let s = 1;
+    let wBox: Box | null = null;
+    let tBox: Box | null = null;
+    for (const k of [1, 0.85, 0.7, 0.6]) {
+      s = Math.min(k, (W * 0.9) / wmW);
+      const hw = wmH * s;
+      const whole = hw + 10 + tagH;
+      const inC = fitIn(whole, ...corridorUp) ?? fitIn(whole, ...aboveCeil);
+      if (inC) {
+        wBox = { y: inC.y, h: hw, plate: false };
+        tBox = { y: inC.y + hw + 10, h: tagH, plate: false };
+        break;
+      }
+      const w1 = fitIn(hw, ...aboveCeil);
+      const t1 = fitIn(tagH, ...corridorUp);
+      if (w1 && t1) {
+        wBox = w1;
+        tBox = t1;
+        break;
+      }
+    }
+    if (!wBox || !tBox) {
+      // Nothing fits: top-align in the cave with a backing plate.
+      const y = Math.max(topLimit, Math.min(corridorUp[0], batY - batR - K - wmH * s - 8 - tagH));
+      wBox = { y, h: wmH * s, plate: true };
+      tBox = { y: y + wmH * s + 8, h: tagH, plate: true };
+    }
+
+    // Lower block: the pill, then the daily countdown or the ranked-cave wait.
+    const extra: string[] = [];
+    if (g.mode === 'daily') extra.push(this.nextCave());
+    if (this.ticketWait()) extra.push('GETTING RANKED CAVE…');
+    const rotate = ROTATE_HINT && portrait ? this.wrap('↻ Turn your screen sideways to see further ahead', W - 40, 14) : [];
+    const pillH = 56;
+    const lowH = pillH + extra.length * 20;
+    const corridorDown: [number, number] = [batY + batR + K, floor - K];
+    const belowFloor: [number, number] = [floor + K, botLimit];
+    let lBox = fitIn(lowH, ...corridorDown) ?? fitIn(lowH, ...belowFloor);
+    if (!lBox) lBox = { y: Math.min(corridorDown[0], botLimit - lowH), h: lowH, plate: true };
+    // The rotate hint: under the pill if there is room, else beyond the floor line, else left out.
+    const rotH = rotate.length * 18;
+    let rBox: Box | null = null;
+    if (rotate.length) {
+      const region = lBox.y >= floor ? belowFloor : corridorDown;
+      rBox = fitIn(rotH, lBox.y + lowH + 8, region[1]) ?? (lBox.y < floor ? fitIn(rotH, ...belowFloor) : null);
+    }
+
+    const plate = (b: Box, w: number) => {
+      if (!b.plate) return;
+      this.rr(W / 2 - w / 2 - 10, b.y - 8, w + 20, b.h + 16, 12);
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
+      ctx.fill();
+    };
+    plate(wBox, wmW * s);
+    plate(tBox, W - 40);
+    plate(lBox, 240);
+    const dw = (wm.width / this.dpr) * s;
+    const dh = (wm.height / this.dpr) * s;
+    ctx.drawImage(wm, W / 2 - dw / 2, wBox.y - pad * s, dw, dh);
+    let y = tBox.y;
+    for (const line of tag) {
+      this.text(line, W / 2, y, tagPx, COL.hud, 'center', 0.9);
+      y += tagPx + 4;
+    }
+    this.ctaPill('TAP TO PLAY', W / 2, lBox.y, g.time);
+    y = lBox.y + pillH + 6;
+    for (const line of extra) {
+      this.text(line, W / 2, y, 14, COL.hud2, 'center', 0.9);
+      y += 20;
+    }
+    if (rBox) {
+      y = rBox.y;
+      for (const line of rotate) {
+        this.text(line, W / 2, y, 14, COL.hud2, 'center', 0.9);
+        y += 18;
+      }
+    }
+  }
+
+  /** The one call to action: a 56 px outlined cyan pill with a ring that pulses outward (steady with reduced motion). */
+  private ctaPill(s: string, cx: number, y: number, t: number) {
+    const ctx = this.ctx;
+    const h = 56;
+    this.spacing('0.08em');
+    ctx.font = FONT(18, 800);
+    const w = ctx.measureText(s).width + 64;
+    const x = cx - w / 2;
+    if (!this.calm) {
+      const p = (t % 1.6) / 1.6;
+      const e = 1 - Math.pow(1 - p, 2);
+      this.rr(x - 12 * e, y - 12 * e, w + 24 * e, h + 24 * e, h / 2 + 12 * e);
+      ctx.globalAlpha = 0.45 * (1 - p);
+      ctx.strokeStyle = COL.wall;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    this.rr(x, y, w, h, h / 2);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(0,20,26,0.85)';
+    ctx.fill();
+    ctx.globalAlpha = 0.25;
+    ctx.strokeStyle = COL.wall;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = COL.hud;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(s, cx, y + h / 2 + 1);
+    this.spacing('0px');
+  }
+
+  /** First-run ceiling hint (polish review 2, item 10; visual only, no slow-down): main sets ceilHintAt when the bat is
+   *  rising into a seen ceiling. For 1 s: "EASY — LET IT FALL" by the bat, and the ceiling ahead in memory blue at 30%. */
+  private drawCeilingHint(g: Game, hudBottom: number) {
+    const t = g.time - this.ceilHintAt;
+    if (this.ceilHintAt < 0 || t < 0 || t >= 1) return;
+    const ctx = this.ctx;
+    const sc = this.scale;
+    const a = Math.min(1, t / 0.08, (1 - t) / 0.2);
+    const sx = (x: number) => (x - this.camX) * sc;
+    const sy = (y: number) => this.offY + y * sc;
+    ctx.strokeStyle = COL.wallMemory;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.3 * a;
+    ctx.beginPath();
+    let ceilY = -Infinity;
+    for (const s of g.cave.segs) {
+      if (s.kind !== 'ceiling' || s.revealedAt < 0 || s.maxX < this.ix - 60 || s.minX > this.ix + 320) continue;
+      ctx.moveTo(sx(s.x1), sy(s.y1));
+      ctx.lineTo(sx(s.x2), sy(s.y2));
+      if (s.minX <= this.ix + 40 && s.maxX >= this.ix - 40) ceilY = Math.max(ceilY, sy(Math.max(s.y1, s.y2)));
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    const bx = sx(this.ix);
+    const by = sy(this.iy);
+    // Above the bat when there is room under the ceiling line (and under the HUD), else below it.
+    const clear = Math.max(30, 24 * sc) + 10; // clear of the bat and its charge ring
+    const above = by - clear - 20;
+    const y = above >= Math.max(ceilY + 12, hudBottom + 8) ? above : by + clear;
+    ctx.font = FONT(20);
+    const half = ctx.measureText('EASY — LET IT FALL').width / 2 + 12;
+    this.text('EASY — LET IT FALL', clamp(bx, half, this.cssW - half), y, 20, COL.hud, 'center', a);
   }
 
   /** Paused: dim the frozen frame; after a tap, a 3-2-1 (display only: the game stays paused until it ends). */

@@ -48,28 +48,48 @@ All px are logical (CSS) px; canvas backing = css × min(devicePixelRatio, 2). W
 label turns green, "NEW BEST" 14 px under score for 900 ms, two-note chime. On death screen: score green, scale
 1.3→1.0 over 200 ms, margin shown.
 
-## 4. HUD (font `700 system-ui, sans-serif`, tabular digits; respect `env(safe-area-inset-*)`, margin 16)
-| Element | Landscape | Portrait |
-|---|---|---|
-| Score, 32 px | top centre, y=16 | top centre, y=16 |
-| Multiplier, 24 px + meter | top left | centred under score, y=58 |
-| Best, 14 px secondary (`BEST 1234`), hidden until a best exists | top right | top right |
+## 4. HUD (font `FONT()`, tabular digits; respect `env(safe-area-inset-*)`, margin 16)
+One unit at top centre (polish review 2, item 6), the same in landscape and portrait:
+| Element | Spec |
+|---|---|
+| Score | 40 px (34 px in portrait or under 600 px wide), white, glow 0 0 10 px rgba(255,255,255,.35) |
+| Multiplier pill | 6 px under the score, 22 px tall, 999 px radius: `x3` (15 px) in green `#39FF14` on rgba(57,255,20,.12) and the silence pips as 14×4 px rounded bars. Brightness steps up per level: x1 40%, x2 70%, x3+ 100% with a soft glow (6 px stroke at 25%). |
+| Best label | 12 px caps under the pill, only while the score is within 25% of the best: `BEST 514 · 38 TO GO`; once beaten `NEW BEST` in green. |
+| Daily chip | top right, 12 px caps `DAILY 12-22` in a 20 px outlined chip (under `BEST 1234` on the title and death screens). |
 
-- Canvas text is never under 14 px. The left safe-area inset (`--sal`) applies to the multiplier (notch in landscape).
-- When the multiplier rises, `x3` (etc.) also shows beside the bat for 400 ms.
-- Daily mode: `New cave in 6h 12m` (time to the next UTC midnight) on the ready screen and the death panel.
-- Reduced motion (`prefers-reduced-motion`): no shake, no pulsing or pop animations, much softer flashes.
+- Small labels: 12 px, 600 weight, .08em spacing, `#B8C2CA` (never the dim grey under 14 px).
+- Multiplier up: the pill pops 1.25→1 (150 ms, ease-out-back), tick plays, and `x3` also shows beside the bat for 400 ms.
+- Multiplier lost (a ping at x2+): the pill flashes white for 100 ms and shakes 3 px horizontally for 150 ms. No red.
+- Pips: the next pip fills over 1000 ms of silence; at the top level all pips pulse α .6–1 at 2 Hz.
+- Daily mode: `New cave in 6h 12m` (time to the next UTC midnight) on the title and the death panel.
+- Reduced motion (`prefers-reduced-motion`): no shake, no pulsing, pop or camera ease, much softer flashes.
 - Show score as integer. HUD draws on top of walls with a black 4 px text stroke.
-- Multiplier meter: `x2` in green with a bar 64×6 beneath. Bar fills 0→100% over 1000 ms of silence; on full, level +1, number pops 1.4→1.0 (150 ms), tick plays, bar empties. At x5 bar stays full and pulses α .6–1 at 2 Hz.
-- On ping: bar resets to 0, level −1 (min x1), number flashes white 100 ms.
 - Charge also shows on the player: glow ring radius 16 + 2×(mult−1), green from x3, so eyes need not leave the action.
 
 ## 5. Onboarding (no tutorial screen)
-- Start state: black screen, player hovering (no gravity, no scroll), one line centred below: **TAP TO PING** (18 px, white, pulses α .5–1 at 1 Hz).
-- The anonymous-stats notice is in the page HTML, not on the canvas.
-- First tap: ring lights a wide, easy tunnel, player hops, gravity and scroll start. This teaches lift + light together. Text fades in 300 ms, never returns this session.
+**Title screen (polish review 2, item 3).** Attract mode: the bat flies in the screen centre (wing beat on each demo
+ping, a slow hover bob), and the demo pings light the cave around it. Render only: the camera puts the bat at 50% of
+the width; after the first tap it eases to the play position over 300 ms (instant with reduced motion). No roost on the
+title (the roost stays for the plain ready screen).
+- Wordmark: the in-game bat at about 3× beside "ECHO PUP" in the display font, clamp(44 px, 9vw, 96 px), cyan with an
+  18 px glow; pre-rendered per resize and again once web fonts load. Then the tagline (15/17 px, white 90%).
+- One call to action under the bat: a 56 px "TAP TO PLAY" pill, outlined cyan, with a ring that pulses outward every
+  1.6 s (steady with reduced motion). The daily countdown and "GETTING RANKED CAVE…" sit under it.
+- Keep-out rule: no title text within 12 px of a wall line. The wordmark + tagline go in the open cave between the
+  ceiling and the bat, else above the ceiling line, else split (wordmark above, tagline below the line), shrinking the
+  wordmark to 85/70/60%; the pill goes between the bat and the floor, else below the floor. If nothing fits, the block
+  gets a 70% black backing plate. The portrait rotate hint goes under the pill or below the floor, else is left out.
+- No name field on the title. After a run of 100+ with no saved name, a "Put 312 on today's board?" line and the name
+  field show above the bottom row of the death screen.
+- The anonymous-stats notice is in the page HTML (12 px, 50% opacity), not on the canvas.
+- First tap: ring lights a wide, easy tunnel, player hops, gravity and scroll start. This teaches lift + light together.
 - First 5 s: flat wide corridor (gap ≥ 55% H), no spikes. First spike appears ahead of where it can be revealed by one ping.
 - Never explain the multiplier; the filling bar and tick do it.
+
+**First-run ceiling hint (polish review 2, item 10).** Visual only. On the first run of a session, when the bat is
+rising and, left alone, would hit a ceiling it has seen within 0.35 s: "EASY — LET IT FALL" (20 px, white) above the bat
+(below it when there is no room under the ceiling), for 1 s, and the ceiling ahead is drawn in memory blue at 30%.
+At most once per 1.5 s, never while the floor rescue runs. No slow-down near the ceiling: that is an open owner decision.
 
 ## 6. Sound (all synthesized; master gain .5; mute button 44×44 bottom right, state in localStorage)
 - iOS: create/`resume()` AudioContext inside the first `pointerdown`/`keydown` handler and on any later tap if `state !== 'running'`. The hardware silent switch may still mute it, so never depend on audio.

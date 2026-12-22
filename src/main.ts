@@ -1,4 +1,5 @@
 import { CFG } from './config';
+import { distPS } from './cave';
 import { muted, sfx, toggleMute, unlockAudio } from './audio';
 import { PORTAL, adPlaying, initPortal, portalPause, portalRunEnd, portalRunStart } from './portal';
 import { setupDebug } from './debug';
@@ -79,12 +80,14 @@ setupGroups(game); // group boards, challenge links (own site + itch only)
 renderer.challenge = challengeTarget;
 const challengePill = document.getElementById('gt'); // made by setupGroups
 
-// Optional name on the start screen (owner 2026-12-22: more runs reach the board). Shown only while no name is saved;
-// the same shared name rules as the leaderboard panel; runs already played are sent once a name is set.
+// Optional name (owner 2026-12-22: more runs reach the board). Not on the title (polish review 2, item 3: no form before
+// the first run): it shows after a run of 100+ while no name is saved, "Put 312 on today's board?". The same shared
+// name rules as the leaderboard panel; runs already played are sent once a name is set.
 const startName = document.getElementById('startname') as HTMLDivElement;
 const startForm = startName.querySelector('form') as HTMLFormElement;
 const startInput = startName.querySelector('input') as HTMLInputElement;
 const startHint = startName.querySelector('small') as HTMLElement;
+let askedFor = -1; // the score the hint line is asking about
 let nameFocused = false;
 startName.addEventListener('pointerdown', (e) => e.stopPropagation());
 startInput.addEventListener('focus', () => (nameFocused = true));
@@ -155,6 +158,27 @@ const pause = () => {
 document.addEventListener('visibilitychange', () => document.hidden && pause());
 window.addEventListener('blur', pause);
 
+/** First-run ceiling hint: is the bat rising and, left alone, about to hit a ceiling it has seen within `lead` s?
+ *  Read-only, the same steps as Game.floorWithin. Visual only (polish review 2, item 10): no slow-down near the
+ *  ceiling, that is an open owner decision. */
+function ceilingWithin(lead: number): boolean {
+  if (game.vy >= 0) return false;
+  const r = CFG.hitR - CFG.wallInset;
+  const dt = 1 / 120;
+  let x = game.px;
+  let y = game.py;
+  let vy = game.vy;
+  const ceil = game.cave.segs.filter((s) => s.kind === 'ceiling' && s.revealedAt >= 0 && s.maxX >= x - r && s.minX <= x + game.speed * lead + 40);
+  for (let t = 0; t < lead && vy < 0; t += dt) {
+    x += game.speed * dt;
+    vy = Math.min(vy + CFG.gravity * dt, CFG.maxFall);
+    y += vy * dt;
+    for (const s of ceil) if (s.minX <= x + r && s.maxX >= x - r && distPS(x, y, s) < r) return true;
+  }
+  return false;
+}
+const bottomBar = document.getElementById('bottom') as HTMLDivElement;
+
 // --- Fixed-step loop: identical physics at 60 and 120 Hz ---
 const STEP = 1 / 120;
 let rescue = false;
@@ -176,6 +200,9 @@ function frame(now: number) {
   }
   if (game.phase !== 'run') rescueUsed = false;
   renderer.rescue = rescue;
+  if (game.phase !== 'run') renderer.ceilHintAt = -1;
+  else if (game.firstRunOfSession && !game.paused && !rescue && !(game.time - renderer.ceilHintAt < 1.5) && ceilingWithin(0.35))
+    renderer.ceilHintAt = game.time;
   acc += rescue ? dt * 0.3 : dt;
   if (resumeAt && now >= resumeAt) {
     resumeAt = 0;
@@ -194,11 +221,19 @@ function frame(now: number) {
   const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   copyBtn.style.display = showCopy ? 'block' : 'none';
   const between = game.phase === 'ready' || (game.phase === 'dead' && game.time - game.deadAt >= 0.8);
-  startName.style.display = API !== null && game.phase === 'ready' && !game.paused && !lb.isOpen() && !groupsOpen() && (!getName() || nameFocused) ? 'flex' : 'none';
+  const runScore = Math.floor(game.score);
+  const askName = API !== null && game.phase === 'dead' && game.time - game.deadAt >= 0.8 && runScore >= 100 && !lb.isOpen() && !groupsOpen() && (!getName() || nameFocused);
+  if (askName && askedFor !== runScore && !nameFocused) {
+    askedFor = runScore;
+    startHint.textContent = `Put ${runScore} on ${game.mode === 'daily' ? "today's" : 'the'} board?`;
+    startHint.classList.remove('msg');
+  }
+  startName.style.display = askName ? 'flex' : 'none';
   modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';
   shareBtn.style.display = game.phase === 'dead' ? 'block' : 'none';
   muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'block'; // muting is allowed while paused
   notice.style.display = game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen() ? 'block' : 'none';
   lb.tick();
+  renderer.bottomTop = game.phase === 'ready' ? bottomBar.getBoundingClientRect().top : 0;
 }
 requestAnimationFrame(frame);
