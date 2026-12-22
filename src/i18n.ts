@@ -73,8 +73,8 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   // Start screen
   'Choose a cave': 'Vali koobas',
   'Play Daily cave': 'Mängi päevakoobast',
-  "Today's cave: same for everyone, new tomorrow": 'Tänane koobas on kõigil sama, homme uus',
-  'A new cave every run': 'Iga kord uus koobas',
+  'The same cave for everyone. A new one every day.': 'Kõigil sama koobas. Iga päev uus.',
+  'A new cave every time you play.': 'Iga kord uus koobas.',
   Loading: 'Laen…',
   'Keep Echo Pup on your phone': 'Hoia Echo Pup telefonis',
   Add: 'Lisa',

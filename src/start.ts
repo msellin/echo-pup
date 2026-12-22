@@ -17,7 +17,7 @@ interface Hooks {
   reset: (m: Mode) => void;
   /** A portal ad is on screen. */
   blocked: () => boolean;
-  /** The line under "Play Daily cave". */
+  /** A short status under "Play Daily cave" (today's place), or ''. The modes are explained under "?". */
   daily: () => string;
 }
 
@@ -93,7 +93,7 @@ export function setupStart(game: Game, hooks: Hooks) {
       for (const b of buttons) {
         const m = modeOf(b);
         const busy = pending?.mode === m || loading(m);
-        setText(b.querySelector('small')!, busy ? t('Loading') : m === 'daily' ? hooks.daily() : t('A new cave every run'));
+        setText(b.querySelector('small')!, busy ? t('Loading') : m === 'daily' ? hooks.daily() : '');
         b.classList.toggle('busy', busy);
       }
       if (pending && (!loading(pending.mode) || performance.now() > pending.until)) play(pending.mode, pending.type, pending.trusted, false);

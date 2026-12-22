@@ -226,7 +226,7 @@ const start = setupStart(game, {
     game.setMode(m);
   },
   blocked: adPlaying,
-  daily: () => t("Today's cave: same for everyone, new tomorrow"),
+  daily: () => '',
 });
 
 // --- Fixed-step loop: identical physics at 60 and 120 Hz ---

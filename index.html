@@ -53,10 +53,10 @@
          bright, Endless quieter and the same size; under them the home-screen line. A tap on the background starts nothing. */
       #modebar { display: none; flex-direction: column; gap: 10px; width: min(420px, calc(100vw - 24px)); pointer-events: auto; }
       #mode { position: relative; display: grid; gap: 12px; }
-      #mode button { display: flex; align-items: center; gap: 14px; box-sizing: border-box; min-height: 68px; padding: 8px 16px; text-align: left; white-space: normal; color: #fff; background: rgb(0,12,17); border: 1.5px solid rgba(255,255,255,.55); border-radius: 14px; }
+      #mode button { display: flex; align-items: center; justify-content: center; gap: 14px; box-sizing: border-box; min-height: 68px; padding: 8px 16px; text-align: left; white-space: normal; color: #fff; background: rgb(0,12,17); border: 1.5px solid rgba(255,255,255,.55); border-radius: 14px; }
       #mode button svg { flex: none; width: 24px; height: 24px; fill: currentColor; }
       #mode button b { display: block; font: 700 21px/1.15 var(--font-display); }
-      #mode button small { display: block; margin-top: 2px; font: 600 15px/1.2 var(--font-body); letter-spacing: 0; color: #DCE2E6; text-wrap: balance; }
+      #mode button small { display: block; margin-top: 2px; font: 600 15px/1.2 var(--font-body); letter-spacing: 0; color: #DCE2E6; text-align: center; } #mode button small:empty { display: none; } #mode button span { text-align: center; }
       #mode button[data-mode="daily"] { color: #000; background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0,245,255,.35), 0 0 20px rgba(0,245,255,.45); }
       #mode button[data-mode="daily"] small { color: #00262B; }
       #mode button.busy { opacity: .7; }
@@ -289,13 +289,16 @@
       #hp .step { display: grid; grid-template-columns: 128px 1fr; align-items: center; gap: 14px; margin-bottom: 12px; }
       #hp .step svg { width: 128px; height: 96px; background: #000; border: 1px solid rgba(0,245,255,.3); border-radius: 12px; }
       #hp p { margin: 0; font: 400 18px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; } #hp b { display: block; font-weight: 700; }
+      #hp .caves { display: grid; gap: 10px; margin: 0 0 12px; padding-top: 12px; border-top: 1px solid rgba(0,245,255,.3); }
+      #hp .caves b { color: var(--cyan); font-family: var(--font-display); }
+      @media (max-height: 520px) and (orientation: landscape) { #hp .caves { grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; padding-top: 8px; } #hp .caves p { font-size: 16px; line-height: 1.25; } }
       #hp .w { fill: none; stroke: #00F5FF; stroke-width: 3; stroke-linecap: round; } #hp .d { fill: none; stroke: #FFF04D; stroke-width: 2.5; stroke-dasharray: 1 6; stroke-linecap: round; }
       #hp .s { fill: none; stroke: #EFFFFF; stroke-width: 2.5; } #hp .s2 { opacity: .55; } #hp .s3 { opacity: .28; }
       #hp .r { fill: #3A0A2E; stroke: #FF3DCB; stroke-width: 3; } #hp .no { stroke: #FF2D55; stroke-width: 6; stroke-linecap: round; }
       #hp .hand { fill: #fff; } #hp .tap { fill: none; stroke: #fff; stroke-width: 2; } #hp .tap2 { fill: none; stroke: #fff; stroke-width: 1.5; opacity: .45; }
       #hp .ok { width: 100%; min-height: 56px; margin-top: 4px; font: 700 22px var(--font-display); color: #000; background: var(--cyan); border: 0; border-radius: 12px; }
       @media (max-width: 360px) { #hp .step { grid-template-columns: 96px 1fr; gap: 10px; } #hp .step svg { width: 96px; height: 72px; } #hp p { font-size: 16px; } #hp .panel { padding: 14px; } }
-      @media (max-height: 520px) and (orientation: landscape) { #hp .panel { width: min(820px, calc(100vw - 16px)); padding: 12px 16px; } #hp h2 { font-size: 22px; margin-bottom: 8px; } #hp .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; } #hp .step { grid-template-columns: 1fr; gap: 6px; margin: 0 0 8px; align-content: start; } #hp .step svg { width: 100%; height: 84px; } #hp p { font-size: 16px; line-height: 1.25; } #hp .ok { min-height: 48px; } }
+      @media (max-height: 520px) and (orientation: landscape) { #hp .panel { width: min(820px, calc(100vw - 16px)); padding: 12px 16px; } #hp h2 { font-size: 22px; margin-bottom: 8px; } #hp .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; } #hp .step { grid-template-columns: 1fr; gap: 6px; margin: 0 0 8px; align-content: start; } #hp .step svg { width: 100%; height: 62px; } #hp p { font-size: 16px; line-height: 1.25; } #hp .ok { min-height: 48px; } }
 
       /* Transitions (docs/design.md §7). Overlays: enter scale .96→1 + fade 180 ms, exit fade 120 ms (src/ui.ts keeps them
          shown while it plays). Bottom-row items fade over 150 ms (fadeShow). Reduced motion: opacity only, 120 ms. */
@@ -401,6 +404,10 @@
             <svg viewBox="0 0 120 90" aria-hidden="true"><path class="w" d="M4 12q28 8 56 1t56 3M4 79q28-7 56-1t56-3"/><path class="r" d="M58 79c14 0 14-38 26-38s12 37 28 36z"/><use href="#hbat" transform="translate(32 44) scale(1.05)"/><path class="no" d="M75 18l18 18M93 18l-18 18"/></svg>
             <p><b>Don't hit the walls or the rocks.</b> The less you tap, the more points you get.</p>
           </div>
+        </div>
+        <div class="caves">
+          <p><b>Play Daily cave</b> The same cave for everyone. A new one every day.</p>
+          <p><b>Play Endless</b> A new cave every time you play.</p>
         </div>
         <button class="ok">Got it</button>
       </div>
