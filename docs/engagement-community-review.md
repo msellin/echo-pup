@@ -149,5 +149,51 @@ Bats and seasons:
   - 8–10 playtesters can't compare 3 versions.
 - **New:** tapping no faster than every 0.7 s costs no multiplier, and the game never says so.
 
-## Prompt 3: engagement and portals (Claude)
-Still running when this was written; to be added.
+## Prompt 3: engagement and portals (Claude; played the live site and the CrazyGames build, local server test, 480 sim runs)
+
+Verdict: the core is strong, but don't submit yet.
+
+Ranked:
+1. One-tap retry plus a single "next target" on death: the nearest of next medal, own best (if within 25%), or the
+   player above. Provisional rank for unnamed players; ask for a name only when there's something worth saving.
+2. Daily cave with medals: 300 / 900 / 1,400 / 2,300 from sims, re-tune after about 200 real players. Add a "new cave
+   in 6h 12m" countdown and a days-played record (never punishing). Make Daily the main button after a few runs.
+3. Skill goals that unlock bat looks (8–10, visual only). This disagrees with ChatGPT: CrazyGames names unlocks as a
+   day-1 lever.
+
+Mastery:
+- Teach "climb, then glide".
+- Show "SILENCE = x3" the first time x3 is reached.
+- Show "Average x2.8, your best x3.1" after each run.
+- Put average multiplier and longest glide on the share card.
+- Use the scoring tagline for everyone at launch.
+
+Social, in order:
+1. Share with a link (on CrazyGames, link the CrazyGames page).
+2. A ghost of your own best on the daily (the taps are already stored for ranked bests).
+3. A friend challenge.
+4. The CrazyGames leaderboard (invite-only).
+
+Portal gaps (verified in this session):
+- **Ad request after every death from the 3rd on** if no ad plays: `runsSinceAd` resets only in `adStarted`, so each
+  death can lock input for up to 15 s. Ads are off in Basic Launch anyway: the fix is no ad requests in the Basic
+  build, and counting from the request.
+- **No gameplayStop on pause** (`pause()` in main.ts): needed for Full Launch.
+- **Name hint overlaps the menu buttons** at 800×450 and touches them at 907×510 (CrazyGames frame sizes).
+- **Shared IP:** 4 others opening the game during a run made an honest score "expired". Same cause as
+  `OPEN_PER_IP = 8`.
+- Privacy notice, preview videos, loading events, cloud save, and the CrazyGames username (Full Launch).
+- One measurement had the load event at 9 s (the page was playable at 0.2 s). Recheck.
+- Poki:
+  - external requests need approval
+  - SDK
+  - Escape to pause
+  - animated thumbnail
+  - a 500-player test (over 3 min average, 25%+ of plays over 3 min)
+  - **ask about exclusivity before launching on CrazyGames** (5-year default; seen by its research agent, not opened)
+
+Metrics:
+- The CrazyGames build has run stats off: turn them on with the privacy notice, or use ByteBrew.
+- Keep going if: 80%+ of visits play 1+ minute, 5+ min average, D1 10%+, 75%+ retry after the first death.
+- Our roadmap's "15% D1 = OK" is too strict; CrazyGames calls 10–15% strong.
+- Basic Launch ends after 7 days and 500 plays; it can be restarted once, within the first 7 days.
