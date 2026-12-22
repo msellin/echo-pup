@@ -17,6 +17,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tabs button'));
   let tab: BoardTab = game.mode === 'daily' ? 'daily' : 'week';
   let open = false;
+  let pickTab = false; // endless opening: All time while this week's board is still thin (< 10 entries), else This week
 
   const enabled = API !== null;
   for (const el of [root, btn]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -35,14 +36,23 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   };
 
   async function render() {
+    if (pickTab) {
+      tabs.forEach((t) => t.classList.remove('on'));
+      list.innerHTML = '<li class="gap">loading…</li>';
+      const week = await fetchBoard('week');
+      if (!open || !pickTab) return; // closed, or a tab was chosen meanwhile
+      pickTab = false;
+      tab = week && week.top.length < 10 ? 'all' : 'week';
+    }
+    const shown = tab;
     tabs.forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
     const name = getName();
     input.value = name;
     form.querySelector('button')!.textContent = name ? 'Rename' : 'Save';
     if (!name) hint.textContent = 'Pick a name to put your best runs on the world board.';
     list.innerHTML = '<li class="gap">loading…</li>';
-    const data = await fetchBoard(tab);
-    if (!open) return;
+    const data = await fetchBoard(shown);
+    if (!open || shown !== tab) return;
     if (!data) {
       list.innerHTML = '<div class="empty">Leaderboard unreachable. Your runs are kept and sent later.</div>';
       return;
@@ -63,6 +73,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
 
   function show(t?: BoardTab) {
     if (!enabled) return;
+    pickTab = !t;
     if (t) tab = t;
     open = true;
     root.classList.add('open');
@@ -74,7 +85,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     input.blur();
   }
 
-  btn.addEventListener('click', () => show(game.mode === 'daily' ? 'daily' : 'week'));
+  btn.addEventListener('click', () => show(game.mode === 'daily' ? 'daily' : undefined));
   root.querySelector('.close')!.addEventListener('click', close);
   root.addEventListener('click', (e) => e.target === root && close());
   tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab as BoardTab)));
@@ -104,7 +115,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   }
   let deaths = 0;
   const messages: Record<string, string> = {
-    noname: 'Add your name in 🏆 within 24 h to rank this run',
+    noname: 'Add your name in 🏆 within 24 h to rank',
     unranked: 'Not ranked: no leaderboard connection at start',
     tuned: 'Tuned with ?debug, not ranked',
     offline: 'Offline: score will be sent later',

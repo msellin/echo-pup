@@ -31,26 +31,34 @@ game.onRestart = () => telemetry.onRestart();
 void initPortal();
 addEventListener('pagehide', () => telemetry.onHide());
 document.addEventListener('visibilitychange', () => document.hidden && telemetry.onHide());
-renderer.statsNotice = telemetryOn;
 game.onNewBest = () => sfx.newBest();
 game.onDemoPing = () => sfx.ping(null); // silent until the first tap unlocks audio
 
-// --- DOM buttons: mute (always) and "Copy my results" (death screen) ---
+// A group link (?mode=daily) opens the Daily cave. Must run before the leaderboard fetches its first ticket.
+const urlMode = new URLSearchParams(location.search).get('mode');
+if (urlMode === 'daily' || urlMode === 'endless') game.setMode(urlMode);
+
+// --- DOM buttons: mute (hidden during a run) and "Copy my results" (death screen) ---
 const muteBtn = document.getElementById('mute') as HTMLButtonElement;
 const copyBtn = document.getElementById('copy') as HTMLButtonElement;
 const setMuteLabel = () => (muteBtn.textContent = muted ? '🔇' : '🔊');
 const modeBar = document.getElementById('modebar') as HTMLDivElement;
-const modeBtn = document.getElementById('mode') as HTMLButtonElement;
+const modeBox = document.getElementById('mode') as HTMLDivElement;
+const modeBtns = Array.from(modeBox.querySelectorAll('button'));
+const notice = document.getElementById('notice') as HTMLParagraphElement; // detached in builds without stats
+if (!telemetryOn) document.querySelectorAll('.notice').forEach((p) => p.remove()); // only claim stats are sent when they are
 const shareBtn = document.getElementById('share') as HTMLButtonElement;
-const setModeLabel = () => (modeBtn.textContent = game.mode === 'daily' ? 'Play endless' : 'Play daily cave');
+const setModeLabel = () => modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === game.mode)));
 setModeLabel();
-for (const b of [modeBtn, shareBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
-modeBtn.addEventListener('click', () => {
-  const m = game.mode === 'daily' ? 'endless' : 'daily';
-  void prefetchTicket(m).then(() => game.reseedIfIdle());
-  game.setMode(m);
-  setModeLabel();
-});
+for (const b of [modeBox, shareBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
+for (const b of modeBtns)
+  b.addEventListener('click', () => {
+    const m = b.dataset.mode === 'daily' ? 'daily' : 'endless';
+    if (m === game.mode) return;
+    void prefetchTicket(m).then(() => game.reseedIfIdle());
+    game.setMode(m);
+    setModeLabel();
+  });
 shareBtn.addEventListener('click', async () => {
   const text = `Echo Pup daily cave ${game.day}: ${Math.floor(game.score)} · longest silence ${game.longestSilence.toFixed(1)}s`;
   let ok = false;
@@ -93,9 +101,11 @@ startForm.addEventListener('submit', (e) => {
   const saved = setName(startInput.value);
   if (!saved) {
     startHint.textContent = nameHelp;
+    startHint.classList.add('msg');
     return;
   }
   startHint.textContent = `Saved as ${saved}.`;
+  startHint.classList.add('msg');
   startInput.blur();
   nameFocused = false;
   void flushPending();
@@ -166,6 +176,8 @@ function frame(now: number) {
   startName.style.display = API !== null && game.phase === 'ready' && !game.paused && !lb.isOpen() && (!getName() || nameFocused) ? 'flex' : 'none';
   modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';
   shareBtn.style.display = game.phase === 'dead' && game.mode === 'daily' ? 'block' : 'none';
+  muteBtn.style.display = game.phase === 'run' ? 'none' : 'block';
+  notice.style.display = game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen() ? 'block' : 'none';
   lb.tick();
 }
 requestAnimationFrame(frame);
