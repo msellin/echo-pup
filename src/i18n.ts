@@ -151,7 +151,7 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'No Endless runs yet.': 'Lõputus mängus pole veel ühtegi tulemust.',
   'Your first run takes #1.': 'Esimene tulemus toob kohe esikoha.',
   "Play today's cave": 'Mängi tänast koobast',
-  'Play Endless': 'Mängi lõputut',
+  'Play Endless': 'Mängi lõputut koobast',
   'Switch to Endless': 'Vali Lõputu',
   'You · {rank} of {total}': 'Sina · {rank} / {total}',
   'You · no run on this board yet': 'Sina · siin veel tulemust pole',
