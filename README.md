@@ -171,3 +171,10 @@ title screen says so. Leaderboard names show up in the report if the player set 
   logos or other text, per CrazyGames' cover rules) and `poki-tile-800` (no text, for Poki).
 - Their docs also ask for a privacy notice if a game collects personal data beyond their SDK events: our leaderboard
   stores a chosen nickname and a random player id (no stats in this build). Decide before submitting.
+
+## Optional name on the start screen (owner 2026-12-22: "so we get more scores")
+- A small "Your name (optional)" field under TAP TO PING, shown only while no name is saved; same rules as the
+  leaderboard panel; runs already played are sent once a name is set. Typing in it never starts a run (Space is a
+  letter there). Tapping anywhere else starts the game as before, so the one-tap start is unchanged.
+- `docs/review-prompts.md` Prompt 4: research prompt for making the game more challenging and a community thing in a
+  CrossFit Facebook group.

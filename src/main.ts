@@ -5,7 +5,8 @@ import { setupDebug } from './debug';
 import { Game } from './game';
 import { Renderer } from './render';
 import { cleanOldDailyBests, copyResults } from './stats';
-import { prefetchTicket } from './net';
+import { API, flushPending, getName, prefetchTicket, setName } from './net';
+import { nameHelp } from './names';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
 import { telemetry, telemetryOn } from './telemetry';
@@ -77,6 +78,29 @@ copyBtn.addEventListener('click', async () => {
 
 const lb = setupLeaderboard(game, renderer);
 
+// Optional name on the start screen (owner 2026-12-22: more runs reach the board). Shown only while no name is saved;
+// the same shared name rules as the leaderboard panel; runs already played are sent once a name is set.
+const startName = document.getElementById('startname') as HTMLDivElement;
+const startForm = startName.querySelector('form') as HTMLFormElement;
+const startInput = startName.querySelector('input') as HTMLInputElement;
+const startHint = startName.querySelector('small') as HTMLElement;
+let nameFocused = false;
+startName.addEventListener('pointerdown', (e) => e.stopPropagation());
+startInput.addEventListener('focus', () => (nameFocused = true));
+startInput.addEventListener('blur', () => setTimeout(() => (nameFocused = false), 150));
+startForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const saved = setName(startInput.value);
+  if (!saved) {
+    startHint.textContent = nameHelp;
+    return;
+  }
+  startHint.textContent = `Saved as ${saved}.`;
+  startInput.blur();
+  nameFocused = false;
+  void flushPending();
+});
+
 // --- Input: pointerdown covers mouse, touch and pen without double-firing ---
 function act(type: string) {
   if (adPlaying()) return; // portal ad on screen
@@ -90,6 +114,7 @@ canvas.addEventListener('pointerdown', (e) => {
   act(e.pointerType || 'pointer');
 });
 window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return; // typing a name: Space is a letter, not a ping
   if (lb.isOpen()) {
     if (e.code === 'Escape') lb.close();
     return;
@@ -135,6 +160,7 @@ function frame(now: number) {
   const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   copyBtn.style.display = showCopy ? 'block' : 'none';
   const between = game.phase === 'ready' || (game.phase === 'dead' && game.time - game.deadAt >= 0.8);
+  startName.style.display = API && game.phase === 'ready' && !game.paused && !lb.isOpen() && (!getName() || nameFocused) ? 'flex' : 'none';
   modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';
   shareBtn.style.display = game.phase === 'dead' && game.mode === 'daily' ? 'block' : 'none';
   lb.tick();

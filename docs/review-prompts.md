@@ -77,3 +77,52 @@ Cite sources for portal facts and benchmarks, with dates, and mark anything unve
 OUTPUT
 The 3 features most likely to raise retention, ranked, each with the expected effect and the build effort. Then sections 1–7. End with a short pre-launch checklist.
 ```
+
+---
+
+## Prompt 4: Challenge and community (CrossFit Facebook group)
+
+```
+You are a game designer and community manager who has run challenges for fitness communities (CrossFit boxes,
+running clubs) and knows what makes small browser games spread in Facebook groups (Wordle-style shares, weekly
+leaderboards, rivalries). Research and propose; be concrete and critical.
+
+THE GAME
+Echo Pup: https://ping.sellinmargus.workers.dev (play it first, on a phone and on a computer).
+Code and docs: https://github.com/msellin/ping (README, docs/, src/).
+- One button. You fly a small bat through a pitch-black cave. Each tap is a sonar ping: it lifts the bat AND lights
+  the cave for a moment, then the walls fade back to dark. Not tapping builds a score multiplier (x2..x5), so the
+  skill is seeing enough while tapping as little as possible.
+- Runs last 15–60 s for most people; the best players go several minutes. Instant restart.
+- Already built: an endless mode and a Daily Cave (same cave for everyone each day, closes at midnight UTC);
+  weekly and all-time leaderboards; scores are verified on the server by replaying the run (cheating is hard);
+  optional nickname, no accounts; a share button for the daily result.
+- Solo hobby developer; backend is a Cloudflare Worker + small SQL database. Anything you propose must be buildable
+  by one person in days, not months, and must not need user accounts or logins.
+
+THE AUDIENCE
+A CrossFit box's Facebook group: adults 20–55, competitive, used to daily WODs, Rx vs Scaled, whiteboards,
+PRs, benchmark workouts, team events and "the Open". Mostly on phones, often scrolling between classes.
+The owner of the game is a member and will post it there.
+
+WHAT I WANT FROM YOU
+1. Challenge: how to make it harder and more "earned" without making it unfair. Ideas to evaluate (add your own):
+   Rx vs Scaled versions of the daily cave; benchmark caves with names (like "Fran"); a weekly "Open"-style event
+   (one cave, limited attempts, ends Sunday); streaks; personal records shown like PRs; a hard mode with less light.
+   For each: what it changes, why a CrossFitter would care, the risk (frustration, cheating, scoring confusion).
+2. Community: what makes a group of 50–300 people actually play together over weeks. Ideas to evaluate:
+   a private group leaderboard via a code or link ("box board"); box-vs-box or team totals; a "whiteboard" view
+   that looks like the gym's; weekly winner posts; challenge-a-friend links; coach/admin features.
+   Which ONE or TWO would you build first, and why?
+3. Sharing on Facebook: what a result post should look like to make others tap the link (text, emoji grid,
+   image card, score + rank + "beat me" link). Give 2–3 exact example posts. What the link preview should show.
+4. Launch plan for the group: the first post (write it), how often to post after, how to keep it alive for a month
+   without spamming the group, what to do when only 5 people play.
+5. What to measure to know it worked (with numbers that would count as success for a group this size).
+6. What NOT to do: things that would feel spammy, unfair, childish, or would make the game worse.
+
+FORMAT
+- Start with a 5-line recommendation: the first 3 things to build, in order, and the first post.
+- Then sections 1–6. Be specific (numbers, wording, screens). Mark guesses as guesses.
+- If you checked the live game or code, say what you saw; don't invent features that aren't there.
+```

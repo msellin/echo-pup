@@ -33,6 +33,12 @@
       #copy { position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); padding: 10px 16px; display: none; opacity: .7; }
       #modebar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: none; gap: 8px; }
       #modebar button { padding: 10px 14px; }
+      #startname { position: fixed; left: 50%; top: 75%; transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 6px; }
+      #startname form { display: flex; gap: 6px; }
+      #startname input { width: 160px; font: 600 15px system-ui, -apple-system, sans-serif; color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(0,245,255,.45); border-radius: 8px; padding: 9px 10px; outline: none; }
+      #startname input:focus { border-color: #00F5FF; box-shadow: 0 0 10px rgba(0,245,255,.35); }
+      #startname button { padding: 9px 14px; }
+      #startname small { font: 12px system-ui, -apple-system, sans-serif; color: #9AA4AD; text-align: center; max-width: 280px; }
       #share { display: none; }
       #lbbtn { display: none; }
       #lb { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
@@ -75,6 +81,7 @@
     <canvas id="c"></canvas>
     <button id="mute" aria-label="Mute"></button>
     <button id="copy">Copy my results</button>
+    <div id="startname"><form><input maxlength="14" placeholder="Your name (optional)" autocomplete="nickname" enterkeyhint="done" aria-label="Your name for the leaderboard" /><button type="submit">OK</button></form><small>Add a name to put your scores on the leaderboard</small></div>
     <div id="modebar"><button id="mode"></button><button id="lbbtn">🏆 Leaderboard</button><button id="share">Share</button></div>
     <div id="lb" role="dialog" aria-label="Leaderboard">
       <div class="panel">
