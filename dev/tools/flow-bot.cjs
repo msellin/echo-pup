@@ -13,7 +13,8 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 60000).unref(
   const score = await p.evaluate(() => new Promise((done) => {
     const g = window.__ping, c = document.querySelector('#c');
     const tap = () => c.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true }));
-    tap();
+    // The first tap goes to a start button: the background starts nothing.
+    document.querySelector('#mode [data-mode=endless]').dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true }));
     const f = () => { if (g.phase === 'dead') return done(Math.floor(g.score)); if (g.score < 130 && g.vy > 0 && g.py > 330) tap(); requestAnimationFrame(f); }; f();
   }));
   await p.waitForTimeout(1500); const st = () => p.evaluate(() => document.querySelector('#dp .status').innerText.replace(/\n/g, ' '));

@@ -13,9 +13,11 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 70000).unref(
     p.on('response', async (r) => r.url().endsWith('/api/score') && got.push([r.status(), (await r.json()).bot ?? false]));
     await p.goto('http://localhost:8787/'); await p.waitForTimeout(1500);
     const tap = () => (how === 'touch' ? p.touchscreen.tap(200, 300) : how === 'mouse' ? p.mouse.click(200, 300) : p.keyboard.press('Space'));
+    // The first run starts from a start-screen button (a tap on the background starts nothing).
+    const start = () => (how === 'touch' ? p.locator('#mode [data-mode=endless]').tap() : how === 'mouse' ? p.locator('#mode [data-mode=endless]').click() : p.keyboard.press('Space'));
     const status = [];
     for (let i = 0; i < 2; i++) {
-      if (i && how !== 'keyboard') await p.locator('#dp .again').click(); else await tap();
+      if (i && how !== 'keyboard') await p.locator('#dp .again').click(); else if (i) await tap(); else await start();
       for (let k = 0; k < 8; k++) { await p.waitForTimeout(700); await tap(); }
       await p.waitForFunction(() => __ping.phase === 'dead', null, { timeout: 25000 }); await p.waitForTimeout(1500);
       if (await p.evaluate(() => document.querySelector('#dp .card').dataset.screen === 'result')) await p.locator('#dp .late').click();

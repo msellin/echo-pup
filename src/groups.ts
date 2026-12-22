@@ -238,10 +238,11 @@ const pendingInvite = () => {
   return p && typeof p.code === 'string' && p.until > Date.now() && !myGroup() ? p : null;
 };
 
-function playToday() {
+/** Start today's cave, with the real click (src/start.ts). */
+let playDaily: (e: MouseEvent) => void = () => {};
+function playToday(e: Event) {
   closePanel();
-  // #mode is the Endless | Daily toggle group: click its Daily button, whose handler (main.ts) switches mode.
-  if (game.mode !== 'daily') document.querySelector<HTMLButtonElement>('#mode button[data-mode="daily"]')?.click();
+  playDaily(e as MouseEvent);
 }
 
 async function join(code: string, groupName: string) {
@@ -489,8 +490,9 @@ export async function shareRun(btn: HTMLButtonElement) {
 }
 
 // --- Setup ----------------------------------------------------------------------------------------------------------
-export function setupGroups(g: Game) {
+export function setupGroups(g: Game, play: (e: MouseEvent) => void) {
   game = g;
+  playDaily = play;
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);

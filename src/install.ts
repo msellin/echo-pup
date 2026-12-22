@@ -1,16 +1,17 @@
-// Home-screen app (docs/roadmap.md §2, owner's idea): our own site only. Registers the service worker and offers
-// "Add to home screen" on the result screen after a few runs. Android and desktop Chrome: the browser's own prompt.
-// iPhone and iPad have no prompt, so a short picture guide opens instead.
+// Home-screen app (docs/roadmap.md §2, owner's idea): our own site only. Registers the service worker and offers it in
+// two places: a line at the bottom of the start screen once the device has finished a run, and on the result screen after
+// a submitted run (docs/start-screen-plan.md). One shared "closed", never both in one visit. Android and desktop Chrome:
+// the browser's own window. iPhone and iPad have none, so a short picture guide opens instead.
 import { PORTAL } from './portal';
-import { API } from './net';
 import { loadRuns } from './stats';
+import { API, getName } from './net';
+import { t } from './i18n';
 
 interface InstallPrompt extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 const KEY = 'ping.install.v1'; // set once installed or dismissed: never ask again
-const MIN_RUNS = 4;
 const own = !PORTAL && API === ''; // not itch.io or a portal: there the page is not ours to install
 const ua = navigator.userAgent;
 const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -44,19 +45,22 @@ export function homeState(): 'open' | 'added' | undefined {
 }
 
 export function setupInstall() {
-  const row = document.getElementById('inst') as HTMLDivElement;
+  const startRow = document.getElementById('keep') as HTMLDivElement;
+  const resultRow = document.getElementById('inst') as HTMLDivElement;
   const guide = document.getElementById('ih') as HTMLDivElement;
   const ok = guide.querySelector('button') as HTMLButtonElement;
   const close = () => guide.classList.remove('open');
   if (own) {
     if ('serviceWorker' in navigator) addEventListener('load', () => void navigator.serviceWorker.register('/sw.js').catch(() => {}));
     addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault(); // offered on the result screen instead
+      e.preventDefault(); // offered by our own buttons instead
       asked = e as InstallPrompt;
     });
     addEventListener('appinstalled', () => finish('added'));
   }
-  row.querySelector('.add')!.addEventListener('click', async () => {
+  /** "Add" does something here: a waiting browser window, or iPhone. */
+  const works = () => own && !installed() && !inApp && (!!asked || ios);
+  async function add() {
     if (asked) {
       const p = asked;
       asked = null; // a prompt works once
@@ -64,11 +68,19 @@ export function setupInstall() {
       await p.userChoice;
       finish();
     } else {
+      // The app on an iPhone starts empty: say which name to type again.
+      const name = getName();
+      guide.querySelector('.know')!.textContent = name
+        ? t("In the app, type your name again: {name}. This week's points stay in the browser.", { name })
+        : t("The app starts fresh. This week's points stay in the browser.");
       guide.classList.add('open');
       ok.focus({ preventScroll: true });
     }
-  });
-  row.querySelector('.nope')!.addEventListener('click', () => finish());
+  }
+  for (const row of [startRow, resultRow]) {
+    row.querySelector('.add')!.addEventListener('click', () => void add());
+    row.querySelector('.nope')!.addEventListener('click', () => finish());
+  }
   guide.addEventListener('pointerdown', (e) => e.stopPropagation());
   guide.addEventListener('click', (e) => {
     if (e.target !== guide && e.target !== ok) return;
@@ -84,14 +96,24 @@ export function setupInstall() {
     },
     true,
   );
+  let where: 'start' | 'result' | null = null; // never both in one visit
+  let played = false;
+  function offer(row: HTMLDivElement, at: 'start' | 'result', on: boolean) {
+    const show = on && !done && works() && (where === null || where === at);
+    if (show) where = at;
+    row.hidden = !show;
+  }
   return {
-    /** Called when a result screen appears. */
-    offer: () => {
-      row.hidden = !(own && !done && !installed() && !inApp && (asked || ios) && loadRuns().length >= MIN_RUNS);
+    /** Every frame. */
+    start(on: boolean) {
+      if (on && !played) played = loadRuns().length > 0;
+      offer(startRow, 'start', on && played);
     },
-    /** Hidden once answered. */
-    tick: () => {
-      if (done) row.hidden = true;
-    },
+    startShown: () => !startRow.hidden,
+    /** Every frame of the result screen: `on` = the run was submitted. */
+    result: (on: boolean) => offer(resultRow, 'result', on),
+    /** For My stats: stays available after "closed". */
+    works,
+    add,
   };
 }

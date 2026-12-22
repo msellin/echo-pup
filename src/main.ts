@@ -1,6 +1,6 @@
 import './move'; // first: brings saved data from the old address before anything reads it
 import { setupHelp } from './help';
-import { hm, t, translatePage } from './i18n';
+import { t, translatePage } from './i18n';
 import { CFG } from './config';
 import { audioFrame, muted, sfx, toggleMute, unlockAudio } from './audio';
 import { distPS } from './cave';
@@ -8,10 +8,10 @@ import { PORTAL, adPlaying, initPortal, portalPause, portalRunEnd, portalRunStar
 import { setupDebug } from './debug';
 import { Game } from './game';
 import { Renderer } from './render';
-import { addToRecords, loadBest, cleanOldDailyBests, copyResults } from './stats';
+import { addToRecords, cleanOldDailyBests, copyResults } from './stats';
 import { metres } from './places';
 import { homeState, setupInstall } from './install';
-import { API, prefetchTicket } from './net';
+import { prefetchTicket } from './net';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
 import { telemetry, telemetryOn, visit } from './telemetry';
@@ -19,6 +19,7 @@ import { challengeTarget, groupsOpen, setupGroups, shareRun } from './groups';
 import { ICON } from './icons';
 import { fadeShow, layerExit } from './ui';
 import { setupDeathPanel } from './deathpanel';
+import { setupStart } from './start';
 import { Mode } from './stats';
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -80,36 +81,16 @@ if (lbClose) {
   lbClose.classList.add('ib');
 }
 const modeBar = document.getElementById('modebar') as HTMLDivElement;
-const modeBox = document.getElementById('mode') as HTMLDivElement;
-const modeBtns = Array.from(modeBox.querySelectorAll('button'));
 const notice = document.getElementById('notice') as HTMLParagraphElement; // detached in builds without stats
 if (!telemetryOn) document.querySelectorAll('.notice').forEach((p) => p.remove()); // only claim stats are sent when they are
 const shareBtn = document.getElementById('share') as HTMLButtonElement;
-const playMode = document.querySelector('#play small') as HTMLElement;
-const dailyLeft = document.querySelector('#mode .left') as HTMLElement;
-const endlessBest = document.querySelector('#mode .best') as HTMLElement;
-if (matchMedia('(hover: hover) and (pointer: fine)').matches) (document.querySelector('#play b') as HTMLElement).textContent = t('CLICK TO PLAY');
-const setModeLabel = () => {
-  modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === game.mode)));
-  playMode.textContent = t(game.mode === 'daily' ? 'Daily cave' : 'Endless');
-  const best = loadBest('endless').score;
-  endlessBest.textContent = best ? t('Best: {n}', { n: best }) : '';
-  dailyLeft.textContent = t('New cave: {t}', { t: hm(Math.ceil((864e5 - (Date.now() % 864e5)) / 60000)) });
-};
-setInterval(setModeLabel, 30000);
-setModeLabel();
 modeBar.addEventListener('pointerdown', (e) => e.stopPropagation()); // its margin too: a near miss must not start a run
 function switchMode(m: Mode) {
   lb.discard();
   if (m === game.mode) return;
   void prefetchTicket(m).then(() => game.reseedIfIdle());
   game.setMode(m);
-  setModeLabel();
 }
-for (const b of modeBtns)
-  b.addEventListener('click', () => {
-    switchMode(b.dataset.mode === 'daily' ? 'daily' : 'endless');
-  });
 shareBtn.addEventListener('click', () => void shareRun(shareBtn)); // src/groups.ts: best of today, challenge link
 setMuteLabel();
 for (const b of [muteBtn, copyBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -124,8 +105,11 @@ copyBtn.addEventListener('click', async () => {
   setTimeout(() => (copyBtn.textContent = t('Copy my results')), 1500);
 });
 
-const lb = setupLeaderboard(game, renderer);
-setupGroups(game); // group boards, challenge links (own site + itch only)
+/** A "Play" button elsewhere (leaderboard, group board): the same start as the buttons on the start screen. */
+const playCave = (m: Mode, e: MouseEvent) =>
+  start.play(m, (e as PointerEvent).pointerType || (e.detail === 0 ? 'keyboard' : 'mouse'), e.isTrusted);
+const lb = setupLeaderboard(game, renderer, playCave);
+setupGroups(game, (e) => playCave('daily', e)); // group boards, challenge links (own site + itch only)
 renderer.challenge = challengeTarget;
 const challengePill = document.getElementById('gt'); // made by setupGroups
 const layerExits = [layerExit(document.getElementById('lb')), layerExit(document.getElementById('gp'))]; // 120 ms exit fades
@@ -155,6 +139,12 @@ function act(type: string, trusted: boolean) {
 }
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
+  // The start screen: only the two buttons start a run (docs/start-screen-plan.md).
+  if (game.phase === 'ready' && !game.paused) {
+    unlockAudio();
+    start.nudge();
+    return;
+  }
   act(e.pointerType || 'pointer', e.isTrusted);
 });
 window.addEventListener('keydown', (e) => {
@@ -164,7 +154,13 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') lb.close();
     return;
   }
-  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter') {
+  const playKey = e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter';
+  if (playKey && game.phase === 'ready' && !game.paused) {
+    // A focused button (a cave, Mute, Language…) takes its own Space / Enter; with nothing focused the default cave starts.
+    if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return;
+    e.preventDefault();
+    if (!e.repeat) start.play(start.defaultMode(), 'keyboard', e.isTrusted);
+  } else if (playKey) {
     e.preventDefault();
     if (!e.repeat && e.code === 'Enter') deathPanel.enter();
     if (!e.repeat) act('keyboard', e.isTrusted);
@@ -222,6 +218,16 @@ function ceilingWithin(lead: number): boolean {
   return false;
 }
 const bottomBar = document.getElementById('bottom') as HTMLDivElement;
+// Start screen: the two cave buttons (src/start.ts). Their taps go through act() like any tap.
+const start = setupStart(game, {
+  act,
+  reset: (m) => {
+    lb.discard();
+    game.setMode(m);
+  },
+  blocked: adPlaying,
+  daily: () => t("Today's cave: same for everyone, new tomorrow"),
+});
 
 // --- Fixed-step loop: identical physics at 60 and 120 Hz ---
 const STEP = 1 / 120;
@@ -269,13 +275,15 @@ function frame(now: number) {
   const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   fadeShow(copyBtn, showCopy);
   // Bottom row: only on the ready screen (the death panel has its own buttons); it fades out as a run starts.
-  document.body.classList.toggle('ready', game.phase === 'ready' && !game.paused && !lb.isOpen() && !groupsOpen());
+  const onStart = game.phase === 'ready' && !game.paused && !lb.isOpen() && !groupsOpen();
+  start.tick(onStart);
+  install.start(onStart);
   fadeShow(modeBar, game.phase === 'ready' && !game.paused && !lb.isOpen(), 'flex');
   muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'inline-flex'; // muting is allowed while paused
   const titleBtns = game.phase === 'ready' && !lb.isOpen() && !groupsOpen() ? 'inline-flex' : 'none';
   help.btn.style.display = titleBtns;
   if (langBtn) langBtn.style.display = titleBtns;
-  fadeShow(notice, game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen());
+  fadeShow(notice, game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen() && !install.startShown());
   lb.tick();
   renderer.bottomTop = game.phase === 'ready' ? bottomBar.getBoundingClientRect().top : 0;
 }

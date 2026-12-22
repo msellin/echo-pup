@@ -314,3 +314,13 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
 - `window.__ping` exists only with `?debug` and on localhost. A bot that drives a real browser from outside still passes; `npm run results`
   lists scripted runs. Never label a player by tapping rhythm alone.
 - Column: server/migrations/0002_bots.sql (applied to the live database). Checks: `dev/tools/flow-bot.cjs`, `flow-hand.cjs`, `test:api` 6b.
+
+## Start screen: two buttons (2026-12-22, docs/start-screen-plan.md; built, not yet live)
+- **Play Daily cave** (bright, first) and **Play Endless** start the game with one tap (src/start.ts). A tap on the
+  background starts nothing: the buttons pulse and "Choose a cave" shows for 2 s. During a run a tap anywhere works as before.
+- Both seed tickets are fetched when the page opens. A button whose ticket is on its way says "Loading" and starts when
+  it arrives; after 5 s, or when the request fails (offline), the run starts unranked as before.
+- Keyboard: Space / Enter start the focused button (Daily until it is played today). Mute, Language and the other buttons
+  keep their own keys.
+- Home-screen offer: a line at the bottom of the start screen after the first finished run, and on the result screen after a
+  submitted run. One shared "closed", never both in one visit; "Add" shows only where it works (src/install.ts).

@@ -4,6 +4,7 @@ import { loadRecords } from './stats';
 import { placeAt } from './places';
 import { LANG, nth, hm, t } from './i18n';
 import { Game } from './game';
+import { Mode } from './stats';
 import { Renderer } from './render';
 import { BoardTab } from './boards';
 import type { RunRecord } from './game';
@@ -22,7 +23,7 @@ export type RunStatus =
   | { kind: 'bot' }
   | { kind: 'failed'; reason: string };
 
-export function setupLeaderboard(game: Game, renderer: Renderer) {
+export function setupLeaderboard(game: Game, renderer: Renderer, startCave: (mode: Mode, e: MouseEvent) => void) {
   const root = $<HTMLDivElement>('#lb');
   const btn = $<HTMLButtonElement>('#lbbtn');
   const body = root.querySelector('.body') as HTMLDivElement;
@@ -98,10 +99,9 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
       const first = t('Your first run takes #1.');
       const play = shown === 'daily' ? "Play today's cave" : 'Play Endless';
       list.innerHTML = `<div class="empty">${BAT}<div><p>${t(msg)}<br>${first}</p><button class="play">${t(play)}</button></div></div>`;
-      list.querySelector('.play')!.addEventListener('click', () => {
-        const m = shown === 'daily' ? 'daily' : 'endless';
-        if (game.mode !== m) document.querySelector<HTMLButtonElement>(`#mode button[data-mode="${m}"]`)?.click();
+      list.querySelector('.play')!.addEventListener('click', (e) => {
         close();
+        startCave(shown === 'daily' ? 'daily' : 'endless', e as MouseEvent);
       });
       return;
     }
@@ -164,7 +164,9 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     game.ticketFor = takeTicket;
     setOnTicket(() => game.reseedIfIdle());
     renderer.ticketWait = () => game.phase === 'ready' && !game.ticket && ticketBusy(game.mode);
-    void prefetchTicket(game.mode);
+    // Both caves at once: each start button needs its ticket (src/start.ts).
+    void prefetchTicket('daily');
+    void prefetchTicket('endless');
     void flushPending();
   }
   let deaths = 0;

@@ -46,42 +46,42 @@
       #mute { position: fixed; z-index: 2; left: calc(12px + var(--sal)); top: calc(12px + var(--sat)); width: 44px; height: 44px; opacity: .8; }
       /* Bottom of the screen: one column (copy, mode bar, stats notice) so nothing can overlap. Only its children take taps. */
       #bottom { position: fixed; left: 0; right: 0; bottom: calc(10px + var(--sab)); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 calc(8px + var(--sar)) 0 calc(8px + var(--sal)); pointer-events: none; }
-      #row { display: contents; }
       #copy, #modebar > * { pointer-events: auto; }
       #bottom button { white-space: nowrap; }
       #copy { padding: 10px 16px; display: none; opacity: .7; }
-      /* The start screen's bottom block: choose a cave, then one filled play button that names it. A tap on a card only selects;
-         the block's own gaps start nothing; the play button lets the tap through to the game, like the rest of the screen. */
-      #modebar { display: none; flex-direction: column; gap: 12px; width: min(420px, calc(100vw - 24px)); pointer-events: auto; }
-      #mode { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-      #mode p { grid-column: 1 / -1; margin: 0; font: 700 18px/1.2 var(--font-display); color: #fff; text-align: center; }
-      #mode button { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 11px 11px 10px; text-align: left; white-space: normal; background: rgb(0,12,17); border: 1.5px solid rgba(255,255,255,.55); border-radius: 12px; }
-      #mode button b { display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 1.2; }
-      #mode button small { font: 400 var(--fs-16)/1.25 var(--font-body); letter-spacing: 0; color: #DCE2E6; text-wrap: balance; }
-      #mode button small:empty { display: none; } #mode .left, #mode .best { font-weight: 700 !important; color: #A9F6FF !important; }
-      #mode button b::before { content: ""; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid var(--dim); border-radius: 50%; }
-      #mode button[aria-pressed="true"] { border-color: var(--cyan); background: rgb(0,48,58); box-shadow: 0 0 0 1px var(--cyan); }
-      #mode button[aria-pressed="true"] b::before { border: 5px solid var(--cyan); background: #000; }
-      #play { order: 1; display: none; pointer-events: none; box-sizing: border-box; width: min(420px, calc(100vw - 24px)); padding: 9px 0 10px; margin: 6px 0 4px; text-align: center; color: #000; background: var(--cyan); border-radius: 16px; box-shadow: 0 0 0 2px rgba(0,245,255,.35), 0 0 20px rgba(0,245,255,.45); animation: playPulse 1.8s ease-in-out infinite; }
-      #play b { display: block; font: 700 23px/1.15 var(--font-display); letter-spacing: .04em; } #play small { display: block; font: 700 var(--fs-16)/1.2 var(--font-display); }
-      @keyframes playPulse { 50% { box-shadow: 0 0 0 5px rgba(0,245,255,.25), 0 0 28px rgba(0,245,255,.6); } }
-      @media (prefers-reduced-motion: reduce) { #play { animation: none; } }
-      body.ready #play { display: block; }
+      /* The start screen's bottom block (docs/start-screen-plan.md): two buttons that start the game, Daily first and
+         bright, Endless quieter and the same size; under them the home-screen line. A tap on the background starts nothing. */
+      #modebar { display: none; flex-direction: column; gap: 10px; width: min(420px, calc(100vw - 24px)); pointer-events: auto; }
+      #mode { position: relative; display: grid; gap: 12px; }
+      #mode button { display: flex; align-items: center; gap: 14px; box-sizing: border-box; min-height: 68px; padding: 8px 16px; text-align: left; white-space: normal; color: #fff; background: rgb(0,12,17); border: 1.5px solid rgba(255,255,255,.55); border-radius: 14px; }
+      #mode button svg { flex: none; width: 24px; height: 24px; fill: currentColor; }
+      #mode button b { display: block; font: 700 21px/1.15 var(--font-display); }
+      #mode button small { display: block; margin-top: 2px; font: 600 15px/1.2 var(--font-body); letter-spacing: 0; color: #DCE2E6; text-wrap: balance; }
+      #mode button[data-mode="daily"] { color: #000; background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0,245,255,.35), 0 0 20px rgba(0,245,255,.45); }
+      #mode button[data-mode="daily"] small { color: #00262B; }
+      #mode button.busy { opacity: .7; }
+      #mode button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+      #mode .nudge { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); margin: 0; padding: 7px 16px; border-radius: 999px; white-space: nowrap; font: 700 18px/1.2 var(--font-display); color: #000; background: #fff; visibility: hidden; pointer-events: none; }
+      #mode.nudged .nudge { visibility: visible; }
+      #mode.nudged button { animation: nudge .5s ease-out; }
+      @keyframes nudge { 50% { transform: scale(1.04); } }
+      @media (prefers-reduced-motion: reduce) { #mode.nudged button { animation: none; } }
+      #keep { display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 15px/1.2 var(--font-display); color: #DCE2E6; text-align: left; }
+      #keep[hidden] { display: none; }
+      #keep .add { min-height: 44px; padding: 0 16px; font-size: var(--fs-16); color: #A9F6FF; background: rgb(0,12,17); border-color: rgba(0,245,255,.45); border-radius: 10px; }
+      #keep .nope { width: 44px; min-width: 44px; height: 44px; border: 0; background: none; color: var(--dim); }
       /* The leaderboard and Share sit in the top right corner, out of the way of the choice. */
       #links { position: fixed; right: calc(12px + var(--sar)); top: calc(12px + var(--sat)); display: flex; gap: 8px; }
       #links button { font-size: 16px; height: 44px; padding: 0 12px; align-items: center; gap: 7px; background: rgb(0,12,17); border-color: rgba(0,245,255,.35); border-radius: 10px; }
       #links .ico { width: 18px; height: 18px; }
-      @media (max-width: 480px) { #mode button small.left { font-size: 15px; letter-spacing: -.01em; text-wrap: wrap; } #links #share { display: none !important; } }
+      @media (max-width: 480px) { #links #share { display: none !important; } }
       #notice { order: 2; }
-      @media (max-height: 640px) and (orientation: portrait) {
-        #bottom { gap: 6px; } #modebar { gap: 0; } #mode { gap: 7px; margin-bottom: 6px; } #mode button { padding: 8px 10px; gap: 2px; } #play { padding: 6px 0 7px; margin: 4px 0 0; }
-      }
+      @media (max-height: 640px) and (orientation: portrait) { #bottom { gap: 6px; } #mode { gap: 8px; } #mode button { min-height: 62px; padding: 6px 14px; } }
+      /* Phone held sideways: the two buttons side by side. */
       @media (max-height: 520px) and (orientation: landscape) {
-        #row { display: flex; align-items: stretch; justify-content: center; gap: 12px; } #modebar { width: auto; } #mode { grid-template-columns: repeat(2, min(240px, calc(50vw - 106px))); gap: 6px 8px; }
-        #row { position: relative; } #modebar, #mode { position: static; } #mode { padding-top: 26px; } #mode p { position: absolute; left: 0; right: 0; top: 0; font-size: 16px; } #mode button { box-sizing: border-box; height: 82px; padding: 8px 10px; gap: 2px; } #mode button small { font-size: 15px; white-space: nowrap; }
-        #play { order: 0; align-self: flex-end; width: 168px; margin: 0; padding: 0; height: 82px; } body.ready #play { display: grid; align-content: center; } #play b { font-size: 20px; } #modebar { order: -1; }
+        #bottom { gap: 4px; } #modebar { width: min(600px, calc(100vw - 24px)); gap: 6px; } #mode { grid-template-columns: 1fr 1fr; gap: 10px; } #mode button { gap: 10px; min-height: 64px; padding: 6px 12px; } #mode button b { font-size: 18px; } #mode button small { font-size: 13px; } #keep { font-size: 14px; }
       }
-      @media (min-width: 900px) and (min-height: 700px) { #modebar, #play { width: 600px; } #mode button { padding: 16px 18px; } #mode button b { font-size: 23px; } #mode button small { font-size: 18px; } #mode p { font-size: 23px; } #play { padding: 16px 0 17px; } #play b { font-size: 30px; } #play small { font-size: 20px; } #notice { font-size: 15px; } #help.ib, #lang.ib, #links button { font-size: 18px !important; } }
+      @media (min-width: 900px) and (min-height: 700px) { #modebar { width: 600px; } #mode button { min-height: 92px; padding: 12px 22px; } #mode button svg { width: 32px; height: 32px; } #mode button b { font-size: 29px; } #mode button small { font-size: 19px; } #keep { font-size: 18px; } #notice { font-size: 15px; } #help.ib, #lang.ib, #links button { font-size: 18px !important; } }
       .notice { margin: 0; font: 13px/1.3 var(--font-display); color: #9AA4AD; text-align: center; }
       #notice { display: none; font-size: 15px !important; color: #C3CDD4 !important; max-width: calc(100vw - 32px); text-wrap: balance; }
       #share { display: none; }
@@ -263,13 +263,13 @@
       /* How to play (src/help.ts): large text and one big button, for any age. */
       #help.ib { width: auto; padding: 0 13px; display: none; }
       #help i { font: inherit; font-size: 20px; color: var(--cyan); } #help span { margin-left: 6px; } #help .long { display: none; }
-      @media (max-width: 379px) { #mode button small.left { font-size: 14px !important; white-space: nowrap; } #dp label { font-size: 15px; } #dp .clear { padding: 0 8px; font-size: 15px; } #help.ib { padding: 0 9px; font-size: 15px; } #help span { margin-left: 3px; } #links button { font-size: 15px !important; padding: 0 9px !important; } #links .ico { display: none; } }
+      @media (max-width: 379px) { #dp label { font-size: 15px; } #dp .clear { padding: 0 8px; font-size: 15px; } #help.ib { padding: 0 9px; font-size: 15px; } #help span { margin-left: 3px; } #links button { font-size: 15px !important; padding: 0 9px !important; } #links .ico { display: none; } }
       #lang .long { display: none; }
       @media (min-width: 390px) { #lang .long { display: inline; } #lang .short { display: none; } #lang.ib { width: 66px; padding: 0; } body:has(#lang) #help.ib { left: calc(138px + var(--sal)); } html[lang="et"] #lang.ib { width: 78px; } html[lang="et"] body:has(#lang) #help.ib { left: calc(150px + var(--sal)); } }
       @media (min-width: 640px) { #help .long, #lang .long { display: inline; } #help .short, #lang .short { display: none; } #lang.ib { width: 88px !important; } body:has(#lang) #help.ib { left: calc(160px + var(--sal)) !important; } }
       #help.ib { position: fixed; z-index: 2; display: none; left: calc(116px + var(--sal)); top: calc(12px + var(--sat)); font: 700 16px var(--font-display); color: #fff; pointer-events: auto; }
       body:not(:has(#lang)) #help.ib { left: calc(64px + var(--sal)); }
-      #inst { display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 4px; } #inst[hidden] { display: none; }
+      #inst { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 4px; font: 600 15px/1.2 var(--font-display); color: #DCE2E6; text-align: left; } #inst[hidden] { display: none; }
       #dp #inst .add { min-height: 44px; padding: 4px 14px; font: 600 var(--fs-16) var(--font-display); color: #A9F6FF; background: none; border: 1px solid rgba(0,245,255,.45); border-radius: 10px; }
       #dp #inst .nope { width: 44px; min-width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--dim); }
       @media (max-height: 520px) { #inst { display: none !important; } } /* a phone held sideways: the card is full */
@@ -279,6 +279,7 @@
       #ih h2 { margin: 0 0 14px; font-size: 24px; color: var(--cyan); } #ih ol { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; }
       #ih li { display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: center; font: 600 18px/1.35 system-ui, -apple-system, sans-serif; }
       #ih svg { width: 48px; height: 48px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      #ih .know { margin: 0 0 14px; font: 600 16px/1.35 system-ui, -apple-system, sans-serif; color: #FFF04D; }
       #ih button { width: 100%; min-height: 56px; font: 700 22px var(--font-display); color: #000; background: var(--cyan); border: 0; border-radius: 12px; }
       #hp { position: fixed; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); }
       #hp.open { display: flex; animation: fadeIn 180ms ease-out both; }
@@ -326,12 +327,14 @@
       <button id="lang" class="ib"></button>
       <button id="help" class="ib" aria-label="How to play"><i>?</i> <span class="short"></span><span class="long"></span></button>
       <button id="copy">Copy my results</button>
-      <div id="row">
-        <div id="play" aria-hidden="true"><b>TAP TO PLAY</b><small></small></div>
-        <div id="modebar">
-          <div id="mode" role="group" aria-label="Choose your cave"><p>Choose your cave</p><button data-mode="endless"><b>Endless</b><small>New every run, weekly ranking</small><small class="best"></small></button><button data-mode="daily"><b>Daily cave</b><small>Same cave for all, daily ranking</small><small class="left"></small></button></div>
-          <div id="links"><button id="lbbtn">Leaderboard</button><button id="share"><span class="lbl">Share</span></button></div>
+      <div id="modebar">
+        <div id="mode" role="group" aria-label="Choose your cave">
+          <p class="nudge" role="status">Choose a cave</p>
+          <button data-mode="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><span><b>Play Daily cave</b><small></small></span></button>
+          <button data-mode="endless"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><span><b>Play Endless</b><small></small></span></button>
         </div>
+        <div id="keep" hidden><span>Keep Echo Pup on your phone</span><button class="add">Add</button><button class="nope ib" aria-label="No thanks">✕</button></div>
+        <div id="links"><button id="lbbtn">Leaderboard</button><button id="share"><span class="lbl">Share</span></button></div>
       </div>
       <p id="notice" class="notice">Anonymous play stats are sent to help improve the game</p>
     </div>
@@ -354,7 +357,7 @@
           <button class="again">Play again</button>
           <div class="row2"><button class="board">Leaderboard</button><button class="share"><span class="lbl">Share</span></button></div>
           <div class="row3"><button class="other"><b></b></button></div>
-          <div id="inst" hidden><button class="add">Add to home screen</button><button class="nope ib" aria-label="No thanks">✕</button></div>
+          <div id="inst" hidden><span></span><button class="add">Add</button><button class="nope ib" aria-label="No thanks">✕</button></div>
         </div>
       </div>
     </div>
@@ -377,6 +380,7 @@
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M8 10H5v11h14V10h-3"/></svg><span>Tap Share in your browser.</span></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>Choose "Add to Home Screen".</span></li>
         </ol>
+        <p class="know"></p>
         <button>OK</button>
       </div>
     </div>

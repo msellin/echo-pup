@@ -22,7 +22,7 @@ export interface DeathPanelHooks {
   share: (btn: HTMLButtonElement) => void;
   board: () => void;
   setMode: (m: Mode) => void;
-  install: { offer: () => void; tick: () => void };
+  install: { result: (on: boolean) => void };
   /** Another overlay (leaderboard, group panel) is open on top: the panel stays, but keys belong to that overlay. */
   covered: () => boolean;
 }
@@ -152,7 +152,6 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     const hit = game.hitSeg;
     cause.textContent = tr(hit?.kind === 'spike' ? 'You hit a rock' : (hit ? hit.kind === 'ceiling' : game.py < CFG.worldH / 2) ? 'You flew too high' : 'You flew too low');
     if (game.maxMult > 1) cause.textContent += ` · ${tr('reached x{n}', { n: game.maxMult })}`;
-    hooks.install.offer();
     bestChip.textContent = !isBest ? '' : prevBest ? tr('NEW BEST +{n}', { n: score - prevBest }) : tr('NEW BEST');
     bestChip.hidden = !isBest;
     card.classList.toggle('best', isBest);
@@ -178,6 +177,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     other.querySelector('.ico')?.remove();
     other.insertAdjacentHTML('afterbegin', daily ? ICON.infinity : ICON.calendar);
     otherText.textContent += ' ›';
+    $('#inst span').textContent = tr('New cave tomorrow. Keep it on your phone');
     input.value = getName();
     nameChanged();
     showErr('');
@@ -271,7 +271,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
         nameChanged();
       }
       setStatus();
-      hooks.install.tick();
+      hooks.install.result(screen === 'result' && lb.status().kind === 'sent');
       // A keyboard and no name yet: the field is ready to type in. Never on touch, where it would cover the screen.
       if (screen === 'submit' && !focused && settledIn()) {
         focused = true;

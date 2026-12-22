@@ -104,10 +104,16 @@ const held: Partial<Record<Mode, Held>> = {};
 const inflight: Partial<Record<Mode, Promise<void>>> = {};
 const TICKET_MAX_AGE = 12 * 3600 * 1000; // server accepts 24 h; keep margin for the run itself
 
-export function prefetchTicket(mode: Mode): Promise<void> {
-  if (API === null) return Promise.resolve();
+/** A ticket a run can start with right now is in hand (a daily one only for today's cave). */
+export function ticketReady(mode: Mode): boolean {
   const h = held[mode];
-  if (h && Date.now() - h.at < TICKET_MAX_AGE) return Promise.resolve();
+  return !!h && Date.now() - h.at < TICKET_MAX_AGE && (mode !== 'daily' || h.day === new Date().toISOString().slice(0, 10));
+}
+/** A request for one is on the wire. */
+export const ticketInflight = (mode: Mode) => !!inflight[mode];
+
+export function prefetchTicket(mode: Mode): Promise<void> {
+  if (API === null || ticketReady(mode)) return Promise.resolve();
   if (inflight[mode]) return inflight[mode]!;
   clearTimeout(retryTimer[mode]);
   delete retryTimer[mode];
@@ -147,11 +153,10 @@ export function prefetchTicket(mode: Mode): Promise<void> {
 
 /** Hand the held ticket to a starting run (each ticket is good for one score), and fetch the next one. */
 export function takeTicket(mode: Mode): { seed: number; ticket: string; day: string | null; at: number } | null {
-  const h = held[mode];
+  const h = ticketReady(mode) ? held[mode] : undefined;
   delete held[mode];
   void prefetchTicket(mode);
-  if (!h || Date.now() - h.at > TICKET_MAX_AGE) return null;
-  if (mode === 'daily' && h.day !== new Date().toISOString().slice(0, 10)) return null; // yesterday's daily
+  if (!h) return null;
   return { seed: h.seed, ticket: h.ticket, day: h.day, at: h.at };
 }
 
