@@ -95,3 +95,10 @@ label turns green, "NEW BEST" 14 px under score for 900 ms, two-note chime. On d
 ## Fatal-wall visibility labels (run log)
 - `bright`: revealed ≤ 0.4 s before impact (full brightness). `fading`: 0.4–1.9 s. `memory`: older, at memory level.
   `never`: never lit. The log also stores the actual brightness at impact (0–1) and ms since the wall was last lit.
+
+## Polish pass (2026-12-22)
+Rocks are filled (`#3A0A2E`, 45° magenta hatching for colour-blind players; fatal rock `#4A0A18`). The wall fill fades
+over the last 100 world units of the lit span instead of ending in a hard edge; outlines stay sharp. Death: 80 ms
+hit-stop, 28 shards, red + white rings, the bat tumbles 540°, 9 px shake, red vignette. New best: 1.35× pop and green
+sparks. All render-only: physics, scoring and replays are unchanged. Details: docs/ux-review-merged.md.
+

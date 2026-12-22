@@ -9,6 +9,8 @@ const COL = {
   wallMemory: '#1E6BFF', // V3: memory fades to deep blue
   spike: '#FF3DCB', // V2: hazards in hot magenta
   rock: '#00303A', // V4: filled rock behind revealed walls
+  rockFill: '#3A0A2E', // polish: lit rocks are filled, with magenta hatching for colour-blind players
+  rockFatal: '#4A0A18',
   flash: '#E8FFFF', // V1: contact flash
   player: '#FFF04D',
   ring: '#CFFFFF',
@@ -196,10 +198,10 @@ export class Renderer {
 
     const camX = this.ix - this.viewW * this.frac;
     this.camX = camX;
-    // V10 shake: ±7 px over 180 ms, ease-out-cubic, after a 50 ms hit-stop.
+    // V10 shake: ±9 px over 180 ms, ease-out-cubic, after an 80 ms hit-stop.
     let shake = 0;
     const since = g.time - g.deadAt;
-    if (!this.calm && g.phase === 'dead' && since < 0.23) shake = 7 * Math.pow(1 - clamp((since - 0.05) / 0.18, 0, 1), 3);
+    if (!this.calm && g.phase === 'dead' && since < 0.26) shake = 9 * Math.pow(1 - clamp((since - 0.08) / 0.18, 0, 1), 3);
     const sx = shake ? (Math.random() * 2 - 1) * shake : 0;
     const sy = shake ? (Math.random() * 2 - 1) * shake : 0;
     const k = dpr * sc;
@@ -226,22 +228,44 @@ export class Renderer {
     // V4 rock mass: fill from each revealed wall to the screen edge (spikes stay outline-only).
     const edgeTop = -this.offY / sc - 10;
     const edgeBot = CFG.worldH + this.offY / sc + 10;
-    ctx.fillStyle = COL.rock;
-    for (let lvl = 1; lvl <= LEVELS; lvl++) {
-      const list = this.walls[lvl];
-      if (!list.length) continue;
-      ctx.beginPath();
-      for (const s of list) {
-        const e = s.kind === 'ceiling' ? edgeTop : edgeBot;
-        ctx.moveTo(s.x1 - 0.5, s.y1);
-        ctx.lineTo(s.x2 + 0.5, s.y2);
-        ctx.lineTo(s.x2 + 0.5, e);
-        ctx.lineTo(s.x1 - 0.5, e);
-        ctx.closePath();
+    // Soft light edge: the fill fades out over the last 100 world units at each end of the lit span, so the light no
+    // longer ends in a hard vertical edge. The outlines stay sharp, so no wall or rock is any harder to see.
+    for (const kind of ['ceiling', 'floor'] as const) {
+      let a = Infinity;
+      let b = -Infinity;
+      for (let lvl = 1; lvl <= LEVELS; lvl++)
+        for (const s of this.walls[lvl])
+          if (s.kind === kind) {
+            a = Math.min(a, s.minX);
+            b = Math.max(b, s.maxX);
+          }
+      if (!(b > a)) continue;
+      const f = Math.min(100, (b - a) / 2) / (b - a);
+      const gr = ctx.createLinearGradient(a, 0, b, 0);
+      gr.addColorStop(0, 'rgba(0,48,58,0)');
+      gr.addColorStop(f, 'rgba(0,48,58,1)');
+      gr.addColorStop(1 - f, 'rgba(0,48,58,1)');
+      gr.addColorStop(1, 'rgba(0,48,58,0)');
+      ctx.fillStyle = gr;
+      const e = kind === 'ceiling' ? edgeTop : edgeBot;
+      for (let lvl = 1; lvl <= LEVELS; lvl++) {
+        ctx.beginPath();
+        let any = false;
+        for (const s of this.walls[lvl]) {
+          if (s.kind !== kind) continue;
+          any = true;
+          ctx.moveTo(s.x1 - 0.5, s.y1);
+          ctx.lineTo(s.x2 + 0.5, s.y2);
+          ctx.lineTo(s.x2 + 0.5, e);
+          ctx.lineTo(s.x1 - 0.5, e);
+          ctx.closePath();
+        }
+        if (!any) continue;
+        ctx.globalAlpha = 0.9 * (lvl / LEVELS);
+        ctx.fill();
       }
-      ctx.globalAlpha = 0.9 * (lvl / LEVELS);
-      ctx.fill();
     }
+    ctx.fillStyle = COL.rock;
 
     // The wall that killed you is drawn red later, but keep its rock fill (no black notch).
     const hs = g.hitSeg;
@@ -255,6 +279,15 @@ export class Renderer {
       ctx.lineTo(hs.x1 - 0.5, e);
       ctx.fill();
     }
+
+    // Filled rocks: each lit rock is a dark magenta shape with fine 45° hatching, so it reads as a solid thing and
+    // colour-blind players can tell it from a wall by texture. The rock that killed you turns dark red.
+    const feats = new Map<NonNullable<Seg['feat']>, number>();
+    for (let lvl = 1; lvl <= LEVELS; lvl++)
+      for (const s of this.spikes[lvl]) if (s.feat && (feats.get(s.feat) ?? 0) < lvl) feats.set(s.feat, lvl);
+    const fatal = g.hitSeg?.feat;
+    if (fatal) feats.set(fatal, LEVELS);
+    for (const [f, lvl] of feats) this.fillRock(f.parts, (lvl / LEVELS) * 0.85, f === fatal);
 
     // Wall outlines: glow then core, colour shifting cyan -> deep blue as they fade (V3).
     for (let lvl = 1; lvl <= LEVELS; lvl++) {
@@ -322,9 +355,58 @@ export class Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     if (this.vignette) ctx.drawImage(this.vignette, 0, 0);
+    if (g.phase === 'dead' && since < 0.38) {
+      // Death: a red vignette that fades over 300 ms after the hit-stop.
+      const W = this.canvas.width;
+      const H = this.canvas.height;
+      const d = Math.hypot(W, H) / 2;
+      const rg = ctx.createRadialGradient(W / 2, H / 2, d * 0.35, W / 2, H / 2, d);
+      rg.addColorStop(0, 'rgba(255,45,85,0)');
+      rg.addColorStop(1, 'rgba(255,45,85,1)');
+      ctx.fillStyle = rg;
+      ctx.globalAlpha = 0.22 * (1 - clamp((since - 0.08) / 0.3, 0, 1)) * (this.calm ? 0.6 : 1);
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawHud(g);
+  }
+
+  private fillRock(parts: Seg[], alpha: number, fatal: boolean) {
+    const ctx = this.ctx;
+    const sc = this.scale;
+    ctx.beginPath();
+    ctx.moveTo(parts[0].x1, parts[0].y1);
+    let minX = parts[0].x1;
+    let maxX = minX;
+    let minY = parts[0].y1;
+    let maxY = minY;
+    for (const p of parts) {
+      ctx.lineTo(p.x2, p.y2);
+      minX = Math.min(minX, p.x2);
+      maxX = Math.max(maxX, p.x2);
+      minY = Math.min(minY, p.y2);
+      maxY = Math.max(maxY, p.y2);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fatal ? COL.rockFatal : COL.rockFill;
+    ctx.globalAlpha = fatal ? 0.9 : alpha;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    const step = 6 / sc;
+    const h = maxY - minY;
+    ctx.beginPath();
+    for (let x = minX - h; x <= maxX; x += step) {
+      ctx.moveTo(x, maxY);
+      ctx.lineTo(x + h, minY);
+    }
+    ctx.strokeStyle = fatal ? COL.death : COL.spike;
+    ctx.globalAlpha = (fatal ? 0.9 : alpha) * 0.25;
+    ctx.lineWidth = 1 / sc;
+    ctx.stroke();
+    ctx.restore();
   }
 
   private path(list: Seg[]) {
@@ -426,26 +508,37 @@ export class Renderer {
     const ctx = this.ctx;
     const sc = this.scale;
     if (g.phase === 'dead') {
-      // V10: 50 ms hit-stop, then 14 shards and an expanding red ring.
-      const t = g.time - g.deadAt - 0.05;
-      if (t < 0) {
+      // V10 + polish: 80 ms hit-stop, then 28 shards, a red ring with a white one 120 ms behind it, and the bat
+      // tumbling 540° as it falls away over 600 ms. Reduced motion: the red dot only (and the red vignette).
+      const t = g.time - g.deadAt - 0.08;
+      if (t < 0 || this.calm) {
         ctx.fillStyle = COL.death;
+        ctx.globalAlpha = this.calm ? 0.8 : 1;
         ctx.beginPath();
         ctx.arc(this.ix, this.iy, 9, 0, Math.PI * 2);
         ctx.fill();
+        ctx.globalAlpha = 1;
         return;
       }
-      if (t > 0.3) return;
-      ctx.strokeStyle = COL.death;
+      if (t < 0.6 && !ARROW) {
+        const v = t / 0.6;
+        ctx.save();
+        ctx.translate(this.ix + 40 * v, this.iy + 90 * v * v);
+        ctx.rotate(3 * Math.PI * (1 - Math.pow(1 - v, 2)));
+        ctx.globalAlpha = 1 - v;
+        this.drawBat(g, 1, false);
+        ctx.restore();
+      }
+      if (t > 0.42) return;
       ctx.lineWidth = 3 / sc;
-      ctx.globalAlpha = 1 - t / 0.3;
-      for (let i = 0; i < 14; i++) {
-        ctx.strokeStyle = i < 2 && !ARROW ? COL.wing : COL.death; // two wing pieces
+      ctx.globalAlpha = 1 - clamp(t / 0.36, 0, 1);
+      for (let i = 0; i < 28; i++) {
+        ctx.strokeStyle = i < 3 && !ARROW ? COL.wing : COL.death; // three wing pieces
         const h = Math.sin(g.deadAt * 97 + i * 12.9898) * 43758.5453;
         const rnd = h - Math.floor(h);
-        const a = (i / 14) * Math.PI * 2 + rnd;
-        const len = 6 + 8 * rnd;
-        const d = (160 + 120 * rnd) * t + 4;
+        const a = (i / 28) * Math.PI * 2 + rnd;
+        const len = 5 + 9 * rnd;
+        const d = (150 + 170 * rnd) * t + 4;
         const cx = this.ix + Math.cos(a) * d;
         const cy = this.iy + Math.sin(a) * d;
         ctx.beginPath();
@@ -453,10 +546,13 @@ export class Renderer {
         ctx.lineTo(cx + (Math.cos(a) * len) / 2, cy + (Math.sin(a) * len) / 2);
         ctx.stroke();
       }
-      if (t < 0.22) {
-        ctx.globalAlpha = 1 - t / 0.22;
+      for (const [delay, color, a0] of [[0, COL.death, 1], [0.12, '#FFFFFF', 0.4]] as const) {
+        const r = t - delay;
+        if (r < 0 || r >= 0.22) continue;
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = a0 * (1 - r / 0.22);
         ctx.beginPath();
-        ctx.arc(this.ix, this.iy, 8 + (82 * t) / 0.22, 0, Math.PI * 2);
+        ctx.arc(this.ix, this.iy, 8 + (82 * r) / 0.22, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
@@ -819,12 +915,31 @@ export class Renderer {
 
     const u = clamp((t - CFG.deathLockS) / 0.35, 0, 1);
     const shown = Math.round(score * (1 - Math.pow(1 - u, 3)));
-    const sc = isBest && !this.calm && u >= 1 ? 1 + 0.3 * Math.max(0, 1 - (t - CFG.deathLockS - 0.35) / 0.2) : 1;
+    // New best: the score pops 1 -> 1.35 -> 1 over 350 ms with 20 green sparks once the count-up lands.
+    const pt = t - CFG.deathLockS - 0.35;
+    const popping = isBest && !this.calm && u >= 1 && pt < 0.35;
+    const sc = popping ? 1 + 0.35 * Math.sin((Math.PI * pt) / 0.35) : 1;
     ctx.save();
     ctx.translate(cx, y + 6);
     ctx.scale(sc, sc);
     this.number(shown, 0, 0, head - 14 * k, isBest ? COL.green : COL.hud);
     ctx.restore();
+    if (isBest && !this.calm && u >= 1 && pt < 0.6) {
+      const v = pt / 0.6;
+      const my = y + 6 + (head - 14 * k) / 2;
+      ctx.strokeStyle = COL.green;
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 1 - v;
+      ctx.beginPath();
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2 + 0.3 * Math.sin(i * 7.1);
+        const d0 = 30 * k + 70 * k * (1 - Math.pow(1 - v, 3)) * (0.7 + 0.3 * Math.sin(i * 3.3));
+        ctx.moveTo(cx + Math.cos(a) * d0 * 1.6, my + Math.sin(a) * d0 * 0.7);
+        ctx.lineTo(cx + Math.cos(a) * (d0 + 8 * k) * 1.6, my + Math.sin(a) * (d0 + 8 * k) * 0.7);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     rows.forEach(([s, color], i) => this.text(s, cx, y + head + i * line, fs, color));
     this.text('TAP TO RETRY', cx, y + ph - foot + 8 * k, Math.round(16 * k), COL.hud, 'center', this.pulse(t));
   }

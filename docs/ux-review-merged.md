@@ -117,3 +117,17 @@ Ranked by impact (all keep the colour rules: cyan walls, magenta rocks, red cras
 - Local: a group "Night Owls Test Box" with players Revi and Kai. A closed-day challenge id was signed with the local
   secret.
 - Forced deaths move the bat by script, so the scores and the bat positions in the screenshots are not natural play.
+
+## Polish built (2026-12-22, coordinator)
+
+- **1 Soft light edge:** the rock fill fades over the last 100 world units at each end of the lit span (one gradient per
+  side). Wall and rock outlines stay sharp, so nothing is harder to see; only the fill softens.
+- **2 Filled rocks:** lit rocks get `#3A0A2E` at 0.85 × brightness with 45° hatching (1 px `#FF3DCB` at 25%, every
+  6 px). The fatal rock turns `#4A0A18` with red hatching.
+- **3 Death and new best:** 80 ms hit-stop, 28 shards, a red ring with a white one 120 ms behind it, the bat tumbling
+  540° as it falls away over 600 ms, shake 9 px, a red vignette fading over 300 ms. New best pops 1 → 1.35 → 1 over
+  350 ms with 20 green sparks. Reduced motion: the red dot and a softer vignette only.
+- **4 One panel skin:** done in the review fixes (6d45466).
+- **7 Title-screen cave:** not needed. The demo pings do light the walls; the review screenshot caught the gap between
+  two pings.
+- Left: 5 rock reveal flash, 6 cave ambience (sound).
