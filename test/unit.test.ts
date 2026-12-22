@@ -3,6 +3,7 @@ import { cleanGroupName, cleanName } from '../src/names';
 import { weekDays, weekPoints } from '../server/groups';
 import { isoWeek } from '../src/boards';
 import { findBots, tenths } from '../server/bots';
+import { DayRow, dailyClosed, daysOfWeek, weekStandings } from '../server/points';
 
 let fails = 0;
 const check = (c: boolean, m: string) => {
@@ -46,5 +47,48 @@ check(!caught({ taps: hand }), 'person on the bot connection');
 check(!caught({ ip: 'B' }) && !caught({ ip: null }), 'machine-like rhythm on another connection');
 check(!caught({ score: 8024, ticks: 9000, taps: hand }), 'same score, other length');
 check(!caught({ score: 400 }), 'small score');
-console.log(`unit: names + weeks + group points + robots, ${fails} failures`);
+// The week race (server/points.ts).
+check(daysOfWeek('2026-W52').join() === '2026-12-21,2026-12-22,2026-12-23,2026-12-24,2026-12-25,2026-12-26,2026-12-27', `days of W52: ${daysOfWeek('2026-W52')}`);
+check(daysOfWeek('2026-W01')[0] === '2025-12-29' && daysOfWeek('2026-W53')[6] === '2027-01-03', 'week days across years');
+for (let t = Date.UTC(2025, 0, 1); t < Date.UTC(2029, 0, 1); t += 864e5) {
+  const day = new Date(t).toISOString().slice(0, 10);
+  if (!daysOfWeek(isoWeek(t)).includes(day)) check(false, `day ${day} not in its own week`);
+}
+// Midnight: a daily run is accepted until 00:15 UTC the next day.
+const end = Date.parse('2026-12-23T00:00:00Z');
+check(!dailyClosed('2026-12-22', end + 14 * 60_000) && !dailyClosed('2026-12-22', end - 1), 'closed too early');
+check(dailyClosed('2026-12-22', end + 16 * 60_000), 'open too long');
+const dayRow = (day: string, player: string, score: number, o: Partial<DayRow> = {}): DayRow => ({ board: `daily:${day}`, player, name: player, score, at: score, dev: `dev-${player}`, ...o });
+const points = (rows: DayRow[]) => weekStandings(rows).map((r) => r.points);
+const field = (n: number, day = '2026-12-21') => Array.from({ length: n }, (_, i) => dayRow(day, `p${String(i).padStart(2, '0')}`, 1000 - i));
+check(points(field(1)).join() === '10', `alone: ${points(field(1))}`);
+check(points(field(2)).join() === '14,10', `two: ${points(field(2))}`);
+check(points(field(3)).join() === '18,14,10', `three: ${points(field(3))}`);
+check(points(field(6)).join() === '30,25,22,18,14,10', `six: ${points(field(6))}`);
+check(points(field(11)).join() === '30,25,22,20,18,16,14,13,12,11,10', `eleven: ${points(field(11))}`);
+check(points(field(20)).slice(0, 12).join() === '30,25,22,20,18,16,14,13,12,11,10,10', `twenty: ${points(field(20))}`);
+// Two names on one device: both get their 10, only the better one races or counts as beaten.
+const shared = [dayRow('2026-12-21', 'a', 900), dayRow('2026-12-21', 'b', 800, { dev: 'dev-a' }), dayRow('2026-12-21', 'c', 700)];
+check(weekStandings(shared).map((r) => `${r.name}:${r.points}`).join() === 'a:14,c:10,b:10', `shared device: ${JSON.stringify(weekStandings(shared))}`);
+// No device id: 10 points, no bonus, but beaten by those above.
+check(points([dayRow('2026-12-21', 'a', 900), dayRow('2026-12-21', 'b', 800, { dev: '' })]).join() === '14,10', 'row without a device under a racer');
+check(points([dayRow('2026-12-21', 'a', 900, { dev: '' }), dayRow('2026-12-21', 'b', 800, { dev: '' })]).join() === '10,10', 'rows without a device');
+// Six wins and a missed day beat seven second places (6 players a day).
+const week: DayRow[] = [];
+daysOfWeek('2026-W52').forEach((d, i) => {
+  const others = ['c', 'd', 'e', 'f'].map((p, j) => dayRow(d, p, 100 - j));
+  if (i < 6) week.push(dayRow(d, 'winner', 900), dayRow(d, 'second', 800), ...others);
+  else week.push(dayRow(d, 'second', 800), ...others, dayRow(d, 'g', 900));
+});
+const st = weekStandings(week);
+check(st[0].name === 'winner' && st[0].points === 180 && st[1].name === 'second' && st[1].points === 175, `six wins: ${JSON.stringify(st.slice(0, 2))}`);
+check(st[0].days === 6 && st[1].days === 7, 'days played');
+// Ties: equal points go to more wins, then more second places, then a shared place. A rename shows everywhere.
+const tie = weekStandings([dayRow('2026-12-21', 'a', 500, { dev: '' }), dayRow('2026-12-22', 'b', 500, { dev: '' })]);
+check(tie.map((r) => r.rank).join() === '1,1', `shared place: ${JSON.stringify(tie)}`);
+const renamed = weekStandings([dayRow('2026-12-21', 'a', 500, { name: 'Old', at: 1 }), dayRow('2026-12-22', 'a', 400, { name: 'New', at: 2 })]);
+check(renamed.length === 1 && renamed[0].name === 'New' && renamed[0].points === 20, `rename: ${JSON.stringify(renamed)}`);
+// A robot labelled late is filtered out by the query (bot = 0): without its row the others move up.
+check(points(field(3).slice(1)).join() === '14,10', 'after a robot is labelled');
+console.log(`unit: names + weeks + group points + week race + robots, ${fails} failures`);
 process.exit(fails ? 1 : 0);

@@ -1,6 +1,7 @@
 // npm run test:api (with `npm run server` running): real HTTP against the local Worker + D1, including attacks.
 import { play } from './bot';
 import { dailySeed } from '../src/game';
+import { isoWeek } from '../src/boards';
 
 const BASE = process.env.API ?? 'http://localhost:8787';
 let fails = 0;
@@ -221,6 +222,35 @@ const ip2 = `10.250.${rnd()}.${rnd()}`;
 const creates: number[] = [];
 for (let i = 0; i < 6; i++) creates.push((await gcall('POST', '/api/group', { body: { name: `Spam Group ${i}` }, ip: ip2 })).status);
 check(creates.slice(0, 5).every((st) => st === 200) && creates[5] === 429, `group create limit: ${creates}`);
+
+// 15. The week race, the place preview and "next up" (docs/leaderboard-plan.md). Two names on one device, one on another.
+const dev = `dev${id()}`;
+const week = isoWeek(Date.now());
+const daily: { player: string; score: number; body: Record<string, unknown> }[] = [];
+for (const [name, d] of [['Week One', dev], ['Week Two', dev], ['Week Three', `dev${id()}`]]) {
+  const player = id();
+  const t = await ticket('daily', player);
+  const run = shortRun(t.seed, 'daily', t.day, t.ticket);
+  await waitFor(run);
+  const r = await (await post({ player, name, ticket: t.ticket, run, dev: d })).json();
+  check(r.ok && r.points?.added === true && r.points.total >= 10 && 'next' in r, `daily reply with points: ${JSON.stringify(r)}`);
+  daily.push({ player, score: run.score, body: r });
+}
+// A second run the same day adds nothing.
+const rerun = await ticket('daily', daily[0].player);
+const againRun = shortRun(rerun.seed, 'daily', rerun.day, rerun.ticket);
+await waitFor(againRun);
+const r2 = await (await post({ player: daily[0].player, name: 'Week One', ticket: rerun.ticket, run: againRun, dev })).json();
+check(r2.ok && r2.points?.added === false, `second daily run adds no 10: ${JSON.stringify(r2.points)}`);
+const pts = await (await fetch(`${BASE}/api/board?b=points:${week}`, { headers: { 'x-player': daily[1].player } })).json();
+check(pts.me?.days === 1 && pts.me.score >= 10 && pts.top.every((r: { rank: number; days: number; score: number }) => r.rank >= 1 && r.days >= 1 && r.score >= 10), `points list: ${JSON.stringify(pts.me)}`);
+check(!JSON.stringify(pts).includes(daily[0].player), 'points list leaks ids');
+const today = daily[0].body.ranks as Record<string, unknown>;
+const boardName = Object.keys(today)[0];
+const pre = await (await fetch(`${BASE}/api/board?b=${boardName}&score=999999`, { headers: { 'x-player': daily[2].player } })).json();
+check(pre.preview?.rank === 1 && pre.preview.total >= 3, `preview of a huge score: ${JSON.stringify(pre.preview)}`);
+const low = await (await fetch(`${BASE}/api/board?b=${boardName}&score=1`, { headers: { 'x-player': daily[2].player } })).json();
+check(low.preview?.rank === low.preview?.total, `preview of a tiny score is last: ${JSON.stringify(low.preview)}`);
 
 // 10. Rate limits: tickets (60/min) and board reads (120/min) per IP.
 let limited = 0;

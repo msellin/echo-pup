@@ -324,3 +324,13 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
   keep their own keys.
 - Home-screen offer: a line at the bottom of the start screen after the first finished run, and on the result screen after a
   submitted run. One shared "closed", never both in one visit; "Add" shows only where it works (src/install.ts).
+
+## Leaderboard: week race and reasons to play again (docs/leaderboard-plan.md; built, not yet live)
+- **API:** list `points:YYYY-Www` (week race of the Daily cave, computed from the `daily:` rows, cached 15 s; on Monday and
+  Tuesday also `last`, last week's winner). `score=N` on a list call returns `preview` (the place that score would get).
+  The score reply also carries `next` (player above, points needed) and, for the Daily, `points {total, added}`.
+- **Week points** (server/points.ts): 10 per day with a run, plus 20/15/12/10/8/6/4/3/2/1 for the day's top ten, at most 4
+  per player beaten; one bonus place per device per day; robots count for nothing.
+- A Daily run belongs to its ticket's day and is accepted until 00:15 UTC the next day.
+- **Database:** new column `scores.dev` (random device id sent with the score). Live database, once, before deploying:
+  `npx wrangler d1 execute ping --remote --file=server/migrations/0003_dev.sql`

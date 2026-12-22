@@ -15,6 +15,7 @@ import { isoWeek, utcDay } from '../src/boards';
 import { cleanName } from '../src/names';
 import { isScript } from './bots';
 import { groupRoute } from './groups';
+import { DayRow, Standing, dailyClosed, daysOfWeek, weekStandings } from './points';
 
 export { utcDay, isoWeek };
 
@@ -174,6 +175,54 @@ async function rankOf(db: Db, board: string, player: string, now: number) {
   return { rank, score: me.score, total: Math.max(rank, (await topOf(db, board, now)).total) };
 }
 
+// The week race: points from the daily boards, cached like the tops.
+const weeks = new Map<string, { at: number; rows: Standing[] }>();
+async function standingsOf(db: Db, week: string, now: number): Promise<Standing[]> {
+  const c = weeks.get(week);
+  if (c && now - c.at < 15_000) return c.rows;
+  const days = daysOfWeek(week);
+  const r = await db
+    .prepare('SELECT board, player, name, score, at, dev FROM scores WHERE board >= ? AND board <= ? AND bot = 0')
+    .bind(`daily:${days[0]}`, `daily:${days[6]}`)
+    .all<DayRow>();
+  const rows = weekStandings(r.results);
+  if (weeks.size > 20) weeks.clear();
+  weeks.set(week, { at: now, rows });
+  return rows;
+}
+async function pointsBoard(env: Env, week: string, player: string | null, now: number) {
+  const rows = await standingsOf(env.DB, week, now);
+  const s = env.TICKET_SECRET;
+  const mine = rows.find((r) => r.player === player);
+  // Monday and Tuesday: last week's winner heads this week's list.
+  const dow = (new Date(now).getUTCDay() + 6) % 7;
+  const last = dow < 2 && week === isoWeek(now) ? (await standingsOf(env.DB, isoWeek(now - 7 * DAY_MS), now))[0] : undefined;
+  return json({
+    board: `points:${week}`,
+    top: await Promise.all(rows.slice(0, 50).map(async (r) => ({ rank: r.rank, name: r.name, tag: await playerTag(r.player, s), score: r.points, days: r.days, me: r.player === player }))),
+    me: mine ? { rank: mine.rank, score: mine.points, total: rows.length, days: mine.days, tag: await playerTag(mine.player, s) } : null,
+    ...(last ? { last: { name: last.name, score: last.points } } : {}),
+  });
+}
+/** The place a score not yet sent would get: the player's own row is left out, and an equal score sent earlier stays ahead. */
+async function previewOf(db: Db, board: string, player: string, score: number) {
+  const r = await db
+    .prepare('SELECT COUNT(*) AS n, COALESCE(SUM(score >= ?), 0) AS above FROM scores WHERE board = ? AND bot = 0 AND player <> ?')
+    .bind(score, board, player)
+    .first<{ n: number; above: number }>();
+  return { rank: (r?.above ?? 0) + 1, total: (r?.n ?? 0) + 1 };
+}
+/** The player just above on a board, and how many more points pass them. */
+async function nextOf(db: Db, board: string, player: string) {
+  const me = await db.prepare('SELECT score, at FROM scores WHERE board = ? AND player = ? AND bot = 0').bind(board, player).first<{ score: number; at: number }>();
+  if (!me) return null;
+  const above = await db
+    .prepare('SELECT name, score FROM scores WHERE board = ? AND bot = 0 AND (score > ? OR (score = ? AND at < ?)) ORDER BY score ASC, at DESC LIMIT 1')
+    .bind(board, me.score, me.score, me.at)
+    .first<{ name: string; score: number }>();
+  return above ? { name: above.name, gap: above.score - me.score + 1 } : null;
+}
+
 export const ipOf = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'local';
 
 export async function handle(req: Request, env: Env, now = Date.now()): Promise<Response> {
@@ -217,9 +266,10 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
   if (url.pathname === '/api/board' && req.method === 'GET') {
     if (env.BOARD_LIMIT && !(await env.BOARD_LIMIT.limit({ key: ipOf(req) })).success) return json({ error: 'slow down' }, 429);
     const board = url.searchParams.get('b') ?? '';
-    if (!/^(all|daily:\d{4}-\d{2}-\d{2}|week:\d{4}-W\d{2})$/.test(board)) return json({ error: 'board' }, 400);
-    const top = await topOf(db, board, now);
+    if (!/^(all|daily:\d{4}-\d{2}-\d{2}|(week|points):\d{4}-W\d{2})$/.test(board)) return json({ error: 'board' }, 400);
     const player = req.headers.get('x-player');
+    if (board.startsWith('points:')) return pointsBoard(env, board.slice(7), validPlayer(player) ? player : null, now);
+    const top = await topOf(db, board, now);
     const me = validPlayer(player) ? await rankOf(db, board, player, now) : null;
     const s = env.TICKET_SECRET;
     const shown = (rows: Top['rows']) => Promise.all(rows.map(async (r) => ({ name: r.name, tag: await playerTag(r.player, s), score: r.score, silence: r.silence, me: r.player === player })));
@@ -228,6 +278,8 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
       top: await shown(top.rows),
       bots: await shown(top.bots),
       me: me && validPlayer(player) ? { ...me, tag: await playerTag(player, s) } : null,
+      // ?score=N: the place that score would get (the submit screen's line).
+      ...(url.searchParams.has('score') && validPlayer(player) ? { preview: await previewOf(db, board, player, Number(url.searchParams.get('score')) || 0) } : {}),
     });
   }
 
@@ -236,7 +288,7 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     if (env.SCORE_LIMIT && !(await env.SCORE_LIMIT.limit({ key: ipOf(req) })).success) return json({ error: 'slow down' }, 429);
     const text = await req.text();
     if (text.length > MAX_BODY) return json({ error: 'too large' }, 413);
-    let body: { player?: unknown; by?: unknown; name?: unknown; ticket?: unknown; run?: RunRecord } | null;
+    let body: { player?: unknown; by?: unknown; name?: unknown; ticket?: unknown; run?: RunRecord; dev?: unknown } | null;
     try {
       body = JSON.parse(text);
     } catch {
@@ -245,6 +297,7 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     if (!body || typeof body !== 'object') return json({ error: 'bad json' }, 400);
     const { player, run } = body;
     const name = cleanName(body.name);
+    const dev = typeof body.dev === 'string' && /^[a-z0-9]{10,40}$/.test(body.dev) ? body.dev : '';
     if (!validPlayer(player)) return json({ error: 'player' }, 400);
     if (!name) return json({ error: 'name' }, 400);
     if (!run || typeof run !== 'object') return json({ error: 'run' }, 400);
@@ -261,8 +314,8 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     if (!Number.isInteger(run.ticks) || run.ticks < 0) return json({ error: 'run' }, 400);
     const runMs = (run.ticks * 1000) / 120;
     if (now - t.iat < runMs - 2000) return json({ error: 'too fast' }, 400);
-    // A daily run must have started before that day ended (UTC), so yesterday's board closes at midnight.
-    if (t.mode === 'daily' && now - runMs > Date.parse(`${t.day}T00:00:00Z`) + DAY_MS + 60_000) return json({ error: 'expired' }, 410);
+    // A daily run belongs to its ticket's day; that day's board closes a quarter of an hour after midnight (UTC).
+    if (t.mode === 'daily' && dailyClosed(t.day!, now)) return json({ error: 'expired' }, 410);
 
     const row = await db.prepare('SELECT used_at, used_by, void FROM issued WHERE nonce = ?').bind(t.nonce).first<{ used_at: number | null; used_by: string | null; void: number }>();
     if (!row) return json({ error: 'ticket' }, 400);
@@ -272,7 +325,20 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     const done = async () => {
       const ranks: Record<string, unknown> = {};
       for (const b of boards) ranks[b] = await rankOf(db, b, player, now);
-      return json({ ok: true, score: run.score, ranks, ...(bot ? { bot: true } : {}), tag: await playerTag(player, env.TICKET_SECRET) });
+      // For the screen after submitting: who is next up, and in the Daily cave the week race.
+      const next = bot ? null : await nextOf(db, boards[0], player);
+      let points: { total: number; added: boolean } | undefined;
+      if (!bot && t.mode === 'daily') {
+        const dayStart = Date.parse(`${t.day}T00:00:00Z`);
+        // "+10" only for the first run of that day this name has sent.
+        const earlier = await db
+          .prepare('SELECT COUNT(*) AS n FROM issued WHERE used_by = ? AND mode = ? AND at >= ? AND at < ? AND nonce <> ?')
+          .bind(player, 'daily', dayStart, dayStart + DAY_MS, t.nonce)
+          .first<{ n: number }>();
+        const mine = (await standingsOf(db, isoWeek(dayStart), now)).find((r) => r.player === player);
+        points = { total: mine?.points ?? 0, added: !earlier?.n };
+      }
+      return json({ ok: true, score: run.score, ranks, next, ...(points ? { points } : {}), ...(bot ? { bot: true } : {}), tag: await playerTag(player, env.TICKET_SECRET) });
     };
     if (row.used_at !== null) return row.used_by === player ? done() : json({ error: 'ticket used' }, 409); // a retry after a lost reply
     if (row.void) return json({ error: 'expired' }, 410);
@@ -288,20 +354,23 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     await db.batch([
       db.prepare('UPDATE issued SET used_at = ?, used_by = ? WHERE nonce = ? AND used_at IS NULL AND void = 0').bind(now, player, t.nonce),
       db.prepare(`UPDATE scores SET name = ? WHERE player = ? AND ${mine}`).bind(name, player, t.nonce, now, player),
+      // A row from before device ids, on this run's boards: it now has one, even when the older score stays.
+      ...boards.map((b) => db.prepare(`UPDATE scores SET dev = ? WHERE board = ? AND player = ? AND dev = '' AND ${mine}`).bind(dev, b, player, t.nonce, now, player)),
       ...boards.map((b) =>
         db
           .prepare(
-            `INSERT INTO scores (board, player, name, score, silence, seed, ticks, taps, at, bot) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${mine}
+            `INSERT INTO scores (board, player, name, score, silence, seed, ticks, taps, at, bot, dev) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${mine}
              ON CONFLICT (board, player) DO UPDATE SET score = excluded.score, silence = excluded.silence, seed = excluded.seed,
-               ticks = excluded.ticks, taps = excluded.taps, at = excluded.at, name = excluded.name, bot = excluded.bot
+               ticks = excluded.ticks, taps = excluded.taps, at = excluded.at, name = excluded.name, bot = excluded.bot, dev = excluded.dev
              WHERE excluded.bot < scores.bot OR (excluded.bot = scores.bot AND excluded.score > scores.score)`,
           )
-          .bind(b, player, name, r.score, r.silence, run.seed, r.ticks, taps, now, bot, t.nonce, now, player),
+          .bind(b, player, name, r.score, r.silence, run.seed, r.ticks, taps, now, bot, dev, t.nonce, now, player),
       ),
     ]);
     const after = await db.prepare('SELECT used_at, used_by FROM issued WHERE nonce = ?').bind(t.nonce).first<{ used_at: number; used_by: string }>();
     if (!after || after.used_by !== player) return json({ error: 'ticket used' }, 409);
     for (const b of boards) await topOf(db, b, now, true);
+    if (t.mode === 'daily') weeks.delete(isoWeek(Date.parse(`${t.day}T00:00:00Z`)));
     return done();
   }
   if (url.pathname === '/api/visit' && req.method === 'POST') {

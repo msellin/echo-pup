@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS scores (
   taps    TEXT    NOT NULL, -- replay kept for audits
   at      INTEGER NOT NULL,
   bot     INTEGER NOT NULL DEFAULT 0, -- 1 = played by a script: listed last, not ranked
+  dev     TEXT    NOT NULL DEFAULT '', -- random device id of the browser that sent it (week race: one bonus place per device)
   PRIMARY KEY (board, player)
 );
 CREATE INDEX IF NOT EXISTS scores_rank ON scores (board, score DESC, at ASC);
