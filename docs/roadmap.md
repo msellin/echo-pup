@@ -11,10 +11,11 @@ different levels and caves. The empty space on desktop screens is fine: the simp
       the Daily. "Add to home screen" on the start screen after the first run. `docs/start-screen-plan.md`
 - [ ] **Leaderboard, small version (M):** reasons to submit, to play again and to come back (week race in the Daily), clean window, My stats page.
       `docs/leaderboard-plan.md`; the larger version is parked in `docs/leaderboard-plan-full.md`.
-- [ ] **Then: a Daily cave you can finish (M):** it ends as a win at 500 m, three stars, checked caves so days are equally hard. Reviewers 8.2,
-      all five would build it. `docs/two-goals-plan.md`; all ideas and scores: `docs/winning-ideas.md`
-- [ ] **A week later: the way home in Endless (S-M):** every metre brings the bat closer to four homes. Reviewers 7.2, changed since. Same plan.
-- [ ] **Later: weekly levels (M).** `docs/levels-plan.md`, section 3 below. Not now: 30-level campaign, badges, daily missions, accounts.
+- [ ] **Then: a Daily cave you can finish (L, 8-12 days):** ends as a win at 500 m, three stars, checked caves so days are equally hard.
+      `docs/three-modes-plan.md`, section 1. Whole plan 9.1 from five reviewers, 8.6 and 8.9 from two newcomers.
+- [ ] **Two weeks of numbers, then the Way home (L, 8-11 days):** ten short caves with an ending, as a third mode; caves 1-3 to friends first. Same plan, section 2.
+- [ ] **Later, if people finish them:** moths to catch in the caves (no points), five more caves. Not planned: weekly levels, a collecting mode, weekend
+      caves, friend duels, badges, daily missions, accounts. Scores: `docs/third-mode-options.md`, `docs/winning-ideas.md`
 
 ## 1. First: beginners survive the start
 - [x] **Soft walls in the opening (proto-8, 2026-12-22).** docs/sim-soft-walls.md.
