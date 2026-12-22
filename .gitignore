@@ -12,3 +12,6 @@ test/.api.mjs
 test/.unit.cjs
 scripts/.results.cjs
 sim/.daystars.cjs
+sim/.pool.cjs
+server/.pool/
+test/.pool.cjs

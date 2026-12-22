@@ -108,6 +108,7 @@ function floorWithin(g: Game, lead: number): boolean {
 
 export interface Opts {
   cave?: number; // fixed cave seed
+  stopPx?: number; // the run ends here (a finish line), alive
   rescue?: Rescue;
   /** A newcomer who does not know yet that tapping lifts: after the start tap they do nothing until
    *  `discoverS` (real seconds; Infinity = never) or until they answer the prompt. Then they play as their profile. */
@@ -150,7 +151,7 @@ export function playRun(who: Person, runIdx: number, o: Opts = {}): Result {
   let mashAt = o.masher ? o.masher.gapS : Infinity;
   let passed = false;
   g.input(); // start (first tap pings)
-  while (g.phase === 'run' && g.time < CAP_S) {
+  while (g.phase === 'run' && g.time < CAP_S && g.px < (o.stopPx ?? Infinity)) {
     if (o.newcomer && !knows && rt >= o.newcomer.discoverS) knows = true;
     if (o.rescue && !slow && !(o.rescue.once && rescues) && !(o.rescue.untilSecondTap && g.pings >= 2) && floorWithin(g, o.rescue.lead)) {
       slow = true;
