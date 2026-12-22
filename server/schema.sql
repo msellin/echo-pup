@@ -20,6 +20,12 @@ CREATE TABLE IF NOT EXISTS tickets (
   nonce TEXT    PRIMARY KEY,
   at    INTEGER NOT NULL
 );
+-- Page visits per UTC day, and how many of them had at least one run. Two counters, nothing about who.
+CREATE TABLE IF NOT EXISTS visits (
+  day TEXT    PRIMARY KEY,
+  n   INTEGER NOT NULL DEFAULT 0,
+  ran INTEGER NOT NULL DEFAULT 0
+);
 -- Anonymous playtest run stats (no taps, no names unless the player set a leaderboard name). One row per run;
 -- re-sent when the next run starts so the restart delay can be filled in.
 CREATE TABLE IF NOT EXISTS runs (

@@ -304,6 +304,16 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     for (const b of boards) await topOf(db, b, now, true);
     return done();
   }
+  if (url.pathname === '/api/visit' && req.method === 'POST') {
+    // A page was opened (?ran=1: its first run started). Only counted per day, so visits without a run can be seen.
+    if (env.RUN_LIMIT && !(await env.RUN_LIMIT.limit({ key: ipOf(req) })).success) return json({ error: 'slow down' }, 429);
+    const ran = url.searchParams.get('ran') === '1' ? 1 : 0;
+    await db
+      .prepare('INSERT INTO visits (day, n, ran) VALUES (?,?,?) ON CONFLICT (day) DO UPDATE SET n = n + excluded.n, ran = ran + excluded.ran')
+      .bind(utcDay(now), 1 - ran, ran)
+      .run();
+    return json({ ok: true });
+  }
   if (url.pathname === '/api/run' && req.method === 'POST') {
     // Anonymous playtest stats. Sent as text/plain so sendBeacon works cross-origin (itch.io) without a preflight.
     if (Number(req.headers.get('content-length') ?? 0) > 8000) return json({ error: 'too large' }, 413);

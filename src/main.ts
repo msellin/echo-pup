@@ -14,7 +14,7 @@ import { homeState, setupInstall } from './install';
 import { API, prefetchTicket } from './net';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
-import { telemetry, telemetryOn } from './telemetry';
+import { telemetry, telemetryOn, visit } from './telemetry';
 import { challengeTarget, groupsOpen, setupGroups, shareRun } from './groups';
 import { ICON } from './icons';
 import { fadeShow, layerExit } from './ui';
@@ -49,6 +49,7 @@ game.onRestart = () => {
   telemetry.onRestart();
 };
 void initPortal();
+visit.open();
 addEventListener('pagehide', () => telemetry.onHide());
 document.addEventListener('visibilitychange', () => document.hidden && telemetry.onHide());
 game.onNewBest = () => sfx.newBest();
@@ -147,7 +148,10 @@ function act(type: string, trusted: boolean) {
   game.inputType = trusted ? type : 'script';
   game.input();
   if (trusted && game.phase === 'run' && game.taps.length > before) handTaps++;
-  if (game.phase === 'run') portalRunStart();
+  if (game.phase === 'run') {
+    visit.run();
+    portalRunStart();
+  }
 }
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();

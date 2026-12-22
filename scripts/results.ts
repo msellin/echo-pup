@@ -61,6 +61,15 @@ New players: ${fresh.length}
 Visits with over 1 minute of play: ${share(visits.filter((v) => v > 60).length, visits.length)}
 Home-screen app: played from the icon by ${share([...byPlayer.values()].filter((rs) => rs.some((r) => r.log.home === 'open')).length, byPlayer.size)} players; added but played in the browser: ${[...byPlayer.values()].filter((rs) => rs.some((r) => r.log.home === 'added') && !rs.some((r) => r.log.home === 'open')).length} (an iPhone counts as a new player when opened from the icon)`);
 
+try {
+  const v = execFileSync('npx', ['wrangler', 'd1', 'execute', 'ping', local ? '--local' : '--remote', '--json', '--command', 'SELECT day, n, ran FROM visits ORDER BY day DESC LIMIT 14'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const days = JSON.parse(v)[0].results as { day: string; n: number; ran: number }[];
+  console.log('\nPage visits, last 14 days (without a run = visits - with a run):');
+  for (const d of days) console.log(`  ${d.day}  visits ${d.n}, with a run ${d.ran}, without ${share(Math.max(0, d.n - d.ran), d.n)}`);
+} catch {
+  console.log('\nPage visits: no counter in this database yet.');
+}
+
 const scripted = rows.filter((r) => !['touch', 'mouse', 'pen', 'keyboard', 'pointer'].includes(r.log.input));
 if (scripted.length) console.log(`Played by a script (counted above): ${scripted.length} runs by ${[...new Set(scripted.map((r) => r.name ?? '#' + r.player.slice(0, 6)))].join(', ')}`);
 

@@ -21,6 +21,25 @@ function send(log: RunLog | undefined, beacon = false) {
     /* stats are best-effort */
   }
 }
+let ran = false;
+function count(path: string) {
+  if (!telemetryOn) return;
+  try {
+    const url = `${API}/api/visit${path}`;
+    if (navigator.sendBeacon) navigator.sendBeacon(url);
+    else void fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
+  } catch {
+    /* stats are best-effort */
+  }
+}
+/** Page visits and how many of them had a run: two daily counters on the server, nothing about who. */
+export const visit = {
+  open: () => count(''),
+  run() {
+    if (!ran) count('?ran=1');
+    ran = true;
+  },
+};
 const last = () => loadRuns().slice(-1)[0];
 let unsentRestart = false;
 

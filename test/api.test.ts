@@ -21,6 +21,9 @@ async function ticket(mode: 'endless' | 'daily', player: string) {
 const shortRun = (seed: number, mode: 'endless' | 'daily', day: string | null, tk: string) => ({ ...play(seed, 2, -1, 180).lastRecord!, mode, day, ticket: tk });
 const waitFor = (run: { ticks: number }) => sleep((run.ticks / 120) * 1000 + 300);
 
+// The visit counter takes a bare POST (sendBeacon), with or without a run.
+for (const q of ['', '?ran=1']) check((await fetch(`${BASE}/api/visit${q}`, { method: 'POST' })).ok, `visit ${q}`);
+
 // 0. A ticket needs a player id.
 check((await fetch(`${BASE}/api/ticket?mode=endless`, { method: 'POST' })).status === 400, 'ticket without player id');
 

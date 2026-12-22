@@ -102,6 +102,8 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
 Each finished run's stats (the same fields "Copy my results" used to copy: survival, pings, multipliers, what killed
 you, retry delay; no taps, no device details) are sent anonymously to `/api/run` and stored in D1 (`runs` table). The
 title screen says so. Leaderboard names show up in the report if the player set one.
+- **Visit counter:** each page load adds one to today's `visits.n`, and its first run adds one to `visits.ran` (`/api/visit`,
+  table `visits`: two numbers per day, nothing about who). `npm run results` prints visits without a run.
 - Report: `npm run results` (live) or `npm run results -- --local`; `--build proto-4` for an older build. Prints per
   player and checks the playtest gates from docs/product.md.
 - Off with `PING_TELEMETRY=off` (use this for the CrazyGames build) and whenever the API is off. "Copy my results" only
