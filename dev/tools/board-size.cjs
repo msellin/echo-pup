@@ -13,8 +13,8 @@ const row = (i) => ({ name: 'Player ' + i, tag: 'abc' + i, score: 9000 - i * 100
     await p.addInitScript(() => { localStorage['ping.name.v1'] = 'Player 30'; localStorage['ping.records.v1'] = JSON.stringify({ m: 700, silence: 1.9, mult: 4, days: [] }); });
     await p.goto('http://localhost:5199/?lang=' + l); await p.waitForTimeout(1200); await p.locator('#lbbtn').click(); await p.waitForTimeout(700);
     const out = [];
-    for (const t of ['daily', 'week', 'all']) {
-      await p.locator(`#lb [data-tab=${t}]`).click(); await p.waitForTimeout(600);
+    for (const [m, t] of [['daily', 'daily'], ['daily', 'points'], ['endless', 'week'], ['endless', 'all']]) {
+      await p.locator(`#lb .sw [data-mode=${m}]`).click(); await p.locator(`#lb .tabs [data-tab=${t}]`).click(); await p.waitForTimeout(600);
       out.push(await p.evaluate(() => { const r = document.querySelector('#lb .panel').getBoundingClientRect(), y = document.querySelector('#lb .body'); return [Math.round(r.width) + 'x' + Math.round(r.height) + '@' + Math.round(r.top), 'list ' + y.clientHeight, r.top >= 0 && r.bottom <= innerHeight && y.scrollWidth <= y.clientWidth]; }));
       if (process.argv[2]) await p.screenshot({ path: `${process.argv[2]}/B-${t}-${w}x${h}.png` });
     }

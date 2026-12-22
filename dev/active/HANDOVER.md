@@ -1,3 +1,11 @@
+# State on 2026-12-23 (read this first)
+- **Approved plan:** `docs/three-modes-plan.md`. Order: start screen + leaderboard step, then the Daily that can be finished, two weeks of numbers, then Way home.
+- **Branch `claude/start-screen-leaderboard-21998f`:** start screen, week race, My stats, visit counter. Finished and tested. Not merged, not released: ask the owner first.
+- **Release steps:** merge to main; `npx wrangler d1 execute ping --remote --file=server/migrations/0003_dev.sql` (once); `npm run deploy`; `node dev/tools/live-check.cjs`; rebuild the CrazyGames and itch zips.
+- **Two sessions cut from that branch:** `fair-caves` (pool of checked caves, new `server/pool.ts`, seeds never in the repo) and `daily-ending` (win at 500 m, off behind a start date). Join them after the release, then build the win and crash screens. Start on a Monday.
+- **Robots:** labelled at submit and by a job every 5 minutes (`server/bots.ts`).
+- Run `flow-hand`, `flow-bot` and `test:api` one at a time: together they hit the server's request limits and fail falsely.
+
 # Echo Pup: handover (updated 2026-12-22 evening, before the Claude account switch)
 
 ## START HERE
