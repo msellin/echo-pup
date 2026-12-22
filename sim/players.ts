@@ -118,6 +118,7 @@ export interface Opts {
 
 export interface Result {
   dur: number;
+  px: number; // how far they got, world units
   score: number;
   pps: number;
   pings: number;
@@ -208,6 +209,7 @@ export function playRun(who: Person, runIdx: number, o: Opts = {}): Result {
   const s = g.hitSeg;
   return {
     dur,
+    px: g.px,
     score: Math.floor(g.score),
     pps: g.pings / Math.max(dur, 0.1),
     pings: g.pings,
