@@ -11,7 +11,10 @@ different levels and caves. The empty space on desktop screens is fine: the simp
       the Daily. "Add to home screen" on the start screen after the first run. `docs/start-screen-plan.md`
 - [ ] **Leaderboard, small version (M):** reasons to submit, to play again and to come back (week race in the Daily), clean window, My stats page.
       `docs/leaderboard-plan.md`; the larger version is parked in `docs/leaderboard-plan-full.md`.
-- [ ] **Then: one private set of five weekly levels (M).** `docs/levels-plan.md`, section 3 below.
+- [ ] **Then: a Daily cave you can finish (M):** three stars, a way out at 700 m, checked caves so days are equally hard. Reviewers 7.7, all five
+      would build it with fixes (now in). `docs/way-out-plan.md`; all nine ideas and scores: `docs/winning-ideas.md`
+- [ ] **Then, if stars are used: the way home (S-M):** seven days, one picture; a 30-day path only after that. Same plan, step 2.
+- [ ] **Later: weekly levels (M).** `docs/levels-plan.md`, section 3 below. Not now: 30-level campaign, badges, daily missions, accounts.
 
 ## 1. First: beginners survive the start
 - [x] **Soft walls in the opening (proto-8, 2026-12-22).** docs/sim-soft-walls.md.

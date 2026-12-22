@@ -1,36 +1,33 @@
-# The way out: a Daily cave you can finish (2026-12-22, a proposal: nothing here is built)
-From nine ideas scored by five reviewers (docs/winning-ideas.md). As written the two best were stars in the Daily (7.8) and a path of days (6.6). This joins them with the reviewers' changes.
+# The way out: a Daily cave you can finish (version 3, 2026-12-22, a proposal: nothing here is built)
+Version 2 was scored by five reviewers: **step 1 7.7** (casual 7.6, skilled 7.6, retention 8.1, mobile 7.8, engineer 7.6; all five would build it with fixes), **step 2 6.4** (7.1, 5.4, 6.9, 6.2, 6.3; four of five not as written).
+This version has their main fixes in. It has not been scored again.
 
-## The game and the problem
-Echo Pup: one button, a bat in a dark cave; a tap lifts it and lights the cave for a moment, fewer taps = higher multiplier; fixed speed, about 9.5 m a second. Free web game, no accounts, progress kept on the
-device, phones first, English and Estonian, about 20 players a day since the launch on 2026-12-22. **Daily cave:** the same for everyone, new each day, unlimited tries. **Endless:** new every run. Every run ends in a crash,
-so nobody ever wins. The owner's main worry is that people stop playing. In progress separately: a start screen with two play buttons, and a week race in the leaderboard (10 points a day + top-10 bonus).
+## The problem
+Every run ends in a crash, so nobody ever wins. The Daily cave is the same for everyone, new each day, with unlimited tries, so it is the one place a player can practise and finish.
 
 ## Step 1: stars and a way out, in the Daily only
-- **Three stars:** 250 m, 500 m, and the way out at 800 m (about 85 seconds). At their best on launch evening 72%, 36% and 18% of players got that far, most of them after only one to three tries in changing caves; in the Daily the same cave can be practised all day.
-- **On the Daily button:** three empty stars that fill during the day. In the cave each star hangs as a small light across the passage, so the player sees it coming; passing it gives a sound and a short glow. No text to read first.
-- **The way out:** the whole dark cave lights up, the bat flies into daylight, a few seconds of calm: "You made it out!", three stars, and "4 of 23 got out today". Then two buttons: "Done" and "Fly on for a higher score". A crash after the way out still ends on "You made it out!".
-- **Every crash before it:** "Only 38 m to your second star" and a big "Try again". Under 250 m: "New best, +12 m" when it is one, otherwise the metres left to the first star.
-- **For masters, shown only after three stars:** a crown for getting out quietly, meaning with at least a set score at the way out (the score there depends only on how few taps were used). The limit is set so about 1 in 20 who get out reach it, and adjusted after two weeks, never during a day.
-- **Fair days:** caves differ a lot. In a simulation of 42 caves the same players reached 250 m 97% of the time in the easiest and 10% in the hardest. So Daily caves come from a checked list: a script tries candidates with simulated players, keeps those in a middle band, and stores a month ahead in the database, unseen by players. This also makes the week race fairer. No change to the cave rules or physics.
+- **Three stars:** 250 m (23 s), 500 m (42 s) and the way out at 700 m (57 s). On launch evening 72%, 36% and 22% of players got that far at their best (22 players, both modes).
+- **The first star is a win of its own:** the result opens with "Today's cave done!". Stars two and three are doing it better.
+- **On the Daily button:** three stars with "0/3" beside them, always the day's best. In the cave each star hangs as a clearly passable star, dim once earned.
+- **The way out:** the dark cave lights up and the bat flies into daylight: "You made it out!". A big "Done", and a smaller "Fly on" well apart from it; taps are ignored for the first second and until the finger lifts. The score is safe
+  when flying on, and a later crash still ends on "You made it out!". The stop comes once a day; after that only light and sound.
+- **Every crash before it:** "38 m to your second star" ("Only" under 50 m) and a big "Try again". This must be on the first screen after the crash: today the name form comes first from 100 points.
+- **Always last:** "New cave in 9 h."
+- **"4 of 23 got out today"** only from 10 players up, each player once, counted from the play stats without robots; the leaderboard keeps one score per player, so it cannot give this number.
+- **Fair days:** the same simulated players reach 250 m 97% of the time in the easiest cave and 10% in the hardest (docs/sim-daily-difficulty.md). So the Daily picks from caves checked with simulated players and kept in a middle band. Store a year at once; today's
+  method stays as the fallback; check again whenever cave code changes. This helps the week race too.
+- **Left out of the first release:** the crown for quiet flying (one every few days at today's numbers, and the limit would differ per cave).
 
-## Step 2: the path, one to two weeks later, if step 1 shows people using it
-- **Seven steps on the Daily result screen,** Monday to Sunday; a step lights up with the first star of that day. Four of seven gives the week's badge. Missed days stay dark; nothing resets or is lost.
-- **The month** is a plain calendar on the My stats page: each day shows its number of stars, and badges for 5, 10 and 20 days. It starts on the player's own first day, so nobody begins with empty failures. Step 1 already saves stars by date, so it opens partly filled.
-- **Last line after a Daily run:** "Day 3 done. New cave in 9 h."
+## Step 2: the way home, only if step 1 is used
+- **One picture, seven steps:** the bat flies home over seven days, counted from the player's first day. A day's first star lights one step; the fourth lights the home with a short scene. Nothing resets, and finished weeks collect on My stats.
+- Shown on the start screen by the Daily button, not after every crash. A week with four ways out gets a golden home, so skill counts too.
+- No month calendar and no 5/10/20-day badges at first. The month of 30 steps is the next size up once people finish weeks; past days would then need to be playable.
+- Before this: "Add to home screen to keep your stars" and a code to move progress, because browsers can clear saved data.
+- **Go-ahead:** 10 people have earned stars on three or more different days. (Before-and-after comparison is useless: the game launched today and about 20 play a day.)
 
-## Rules that keep it simple
-- Stars are the only reward symbol, and only in the Daily. They are personal and give no leaderboard points or places; week points stay numbers inside the leaderboard. Endless only gets a short celebration at its named places, with "World's End" (2,500 m) as the rare one.
-- The result screen shows, in this order: stars, one line, one main button; score, place and the rest below.
-- Stars are kept on the device; the My stats page says so. A code to move them to another phone only when people ask.
-
-## Building it
-- Distance follows from ticks at fixed speed, so stars need no new physics and "4 of 23" comes from the submitted runs (robots left out). A run ended with "Done" is sent with its last tick; the server replays to that tick and accepts an ending without a crash only past 800 m.
-- Pausing at the way out uses the game's existing pause and 3-2-1. Without a server connection the game uses another cave: no stars that day.
-- Size: step 1 medium, the cave check small, step 2 small to medium.
-
-## Not now
-Weekly levels (6.3): perhaps one short weekend cave after step 2. Fixed campaign of 30 levels (5.6): too much work for something played once. Medals in Endless (5.8), badges (4.6), daily missions (4.3), an end to Endless (4.6), accounts (2.0).
-
-## How we know it works (after two weeks)
-Share of Daily players with 1, 2 and 3 stars (aim 75 / 40 / 20%); tries per Daily player; players who come back on another day, compared with the weeks before. If nobody returns more, step 2 is not built.
+## Technical notes
+- The game speeds up from 9.5 to 13.5 m a second over the first 350 m; distance still follows from ticks, so stars need no new physics.
+- The server now rejects a run that does not end in a crash; it must accept one ending past 700 m, with tests for "Done", "Fly on" and a false finish at 699 m. Keep the passage at the way out wide and free of rocks for a few seconds, in the Daily only.
+- Offline the game uses another cave: hide the stars and say "Practice cave".
+- Stars stay on the device and give no leaderboard points. Size: step 1 medium, cave check small, step 2 small to medium.
+- Build after the start screen and leaderboard step are merged: they change the same screens.

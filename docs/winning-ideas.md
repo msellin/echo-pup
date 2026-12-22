@@ -33,3 +33,19 @@ be played for the step (not for the leaderboard). New path on the 1st. Kept on t
 - **Month calendars:** Microsoft Solitaire has daily challenges and a monthly badge, and past days can be played later (rules partly unverified).
 - **Missed days:** Duolingo's own numbers show small gains from streak design, and it says strict streaks can backfire and slack helps. Daily rewards are felt as good by some players and as a chore by others (survey, 178 people).
 - **Getting stuck** on a level makes players angry; arbitrary gates are called bad design (opinion pieces). **No account:** progress on the device disappears when browser data is cleared (Infinite Craft works this way).
+
+## Scores from five reviewers (casual player, skilled player, retention designer, mobile designer, engineer)
+| Idea | As written | With their changes (own estimates) | Verdict |
+|---|---|---|---|
+| A Stars and a finish in the Daily | 7.8 | 9.0 | Build first |
+| B Path of days | 6.6 | 8.2 | Second, starting with 7 steps |
+| C Weekly levels | 6.3 | 7.6 | Later, if A and B are used |
+| E Medals per run | 5.8 | 7.2 | Later, Endless only, at the named places |
+| D Campaign of 30 levels | 5.6 | two of five say drop | Not now: too much work, used up once |
+| F Badges | 4.6 | one of five says drop | Not now |
+| H An end to Endless | 4.6 | one of five says drop | Only a small celebration at World's End |
+| G Daily mission | 4.3 | four of five say drop | Drop: the stars are the daily mission |
+| I Accounts | 2.0 | all five say drop for now | Not now |
+
+A and B were then reworked into docs/way-out-plan.md and scored again: A 7.7, B 6.4. The estimated 9.0 did not hold up.
+
