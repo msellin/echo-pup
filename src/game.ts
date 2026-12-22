@@ -84,6 +84,7 @@ export class Game {
   onPing: (nearestAhead: number | null) => void = () => {};
   onDeath: (newBest: boolean) => void = () => {};
   onMultUp: (mult: number) => void = () => {};
+  onMultDown: () => void = () => {};
   onNewBest: () => void = () => {};
   onDemoPing: () => void = () => {};
   onRestart: () => void = () => {};
@@ -219,6 +220,7 @@ export class Game {
       this.mult--;
       this.multChangedAt = this.time;
       this.multUp = false;
+      this.onMultDown();
     }
     this.silentAcc = 0;
     this.sincePing = 0;

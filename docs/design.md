@@ -74,6 +74,10 @@ label turns green, "NEW BEST" 14 px under score for 900 ms, two-note chime. On d
 ## 6. Sound (all synthesized; master gain .5; mute button 44×44 bottom right, state in localStorage)
 - iOS: create/`resume()` AudioContext inside the first `pointerdown`/`keydown` handler and on any later tap if `state !== 'running'`. The hardware silent switch may still mute it, so never depend on audio.
 - Envelopes: linear attack, `exponentialRampToValueAtTime(0.001)` release.
+- Chain: every sound → bus → soft limiter (WaveShaper: straight to ±.6, then tanh, never past ±.95; no added gain) → master (.5; 0 when muted or the portal forces mute) → speakers.
+- Game paused or tab hidden: the AudioContext is suspended. It exists only after a user gesture.
+- Button clicks come from one capture-phase `click` listener on `document` for any `button`.
+- One-shot nodes disconnect when they end; the drone and shimmer are 21 fixed nodes (with bus and limiter) built once.
 
 | Sound | Osc | Frequency | Gain / envelope |
 |---|---|---|---|
@@ -81,7 +85,11 @@ label turns green, "NEW BEST" 14 px under score for 900 ms, two-note chime. On d
 | Echo (**optional bonus**, not needed to survive) | sine | base f = 400 + 800×(1 − d/Rmax) Hz, glide f→0.9f | peak .12, A 5, R 140 ms |
 | Multiplier step | square | 660 / 784 / 988 / 1175 Hz for x2…x5 | peak .08, A 2, R 50 ms |
 | Death | sawtooth + 120 ms white noise | 220→55 Hz over 250 ms; noise lowpass 1000 Hz | peak .4 / .2, A 2, R 280 ms |
-| New best | triangle | 880 then 1320 Hz, 90 ms each | peak .2, A 5, R 90 ms |
+| New best | triangle + sine | 880 → 1108.7 → 1318.5 Hz, 90 ms apart; sine 2637 Hz with the last | peak .18 (sine .05), A 5 (sine 20); R 120 / 120 / 500 ms (sine 450) |
+| Multiplier lost | sine | 140→90 Hz over 120 ms (each ping that drops the multiplier) | peak .18, A 4, R 120 ms |
+| Button click | sine | 1800→1200 Hz over 30 ms | peak .08, A 2, R 28 ms |
+| Cave drone | 3 sines → lowpass 400 Hz | 55, 82.4, 164.8 Hz; LFOs 0.11 / 0.07 Hz move the two low notes ±0.3 Hz | mix .5 / .5 / .17 × gain .032; only during a run: 1 s fade in, 600 ms fade out on death |
+| Silence shimmer | looped white noise → bandpass 4 kHz Q 6 | 6 Hz tremolo ±35% | gain .12 × c², c = time since last ping ÷ 2.8 s (x1→x5), max 1; cut with τ 20 ms on a ping, follows with τ 100 ms |
 
 - Echo: d = distance to nearest wall in the forward cone (±30°), only if d < Rmax; delay = 2d/900 s after ping (compressed to max 500 ms).
 - Keyboard: Space = ping (ignore `repeat`), M = mute. Use `pointerdown` (not click), `touch-action:none`.

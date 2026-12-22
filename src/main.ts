@@ -1,5 +1,5 @@
 import { CFG } from './config';
-import { muted, sfx, toggleMute, unlockAudio } from './audio';
+import { audioFrame, muted, sfx, toggleMute, unlockAudio } from './audio';
 import { PORTAL, adPlaying, initPortal, portalPause, portalRunEnd, portalRunStart } from './portal';
 import { setupDebug } from './debug';
 import { Game } from './game';
@@ -22,6 +22,7 @@ if (debugAllowed) debug.toggle();
 
 game.onPing = (nearest) => sfx.ping(nearest);
 game.onMultUp = (m) => sfx.multUp(m);
+game.onMultDown = () => sfx.multDown();
 game.onDeath = () => {
   sfx.death();
   lb.onDeath();
@@ -189,6 +190,7 @@ function frame(now: number) {
     acc -= STEP;
   }
   renderer.draw(game, acc / STEP);
+  audioFrame(game);
   debug.tick();
   // Runs are sent automatically when telemetry is on; the copy button stays for ?debug and builds without it.
   const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
