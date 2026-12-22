@@ -1,4 +1,25 @@
-# Echo Pup: handover (updated 2026-12-22 afternoon, before the Claude account switch)
+# Echo Pup: handover (updated 2026-12-22 evening, before the Claude account switch)
+
+## START HERE
+Nothing is half-built: all work is committed, pushed and live at https://echopup.pages.dev. No session needs to continue.
+
+**The owner shared the link with some people on 2026-12-22 in the evening.** So first look at how they got on: `npm run results`
+(or query `runlog` in the D1 database `ping`). Compare with the 24 h before sharing: 7 touch players, 36 runs, 33 of them under
+5 s; deaths 22 ceiling, 11 floor, 3 rock; first runs 1.8, 1.9, 2.3, 3.7, 41, 94 and 119 s. One player: 27 runs, never past 3 s.
+
+**Waiting for the owner's decision (asked, not answered; do not build without an OK):**
+- Gentler start: slower clock until a new player survives ~10 s once, plus slow-down and a hint near the ceiling. Clock only,
+  so caves, physics, scores and replays stay valid. This is the main recommendation before the gym post and CrazyGames.
+- Short privacy line under the name field, and a public contact address for the privacy text (`docs/crazygames.md`).
+- Poki or CrazyGames exclusivity.
+- Levels, insects to eat, seasons: ideas only. Prompt 5 in `docs/review-prompts.md` is for ChatGPT; wait for the reply.
+
+**Dates:** gym Facebook post around 4 Jan. CrazyGames takes new submissions again from 10 Jan (drafts are possible now);
+nothing is submitted. The kit is ready: `docs/crazygames.md`. If the game changes, rebuild the zip.
+**Not checked yet:** sound by ear, a real phone with today's build, the link preview in a real Messenger chat.
+**Owner's to-do:** those three checks, CrazyGames profile and payout details, friends' feedback.
+**Some day, last:** rename the folder `~/www/ping` to `echo-pup` (from a session opened elsewhere).
+Test helpers: `dev/tools/README.md`. Older notes follow; where they disagree with this section, this section is right.
 
 ## CrazyGames package READY (2026-12-22)
 `docs/crazygames.md` has everything. Waiting on the owner: privacy text + contact address, Poki/exclusivity, sound
