@@ -142,3 +142,34 @@ FORMAT
 - Then sections 1–7. Be specific (numbers, wording, screens). Mark guesses as guesses.
 - If you checked the live game or code, say what you saw; don't invent features that aren't there.
 ```
+
+## Prompt 5: levels, collectibles, seasons and staying power (owner's ideas, 2026-12-22)
+Status: written, reply not received yet. Check the reply against the code before building anything. Use web search.
+
+You are a senior game designer specialising in retention for small one-button web and mobile games. Be critical and
+specific; I want an honest assessment, not encouragement. Play Echo Pup first: https://echopup.pages.dev (Endless and Daily).
+
+The game: a small bat in a dark cave. A tap flaps and is also a sonar ping that lights the walls for a moment; then you fly
+from memory. Points = distance x multiplier (up to x5), which grows in silence and drops when you tap. So every tap helps
+you see and survive but costs points. Touching a wall or rock ends the run; retry is instant.
+Today: Endless (random cave every run), Daily (one cave a day for everyone), leaderboards, group boards with weekly points,
+challenge links. No levels, collectibles, unlocks, seasons or accounts.
+Constraints: solo hobby developer with AI tools; one button; no accounts or pay-to-win; seeded caves with an automatic
+fairness check; the server replays every run; a separate mode is fine but existing caves and physics must not change; about
+150 KB, all drawn in code; original only. Players: friends, family (one about 70), a CrossFit gym group, then web portals.
+Real data so far is small: 33 of 36 phone runs in one day ended in under 5 seconds, mostly on the ceiling.
+My worry: people get bored because it always feels like the same cave.
+My ideas: (1) a Levels mode, fixed caves with an end and 0-3 stars; (2) the bat eats insects in the air for extra points;
+(3) themes and seasons, for example a Christmas cave.
+
+1. Assess each idea: does it fit "tapping costs points"? Strongest version, biggest risk, does it fix boredom or delay it?
+   Challenge my worry: is it the same cave, or difficulty, early deaths, no progress, no reason to return tomorrow?
+2. Research what keeps people playing small arcade games and what makes them stop (one more run, tomorrow, weeks). Links for
+   each claim, labelled evidence, expert opinion or guess. Warn about manipulative or annoying techniques.
+3. Propose 5-8 developments or modes, at least two new: how it plays, which boredom it solves and for whom, how it uses ping,
+   dark and silence, effort (small = a day, medium = days, large = weeks), main risk, cheapest test.
+4. Design Levels: how many, how long, difficulty curve; compare at least three star systems and choose one; insects (where,
+   visible in the dark or only when pinged, effect on the multiplier); five example levels; handmade or generated and picked.
+5. Rank by impact against effort: first, later, skip, what waits for real data, 3-5 numbers to measure, and the one thing to
+   do in the next two weeks. Plain language, for a developer who is not a game designer.
+
