@@ -173,3 +173,42 @@ My ideas: (1) a Levels mode, fixed caves with an end and 0-3 stars; (2) the bat 
 5. Rank by impact against effort: first, later, skip, what waits for real data, 3-5 numbers to measure, and the one thing to
    do in the next two weeks. Plain language, for a developer who is not a game designer.
 
+
+## Prompt 6: a mode with power-ups and curses (owner's idea, 2026-12-22)
+Status: not sent yet. Paste the text below into ChatGPT and Claude separately, in new chats. Use web search.
+
+You are a senior game designer who has shipped small arcade games with power-ups. Be critical and specific; I want an honest
+assessment, not encouragement. "Don't build this" is a valid answer. Play Echo Pup first if you can: https://echopup.pages.dev
+(if you can't, say so).
+
+The game: a small bat in a dark cave. A tap flaps and is also a sonar ping that lights the walls for a moment; then you fly
+from memory. Points = distance x multiplier (up to x5), which grows in silence and drops when you tap. So every tap helps
+you see and survive but costs points. Touching a wall or rock ends the run; retry is instant.
+Today: Endless (random cave every run), Daily (one cave a day for everyone), leaderboards, group boards, challenge links.
+Numbers your ideas must respect: level flight needs about 1 tap per second in any style; without a tap the bat hits the floor
+after about 2 to 2.5 seconds; a ping reaches 400 units and its light fades in about 1.5 seconds; the bat flies at 190 units per
+second at the start and up to 270 later; average multiplier in real runs is about x1.3 to x1.7.
+Constraints: solo hobby developer with AI tools; one button, so no "use item" button; no accounts, purchases or pay-to-win;
+seeded caves; every deadly rock must be visible to a ping at least 0.7 seconds before contact, checked automatically; the server
+replays every run, so effects must be deterministic; about 150 KB, all drawn in code; original only. It would be a separate mode
+with its own leaderboard: Endless and Daily must not change.
+Real data so far is small: half of the first 14 players never got past the first few seconds. We plan to fix that first.
+My idea: a mode where you collect extras in the air. Good ones, for example seeing much more of the cave for a while. Also bad
+ones, for example seeing less, or flying faster or slower. I don't know what such a mode should be called.
+My worry: seeing more might remove the choice between tapping to see and staying silent to score.
+
+1. Judge the idea. Does it strengthen or weaken "a tap costs points"? Would it reduce boredom or only delay it? For which players:
+   beginners, casual players or experts? Compare it with a small Levels mode (5 short caves with stars): which should come first?
+2. Research how small arcade and one-button games use power-ups, negative pickups and risk-for-reward effects. What works, what
+   annoys players? Links for each claim, labelled evidence, expert opinion or guess.
+3. Propose 8-10 effects, good, bad and mixed, at least three that only make sense in a game about sonar, darkness and silence.
+   For each: exact effect with numbers, how long it lasts, how it changes the player's decisions, fairness risk, effort
+   (small = a day, medium = days, large = weeks). Then choose the best three for a first test and say which to reject.
+4. Bad pickups: should they exist at all? Should players avoid them, choose them for a reward, or get them by surprise?
+5. Design the rules: how pickups are seen in the dark, where they are placed, how good and bad are told apart (also by
+   colour-blind players and on a small phone), how often they appear, whether effects stack, how the player knows an effect is
+   about to end, and how scoring stays fair when two players get different pickups.
+6. Describe one 60-second run second by second, so I can imagine playing it.
+7. Suggest five names for the mode, with the one you would choose, and the usual genre words for modes and pickups like these.
+8. Finish with: build, test small or skip; the cheapest test with 5-10 friends; 3 numbers to measure, with the result that would
+   make you stop. Plain language, for a developer who is not a game designer.
