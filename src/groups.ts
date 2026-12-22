@@ -6,7 +6,7 @@
 import { Game } from './game';
 import { PORTAL } from './portal';
 import { API, flushPending, getName, playerId, setName } from './net';
-import { GROUP_NAME_MAX, cleanGroupName, groupNameHelp, nameHelp } from './names';
+import { GROUP_NAME_MAX, cleanGroupName, cleanName, groupNameHelp, nameHelp } from './names';
 import { loadBest, saveMode, todayUTC } from './stats';
 
 /** Groups, challenge links and our URL in Share text. */
@@ -114,41 +114,45 @@ const errText = (e: string | undefined) =>
 
 // --- DOM --------------------------------------------------------------------------------------------------------
 const CSS = `
-#gp { position: fixed; inset: 0; z-index: 7; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.65); }
+#gp { position: fixed; inset: 0; z-index: 7; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 #gp.open { display: flex; }
-#gp .wb { position: relative; box-sizing: border-box; width: min(460px, calc(100vw - 20px)); max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto;
-  padding: 18px 18px 16px; color: #17222b; background: #f4f6f3; border: 6px solid #b9c0c4; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6);
-  font: 600 16px system-ui, -apple-system, sans-serif; -webkit-user-select: text; user-select: text; }
-#gp h2 { margin: 0 40px 2px 0; font: 800 clamp(22px, 7vw, 30px)/1.1 system-ui, sans-serif; color: #0b3d91; overflow-wrap: anywhere; }
-#gp h3 { margin: 16px 0 6px; font: 800 13px system-ui, sans-serif; letter-spacing: .12em; color: #b3261e; }
+#gp .wb { position: relative; box-sizing: border-box; width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto;
+  padding: 18px 18px 16px; color: #fff; background: linear-gradient(180deg, rgba(0,40,50,.95), rgba(0,6,10,.97)); border: 1px solid rgba(0,245,255,.55); border-radius: 16px;
+  box-shadow: 0 0 24px rgba(0,245,255,.25), inset 0 0 30px rgba(0,245,255,.08); font: 600 16px system-ui, -apple-system, sans-serif; -webkit-user-select: text; user-select: text; }
+#gp h2 { margin: 0 40px 4px 0; font: 800 clamp(21px, 6.5vw, 28px)/1.15 system-ui, sans-serif; color: #00F5FF; text-shadow: 0 0 12px rgba(0,245,255,.6); overflow-wrap: anywhere; }
+#gp h3 { margin: 16px 0 6px; font: 800 13px system-ui, sans-serif; letter-spacing: .14em; color: #9AA4AD; }
 #gp p { margin: 6px 0; line-height: 1.35; }
-#gp .sub { color: #4b5a63; font-size: 14px; }
+#gp .sub { color: #9AA4AD; font-size: 14px; }
 #gp .big { font-size: 18px; }
 #gp ol { list-style: none; margin: 0; padding: 0; }
-#gp li { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: baseline; padding: 7px 4px; border-bottom: 2px dashed #d3d8da; font-variant-numeric: tabular-nums; }
-#gp li .r { font-weight: 800; color: #4b5a63; }
-#gp li .n { font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#gp li .s { font-size: 22px; font-weight: 800; }
-#gp li .t { font-size: 13px; color: #6b7a83; min-width: 40px; text-align: right; }
-#gp li.me .n, #gp li.me .s { color: #0a7a2f; }
+#gp li { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: baseline; padding: 7px 6px; margin: 3px 0; border-radius: 8px; background: rgba(255,255,255,.03); font-variant-numeric: tabular-nums; }
+#gp li .r { font-weight: 800; color: #9AA4AD; }
+#gp li .n { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gp li .s { font-size: 21px; font-weight: 800; }
+#gp li .t { font-size: 13px; color: #9AA4AD; min-width: 40px; text-align: right; }
+#gp li.me { outline: 1px solid #39FF14; background: rgba(57,255,20,.10); }
 #gp li.h { opacity: .5; }
-#gp li button { padding: 2px 8px; font-size: 12px; }
-#gp .empty { padding: 10px 4px; color: #6b7a83; }
-#gp button { font: 700 15px system-ui, sans-serif; color: #17222b; background: #fff; border: 2px solid #17222b; border-radius: 8px; padding: 9px 14px; cursor: pointer; }
-#gp button.go { color: #fff; background: #0b3d91; border-color: #0b3d91; }
-#gp button.x { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; padding: 0; font-size: 18px; border: none; background: none; }
-#gp .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-#gp input, #gp textarea { box-sizing: border-box; width: 100%; font: 600 16px system-ui, sans-serif; color: #17222b; background: #fff; border: 2px solid #8a969c; border-radius: 8px; padding: 9px 10px; margin: 4px 0; }
-#gp textarea { font: 14px ui-monospace, Menlo, monospace; height: 110px; resize: none; }
-#gp label { display: block; margin-top: 10px; font-size: 14px; color: #4b5a63; }
-#gp .err { color: #b3261e; min-height: 1.2em; font-size: 14px; }
+#gp li button { padding: 2px 8px; font-size: 13px; }
+#gp .empty { padding: 10px 4px; color: #9AA4AD; }
+#gp button { font: 700 15px system-ui, sans-serif; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+#gp button.go { color: #000; background: #00F5FF; border-color: #00F5FF; box-shadow: 0 0 12px rgba(0,245,255,.45); }
+#gp button.x { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; padding: 0; font-size: 18px; }
+#gp button.leave { margin-left: auto; padding: 9px 4px; color: #9AA4AD; background: none; border: none; text-decoration: underline; font-weight: 600; }
+#gp .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+#gp input, #gp textarea { box-sizing: border-box; width: 100%; font: 600 16px system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.5); border: 1px solid rgba(0,245,255,.45); border-radius: 8px; padding: 9px 10px; margin: 4px 0; outline: none; }
+#gp input:focus, #gp textarea:focus { border-color: #00F5FF; box-shadow: 0 0 10px rgba(0,245,255,.35); }
+#gp textarea { font: 14px/1.4 ui-monospace, Menlo, monospace; resize: none; overflow-wrap: anywhere; word-break: break-all; }
+#gp label { display: block; margin-top: 10px; font-size: 14px; color: #9AA4AD; }
+#gp .err { color: #FF6B81; min-height: 1.2em; font-size: 14px; }
 #gp .link { display: flex; gap: 6px; } #gp .link input { flex: 1; min-width: 0; } #gp .link input[readonly] { font: 13px ui-monospace, Menlo, monospace; }
-#gp .note { font-size: 12px; color: #6b7a83; }
+#gp .note { font-size: 13px; color: #9AA4AD; }
 #gt { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 4; display: none; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
   padding: 7px 14px; border-radius: 999px; font: 700 14px system-ui, sans-serif; color: #000; background: #FFF04D; box-shadow: 0 0 14px rgba(255,240,77,.55); text-align: center; pointer-events: none; }
+/* Short landscape: the pill sits in the top row (between mute and the HUD labels), clear of the title. */
+@media (orientation: landscape) and (max-height: 520px) { #gt { top: calc(18px + env(safe-area-inset-top)); max-width: calc(100vw - 300px); } }
 #gt.done { background: #39FF14; box-shadow: 0 0 14px rgba(57,255,20,.55); }
 #gt.info { color: #fff; background: rgba(20,30,36,.92); box-shadow: none; border: 1px solid rgba(255,255,255,.3); }
-#glb { display: block; margin: 0 14px 4px; padding: 9px 10px; font-size: 14px; color: #000; background: #f4f6f3; border-color: #f4f6f3; }
+#glb { display: block; margin: 0 14px 8px; padding: 9px 10px; font-size: 14px; color: #00F5FF; background: transparent; border: 1px solid rgba(0,245,255,.55); }
 `;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = (n: number) => Math.floor(n).toLocaleString('en-US');
@@ -159,6 +163,8 @@ let box: HTMLDivElement;
 let banner: HTMLDivElement;
 let onClose: (() => void) | null = null;
 const isOpen = () => panel?.classList.contains('open');
+/** A group / share panel is open (main hides the start-screen name field behind it). */
+export const groupsOpen = () => !!isOpen();
 
 function openPanel(html: string) {
   box.innerHTML = `<button class="x" aria-label="Close">✕</button>${html}`;
@@ -208,18 +214,32 @@ function nameField() {
 function takeName(): string | null {
   const saved = getName();
   if (saved) return saved;
-  const v = setName($in<HTMLInputElement>('.pname')?.value ?? '');
+  const v = cleanName($in<HTMLInputElement>('.pname')?.value ?? '');
   if (!v) $in<HTMLElement>('.err').textContent = nameHelp;
-  else void flushPending(); // runs played before the name was set go to the boards now
   return v;
+}
+/** Save a name typed in a group form, only once the server accepted the action. */
+function keepName(name: string) {
+  if (getName()) return;
+  if (setName(name)) void flushPending(); // runs played before the name was set go to the boards now
 }
 
 // --- Views ------------------------------------------------------------------------------------------------------
 let game: Game;
 
+const PENDING_KEY = 'ping.groupinvite.v1'; // an invite declined with "Not now": offered again in the 🏆 panel for 7 days
+interface Pending extends MyGroup {
+  until: number;
+}
+const pendingInvite = () => {
+  const p = readJson<Pending>(PENDING_KEY);
+  return p && typeof p.code === 'string' && p.until > Date.now() && !myGroup() ? p : null;
+};
+
 function playToday() {
   closePanel();
-  if (game.mode !== 'daily') (document.getElementById('mode') as HTMLButtonElement | null)?.click(); // main's handler switches mode
+  // #mode is the Endless | Daily toggle group: click its Daily button, whose handler (main.ts) switches mode.
+  if (game.mode !== 'daily') document.querySelector<HTMLButtonElement>('#mode button[data-mode="daily"]')?.click();
 }
 
 async function join(code: string, groupName: string) {
@@ -230,6 +250,8 @@ async function join(code: string, groupName: string) {
     $in<HTMLElement>('.err').textContent = r.data.error === 'name' ? nameHelp : r.data.error === 'not found' ? 'This group no longer exists.' : errText(r.data.error);
     return;
   }
+  keepName(name);
+  write(PENDING_KEY, null);
   setMyGroup({ code, name: r.data.name ?? groupName });
   await showBoard(code);
 }
@@ -242,7 +264,10 @@ function showJoin(b: GroupBoard) {
     ${nameField()}<div class="err"></div>
     <div class="row"><button class="go">Join</button><button class="no">Not now</button></div>`);
   $in('.go').addEventListener('click', () => void join(b.code, b.name));
-  $in('.no').addEventListener('click', closePanel);
+  $in('.no').addEventListener('click', () => {
+    write(PENDING_KEY, JSON.stringify({ code: b.code, name: b.name, until: Date.now() + 7 * 864e5 }));
+    closePanel();
+  });
   $in<HTMLInputElement>('.pname')?.addEventListener('keydown', (e) => e.key === 'Enter' && void join(b.code, b.name));
 }
 
@@ -268,13 +293,13 @@ function boardHtml(b: GroupBoard) {
   return `<h2>${esc(b.name)}</h2>
     <p class="sub">${esc(dayText(b.day))} · today's cave</p>
     <p class="big"><b>${b.played} of ${b.members}</b> ${b.played === 1 && b.members !== 1 ? 'has' : 'have'} played today</p>
+    ${b.member ? '' : '<p class="sub">You are not on this board.</p>'}
+    <div class="err"></div>
+    <div class="row">${b.member ? '<button class="go play">Play today\'s cave</button><button class="inv">Invite</button><button class="leave">Leave group</button>' : '<button class="go join">Join</button>'}</div>
     <h3>TODAY</h3>${today}
     <h3>THIS WEEK · POINTS</h3>${week}
     <div class="note">1 point for each day you play, +3 / +2 / +1 for the day's top three.</div>
     ${hidden}
-    ${b.member ? '' : '<p class="sub">You are not on this board.</p>'}
-    <div class="err"></div>
-    <div class="row">${b.member ? '<button class="go play">Play today\'s cave</button><button class="inv">Invite</button><button class="leave">Leave</button>' : '<button class="go join">Join</button>'}</div>
     ${admin}`;
 }
 
@@ -339,6 +364,7 @@ function showCreate() {
     if (!name) return;
     const r = await call<{ code: string; admin: string; name: string }>('POST', '/api/group', { name: gname });
     if (!r.ok) return void (err.textContent = r.data.error === 'name' ? groupNameHelp : errText(r.data.error));
+    keepName(name);
     write(adminKey(r.data.code), r.data.admin);
     const j = await call('POST', `/api/group/${r.data.code}/join`, { name });
     if (j.ok) setMyGroup({ code: r.data.code, name: r.data.name });
@@ -350,7 +376,9 @@ function showCreate() {
 /** Open the group board (or the create form when not in a group). */
 export function openGroups() {
   const g = myGroup();
+  const p = pendingInvite();
   if (g) void showBoard(g.code);
+  else if (p) void showBoard(p.code); // shows the Join prompt for a non-member
   else showCreate();
 }
 
@@ -364,7 +392,7 @@ async function loadChallenge(id: string) {
   const c = r.data;
   if (!c.open) {
     write(TARGET_KEY, null);
-    info(`The ${dayText(c.day)} cave has closed. Here is today's.`, 8000);
+    info(`${c.name}'s ${dayText(c.day)} cave has closed. Try today's.`, 8000);
     return;
   }
   write(TARGET_KEY, JSON.stringify({ name: c.name, score: c.score, day: c.day }));
@@ -388,6 +416,12 @@ function tickBanner() {
   banner.textContent = beat ? `You beat ${t.name}'s ${fmt(t.score)} ✓` : `Beat ${t.name}'s ${fmt(t.score)}`;
 }
 
+/** Today's challenge target from a friend's link, for the daily death panel (null when none or another day). */
+export function challengeTarget(): { name: string; score: number } | null {
+  const t = readJson<Target>(TARGET_KEY);
+  return t && t.day === todayUTC() ? { name: t.name, score: t.score } : null;
+}
+
 // --- Share --------------------------------------------------------------------------------------------------------
 async function shareText(): Promise<string> {
   const mode = game.mode;
@@ -407,10 +441,27 @@ async function shareText(): Promise<string> {
   return `🦇 Echo Pup · ${dayText(day)}\n${line}\nBeat me: ${link}`;
 }
 function showText(text: string) {
-  openPanel(`<h2>Share</h2><p class="sub">Copy this text:</p><textarea readonly>${esc(text)}</textarea>`);
+  openPanel(`<h2>Share</h2><p class="sub">Copy this and send it to a friend:</p><textarea readonly rows="${text.split('\n').length + 2}">${esc(text)}</textarea>
+    <div class="row"><button class="go cp">Copy</button></div>`);
   const ta = $in<HTMLTextAreaElement>('textarea');
+  ta.style.height = `${ta.scrollHeight + 4}px`; // wrapped lines (a long link) fit without scrolling
   ta.focus();
   ta.select();
+  const cp = $in<HTMLButtonElement>('.cp');
+  cp.addEventListener('click', async () => {
+    let ok = await copy(text);
+    if (!ok) {
+      ta.focus();
+      ta.select();
+      try {
+        ok = document.execCommand('copy'); // older browsers and denied clipboard permission
+      } catch {
+        ok = false;
+      }
+    }
+    cp.textContent = ok ? 'Copied ✓' : 'Select all + copy';
+    setTimeout(() => (cp.textContent = 'Copy'), 1500);
+  });
 }
 /** The Share button (death screen, every mode): native share sheet, else clipboard, else a text box to copy from. */
 export async function shareRun(btn: HTMLButtonElement) {
@@ -481,10 +532,11 @@ export function setupGroups(g: Game) {
     b.id = 'glb';
     const label = () => {
       const mine = myGroup();
-      b.textContent = mine ? `👥 ${mine.name}: group board` : '👥 Make a group board (gym, office, friends)';
+      const p = pendingInvite();
+      b.textContent = mine ? `👥 ${mine.name}: group board` : p ? `👥 Join ${p.name}` : '👥 Make a group board (gym, office, friends)';
     };
     label();
-    lbPanel.insertBefore(b, tabs);
+    lbPanel.insertBefore(b, lbPanel.querySelector(':scope > .notice')); // under the list: the board comes first
     b.addEventListener('click', () => {
       (document.querySelector('#lb .close') as HTMLButtonElement | null)?.click();
       openGroups();
@@ -501,5 +553,8 @@ export function setupGroups(g: Game) {
     });
   }
   if (linkChallenge) void loadChallenge(linkChallenge);
-  if (linkGroup || linkChallenge) history.replaceState(null, '', '/' + location.search);
+  if (linkGroup || linkChallenge) {
+    history.replaceState(null, '', '/' + location.search);
+    document.title = 'Echo Pup: fly the dark by sonar'; // the link page's title ("Kai flew 43…") would stay in the tab
+  }
 }

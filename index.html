@@ -49,7 +49,7 @@
       #startname input { width: 160px; font: 600 15px system-ui, -apple-system, sans-serif; color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(0,245,255,.45); border-radius: 8px; padding: 8px 10px; outline: none; }
       #startname input:focus { border-color: #00F5FF; box-shadow: 0 0 10px rgba(0,245,255,.35); }
       #startname button { padding: 8px 14px; }
-      #startname small { font: 12px system-ui, -apple-system, sans-serif; color: #9AA4AD; text-align: center; max-width: 280px; }
+      #startname small { font: 13px system-ui, -apple-system, sans-serif; color: #9AA4AD; text-align: center; max-width: 280px; }
       .notice { margin: 0; font: 13px/1.3 system-ui, -apple-system, sans-serif; color: #9AA4AD; text-align: center; }
       #notice { display: none; }
       @media (max-height: 520px) and (min-width: 600px) {
@@ -69,17 +69,19 @@
       #lb .tabs { display: flex; gap: 6px; padding: 10px 14px; }
       #lb .tabs button { flex: 1; padding: 9px 4px; font-size: 13px; color: #9AA4AD; }
       #lb .tabs button.on { color: #000; background: #00F5FF; border-color: #00F5FF; box-shadow: 0 0 12px rgba(0,245,255,.6); }
+      #lb .tabnote { margin: -4px 14px 6px; text-align: center; font-size: 13px; font-weight: 600; color: #9AA4AD; }
+      #lb li.unranked { margin-top: 6px; padding: 8px 10px; font-size: 13px; color: #9AA4AD; border: 1px dashed rgba(255,255,255,.2); border-radius: 8px; }
       #lb .namebox { display: flex; gap: 6px; padding: 4px 14px 8px; }
       #lb .namebox input { flex: 1; min-width: 0; padding: 9px 10px; font: 600 15px system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.5); border: 1px solid rgba(255,240,77,.6); border-radius: 8px; outline: none; }
       #lb .namebox input:focus { box-shadow: 0 0 10px rgba(255,240,77,.5); }
       #lb .namebox button { padding: 9px 12px; color: #000; background: #FFF04D; border-color: #FFF04D; }
-      #lb .hint { padding: 0 16px 6px; font-size: 12px; color: #9AA4AD; min-height: 15px; }
+      #lb .hint { padding: 0 16px 6px; font-size: 13px; color: #9AA4AD; min-height: 15px; }
       #lb ol { list-style: none; margin: 0; padding: 4px 10px 10px; overflow-y: auto; }
       #lb li { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; padding: 8px 10px; margin: 3px 0; border-radius: 8px; background: rgba(255,255,255,.03); font-variant-numeric: tabular-nums; animation: lbRow .3s both; }
       #lb li .r { color: #9AA4AD; font-weight: 800; }
       #lb li .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #lb li .s { font-weight: 800; }
-      #lb li .n small { color: #5d6870; font-weight: 600; font-size: 11px; }
+      #lb li .n small { color: #8a96a0; font-weight: 600; font-size: 12px; }
       #lb li.p1 .r, #lb li.p1 .s { color: #FFF04D; text-shadow: 0 0 10px rgba(255,240,77,.8); }
       #lb li.p2 .r, #lb li.p2 .s { color: #00F5FF; text-shadow: 0 0 10px rgba(0,245,255,.7); }
       #lb li.p3 .r, #lb li.p3 .s { color: #FF3DCB; text-shadow: 0 0 10px rgba(255,61,203,.7); }
@@ -113,6 +115,7 @@
         <button class="close" aria-label="Close">✕</button>
         <h2>LEADERBOARD</h2>
         <div class="tabs"><button data-tab="daily">Today's cave</button><button data-tab="week">This week</button><button data-tab="all">All time</button></div>
+        <div class="tabnote"></div>
         <form class="namebox"><input maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done" /><button type="submit">Save</button></form>
         <div class="hint"></div>
         <ol></ol>

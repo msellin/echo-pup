@@ -64,6 +64,12 @@ export class Renderer {
   private motesFor: unknown = null;
   private digitW = 0;
   rankLine = ''; // set by the leaderboard after a score is accepted
+  /** Bottom of the challenge pill (CSS px, 0 when hidden): the title moves down to clear it. */
+  titleTop = 0;
+  /** Seconds left of the resume countdown after a paused tap (set by main). */
+  resumeIn = 0;
+  /** Today's challenge target from a friend's link (set by main from groups.ts), shown on the daily death panel. */
+  challenge: () => { name: string; score: number } | null = () => null;
   statsNotice = false; // set by main.ts; the notice itself is in the HTML now
   ticketWait: () => boolean = () => false; // a ranked cave is being fetched
   // Player position interpolated between the last two physics steps (smooth on 144 Hz screens).
@@ -620,7 +626,7 @@ export class Renderer {
     const top = m + this.safeTop;
     const right = W - m - this.safeRight;
 
-    if (g.mode === 'daily') this.text(`DAILY CAVE ${g.day.slice(5)}`, right, top + 20, 14, COL.spike, 'right');
+    if (g.mode === 'daily') this.text(`DAILY CAVE ${g.day.slice(5)}`, right, top + 20, 14, COL.hud2, 'right'); // not magenta: that is the rock colour
 
     if (g.phase === 'ready') {
       const title = g.firstRunOfSession && this.title;
@@ -629,7 +635,7 @@ export class Renderer {
         const fit = Math.min(1, (W * 0.9) / (title.width / this.dpr)); // narrow phones: shrink to fit
         const tw = (title.width / this.dpr) * fit;
         const th = (title.height / this.dpr) * fit;
-        const cy = H * (portrait ? 0.2 : 0.32);
+        const cy = Math.max(H * (portrait ? 0.2 : 0.32), this.titleTop + th / 2 + 6); // below a challenge pill
         ctx.drawImage(title, W / 2 - tw / 2, cy - th / 2, tw, th);
         let y = cy + th / 2 + 6;
         for (const line of this.wrap(TAGLINES[TAGLINE], W - 32, portrait ? 15 : 17)) {
@@ -651,7 +657,7 @@ export class Renderer {
       if (g.mode === 'daily') this.text(this.nextCave(), W / 2, title ? H * 0.68 - 28 : H / 2 - 64, 14, COL.hud2);
       if (this.ticketWait()) this.text('GETTING RANKED CAVE…', W / 2, title ? H * 0.68 - (g.mode === 'daily' ? 48 : 28) : H / 2 + 84, 14, COL.hud2, 'center', 0.8);
       if (g.best.score > 0) this.text(`BEST ${g.best.score}`, right, top, 14, COL.hud2, 'right');
-      if (g.paused) this.text('PAUSED · TAP', W / 2, H / 2 - 90, 18, COL.hud);
+      if (g.paused) this.drawPaused();
       return;
     }
 
@@ -662,8 +668,8 @@ export class Renderer {
     if (g.best.score > 0) this.text(`BEST ${Math.max(g.best.score, score)}`, right, top, 14, beating ? COL.green : COL.hud2, 'right');
     if (beating && g.phase === 'run' && g.newBestAt >= 0 && g.time - g.newBestAt < 0.9) this.text('NEW BEST', W / 2, top + 42, 14, COL.green);
 
-    // Multiplier + V12 silence pips (x2..x5), the next pip fills during silence.
-    if (g.phase === 'run') {
+    // Multiplier + V12 silence pips (x2..x5), the next pip fills during silence. Hidden while paused: mute sits there.
+    if (g.phase === 'run' && !g.paused) {
       const mx = portrait ? W / 2 - 30 : m + this.safeLeft;
       const my = portrait ? top + 44 : top;
       const since = g.time - g.multChangedAt;
@@ -700,7 +706,19 @@ export class Renderer {
     }
 
     if (g.phase === 'dead') this.drawDeathPanel(g, score, top, portrait);
-    if (g.paused) this.text('PAUSED · TAP', W / 2, H / 2 - 90, 18, COL.hud);
+    if (g.paused) this.drawPaused();
+  }
+
+  /** Paused: dim the frozen frame; after a tap, a 3-2-1 (display only: the game stays paused until it ends). */
+  private drawPaused() {
+    const ctx = this.ctx;
+    ctx.globalAlpha = 0.4;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, this.cssW, this.cssH);
+    ctx.globalAlpha = 1;
+    const n = Math.ceil(this.resumeIn / 0.4);
+    if (n > 0) this.text(String(n), this.cssW / 2, this.cssH / 2 - 110, 48, COL.hud);
+    else this.text('PAUSED · TAP TO RESUME', this.cssW / 2, this.cssH / 2 - 90, 18, COL.hud);
   }
 
   // V11 death panel: dark plate behind the block, score counts up, pulsing retry.
@@ -711,62 +729,79 @@ export class Renderer {
     const H = this.cssH;
     const ctx = this.ctx;
     const isBest = g.lastRunNewBest && this.prevBest > 0 && score >= 100;
-    const maxW = Math.min(340, W - 32);
+    // Big screens (desktop, tablet landscape): larger type, so the panel doesn't shrink to a dot in the middle.
+    const k = W >= 900 && H >= 640 ? 1.3 : 1;
+    const fs = Math.round(14 * k);
+    const maxW = Math.min(Math.round(340 * k), W - 32);
 
     const hit = g.hitSeg;
     const reason = hit ? (hit.kind === 'spike' ? 'HIT A ROCK' : hit.kind === 'ceiling' ? 'TOO HIGH' : 'TOO LOW') : g.py < CFG.worldH / 2 ? 'TOO HIGH' : 'TOO LOW';
-    const rows: [string, string][] = [[reason, COL.death]];
+    // A new best leads with the good news; the cause of death steps back to grey.
+    const rows: [string, string][] = isBest ? [[`NEW BEST +${score - this.prevBest}`, COL.green], [reason, COL.hud2]] : [[reason, COL.death]];
+    const target = g.mode === 'daily' ? this.challenge() : null; // a friend's challenge link: their score is the goal
     const short = this.prevBest - score;
-    if (isBest) rows.push([`NEW BEST +${score - this.prevBest}`, COL.green]);
-    else if (short > 0 && short <= this.prevBest * 0.25) rows.push([`${short} short of your best`, COL.hud]);
-    else if (this.prevBest > 0) rows.push([`BEST ${g.best.score}`, COL.hud2]);
+    if (target) {
+      if (score > target.score) rows.push([`You beat ${target.name}'s ${target.score} ✓`, COL.green]);
+      else if (score === target.score) rows.push([`Tied with ${target.name}'s ${target.score}`, COL.hud]);
+      else rows.push([`${target.score - score} short of ${target.name}'s ${target.score}`, COL.hud]);
+    } else if (!isBest) {
+      if (short > 0 && short <= this.prevBest * 0.25) rows.push([`${short} short of your best`, COL.hud]);
+      else if (this.prevBest > 0) rows.push([`BEST ${g.best.score}`, COL.hud2]);
+    }
     rows.push([`longest silence ${g.longestSilence.toFixed(1)}s`, COL.hud2]);
     if (g.mode === 'daily') rows.push([this.nextCave(), COL.hud2]);
-    if (this.rankLine) for (const line of this.wrap(this.rankLine, maxW - 24, 14)) rows.push([line, COL.player]);
+    if (this.rankLine) for (const line of this.wrap(this.rankLine, maxW - 24, fs)) rows.push([line, COL.player]);
 
-    ctx.font = FONT(14);
+    ctx.font = FONT(fs);
     const widest = Math.max(...rows.map((r) => ctx.measureText(r[0]).width));
-    const pw = Math.min(maxW, Math.max(260, widest + 32));
-    // Portrait: keep the plate off the red thing that killed you, on whichever side has more room.
+    const pw = Math.min(maxW, Math.max(260 * k, widest + 32));
     const lowest = H - this.safeBottom - (portrait ? 84 : 66); // the HTML buttons sit under this
     const highest = portrait ? top + 40 : 8;
-    let head = 62; // score block
-    let line = 20;
-    let foot = 36; // retry prompt
-    let ph = head + rows.length * line + foot;
-    let y = H / 2 - 20 - ph / 2;
-    if (portrait) {
-      const parts = hit ? (hit.feat ? hit.feat.parts : [hit]) : [];
-      const ys = [g.py - 12, g.py + 12, ...parts.flatMap((p) => [p.y1, p.y2])].map((v) => this.offY + clamp(v, 0, CFG.worldH) * this.scale);
-      const from = Math.min(...ys);
-      const to = Math.max(...ys);
-      const room = Math.max(lowest - to, from - highest) - 8;
-      if (ph > room) {
-        // Small phones: tighten the panel before letting it touch the fatal rock.
-        head = 48;
-        line = 17;
-        foot = 30;
-        ph = head + rows.length * line + foot;
-      }
-      y = lowest - to > from - highest ? to + 8 : from - 8 - ph;
-    }
-    y = Math.max(highest, Math.min(y, lowest - ph));
-    // Landscape: the cave is wide and the bat sits left of centre, so slide the plate sideways off the fatal rock.
+    // The fatal thing (rock or wall piece) and the bat, in screen space: the panel must not cover them.
+    const parts = hit ? (hit.feat ? hit.feat.parts : [hit]) : [];
+    const sx = (v: number) => (v - this.camX) * this.scale;
+    const sy = (v: number) => this.offY + clamp(v, 0, CFG.worldH) * this.scale;
+    const xs = [g.px - 14, g.px + 14, ...parts.flatMap((q) => [q.x1, q.x2])].map(sx);
+    const ys = [g.py - 12, g.py + 12, ...parts.flatMap((q) => [q.y1, q.y2])].map(sy);
+    const [x0, x1, y0, y1] = [Math.min(...xs) - 8, Math.max(...xs) + 8, Math.min(...ys) - 4, Math.max(...ys) + 4];
+
+    let head = 62 * k; // score block
+    let line = 20 * k;
+    let foot = 36 * k; // retry prompt
+    let ph = 0;
+    let y = 0;
     let cx = W / 2;
-    if (!portrait) {
-      const parts = hit ? (hit.feat ? hit.feat.parts : [hit]) : [];
-      const sx = (v: number) => (v - this.camX) * this.scale;
-      const sy = (v: number) => this.offY + clamp(v, 0, CFG.worldH) * this.scale;
-      const xs = [g.px - 14, g.px + 14, ...parts.flatMap((q) => [q.x1, q.x2])].map(sx);
-      const ys = [g.py - 12, g.py + 12, ...parts.flatMap((q) => [q.y1, q.y2])].map(sy);
-      const [x0, x1, y0, y1] = [Math.min(...xs) - 8, Math.max(...xs) + 8, Math.min(...ys), Math.max(...ys)];
-      const overlaps = (c: number) => c + pw / 2 > x0 && c - pw / 2 < x1 && y + ph > y0 && y < y1;
-      if (overlaps(cx)) {
-        const right = Math.max(cx, x1 + pw / 2);
-        const left = Math.min(cx, x0 - pw / 2);
-        if (right + pw / 2 <= W - 8 - this.safeRight) cx = right;
-        else if (left - pw / 2 >= 8) cx = left;
+    const covers = (c: number, yy: number) => c + pw / 2 > x0 && c - pw / 2 < x1 && yy + ph > y0 && yy < y1;
+    const clampY = (yy: number) => Math.max(highest, Math.min(yy, lowest - ph));
+    // Landscape: try the middle, then sideways off the rock, then above / below it; tighten the panel if none fits.
+    const placeLandscape = () => {
+      const ysTry = [clampY(H / 2 - 20 - ph / 2), clampY(y0 - 8 - ph), clampY(y1 + 8)];
+      const cxTry = [W / 2, Math.max(W / 2, x1 + pw / 2), Math.min(W / 2, x0 - pw / 2)].filter((c) => c - pw / 2 >= 8 + this.safeLeft && c + pw / 2 <= W - 8 - this.safeRight);
+      for (const yy of ysTry) for (const c of cxTry) if (!covers(c, yy)) return [c, yy];
+      return null;
+    };
+    for (const compact of [false, true]) {
+      if (compact) {
+        // Small phones and short landscape: tighten the panel before letting it touch the fatal rock.
+        head = 48 * k;
+        line = 17 * k;
+        foot = 30 * k;
       }
+      ph = head + rows.length * line + foot;
+      if (portrait) {
+        const room = Math.max(lowest - y1, y0 - highest) - 8;
+        if (ph > room && !compact) continue;
+        y = clampY(lowest - y1 > y0 - highest ? y1 + 8 : y0 - 8 - ph);
+        cx = W / 2;
+        break;
+      }
+      const spot = placeLandscape();
+      if (spot) {
+        [cx, y] = spot;
+        break;
+      }
+      cx = W / 2;
+      y = clampY(H / 2 - 20 - ph / 2); // nowhere is clear: centred, compact
     }
 
     ctx.globalAlpha = 0.6;
@@ -775,6 +810,11 @@ export class Renderer {
     if (ctx.roundRect) ctx.roundRect(cx - pw / 2, y, pw, ph, 12);
     else ctx.rect(cx - pw / 2, y, pw, ph); // Safari < 16
     ctx.fill();
+    // Thin cyan edge, like the leaderboard panel: the plate is visible on black.
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = COL.wall;
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.globalAlpha = 1;
 
     const u = clamp((t - CFG.deathLockS) / 0.35, 0, 1);
@@ -783,9 +823,9 @@ export class Renderer {
     ctx.save();
     ctx.translate(cx, y + 6);
     ctx.scale(sc, sc);
-    this.number(shown, 0, 0, head - 14, isBest ? COL.green : COL.hud);
+    this.number(shown, 0, 0, head - 14 * k, isBest ? COL.green : COL.hud);
     ctx.restore();
-    rows.forEach(([s, color], i) => this.text(s, cx, y + head + i * line, 14, color));
-    this.text('TAP TO RETRY', cx, y + ph - foot + 8, 16, COL.hud, 'center', this.pulse(t));
+    rows.forEach(([s, color], i) => this.text(s, cx, y + head + i * line, fs, color));
+    this.text('TAP TO RETRY', cx, y + ph - foot + 8 * k, Math.round(16 * k), COL.hud, 'center', this.pulse(t));
   }
 }

@@ -24,7 +24,7 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
 | src/render.ts | Canvas drawing (palette and timings from docs/design.md) |
 | src/audio.ts | procedural Web Audio sounds |
 | src/stats.ts | localStorage run log + "Copy my results" |
-| src/groups.ts | group boards (whiteboard), challenge links, Share (all DOM built there) |
+| src/groups.ts | group boards, challenge links, Share (all DOM built there, same neon panel look as the leaderboard) |
 | server/groups.ts, server/pages.ts | group + challenge API; /g and /c pages with per-link Open Graph tags |
 
 ## Team docs
@@ -207,7 +207,9 @@ title screen says so. Leaderboard names show up in the report if the player set 
   its hint is hidden.
 - Mute is top-left (safe-area aware) and hidden during a run (M still works).
 - The stats notice is HTML (title screen and leaderboard panel), shown only in builds that send stats.
-- Leaderboard (endless) opens on All time while This week has fewer than 10 entries, else This week.
+- Leaderboard (endless) opens on All time while This week has fewer than 10 entries, else This week. A line under the tabs
+  says which mode each tab ranks (week and all time are Endless). Without a name, your own local best shows as a dim
+  "add a name to rank" row.
 
 ## Group boards, challenge links, Share (2026-12-22)
 For any group (a gym, an office, a class, friends). No accounts: anonymous player ids plus the chosen name.
@@ -216,16 +218,20 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
   (128 random bits; only its SHA-256 is stored, never derivable from the code; the `#` part never reaches server logs).
   Up to 5 groups per IP a day.
 - **Join**: opening `/g/<code>` loads the game in today's daily cave and asks "Join <group>?" (asks for a name only if
-  none is saved). One group per player; joining another leaves the old one; Leave is on the board. 40 joins per IP a day.
-- **Board ("whiteboard")**: today's cave ranked within the group (best score per player, "try 4" = scored runs today),
+  none is saved; the name is saved only once the join or create succeeds). One group per player; joining another leaves
+  the old one; Leave is on the board. 40 joins per IP a day. "Not now" keeps the invite for 7 days: the 🏆 panel then
+  offers "👥 Join <group>".
+- **Board**: Play today's cave (switches to Daily) / Invite / Leave group first, then today's cave ranked within the group (best score per player, "try 4" = scored runs today),
   "12 of 31 have played today", and week points: 1 per day played + 3/2/1 for that day's top three (Mon–Sun, UTC).
   Scores are the normal server-verified ones; groups only filter by player id.
 - **Admin link**: rename the group, hide (or show again) an entry. Nothing else. A hidden player who leaves and joins
   again stays hidden.
 - **Share** (death screen, every mode): "🦇 Echo Pup · <date> / <best of today> (#2 of 12 in <group>) / Beat me: <link>".
-  Native share sheet if there is one, else clipboard, else a text box to copy from. In the daily cave with a name, the
+  Native share sheet if there is one, else clipboard, else a text box (sized to its text) with a Copy button. In the daily cave with a name, the
   link is a **challenge link** `/c/<id>` (signed, stateless: day, score, name): it opens that day's cave with a
-  "Beat Kristi's 1,240" target (turns green when beaten); after that UTC day it says the cave closed and opens today's.
+  "Beat Kristi's 1,240" target (turns green when beaten; the daily death panel shows how far off you are); after that
+  UTC day it says "Kristi's <day> cave has closed. Try today's." The pill sits in the top row on short landscape
+  screens, and the title moves down to clear it in portrait.
 - **Link previews**: the Worker serves `/g/*` and `/c/*` as the normal page with per-link `og:title`/`og:description`
   ("Kristi flew 1,240. Beat that." / "Same cave for everyone today. One button. No sign-up."), `og:image` stays og.png.
 - **Platforms**: groups, challenge links and our URL in Share only when `PORTAL === ''` (own site, itch.io; links point

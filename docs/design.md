@@ -34,9 +34,15 @@ All px are logical (CSS) px; canvas backing = css × min(devicePixelRatio, 2). W
   opening ping, the same as the first tap. (Until 2026-12-22 the restart tap only reset to a hover; reviews found
   that the extra stop breaks the retry loop.) The longer lock keeps a fast tapper from skipping past the death.
 - Panel, top to bottom: score (48 px), reason (`TOO HIGH` ceiling / `TOO LOW` floor / `HIT A ROCK`), one of
-  `NEW BEST +212`, `41 short of your best` (only within 25% of it) or `BEST 1234` (nothing before a best exists),
+  `41 short of your best` (only within 25% of it) or `BEST 1234` (nothing before a best exists),
   longest silence, in daily mode `New cave in 6h 12m`, rank line, `TAP TO RETRY`. Width at most screen − 32 px,
-  long lines wrap. In portrait the panel sits above or below the red fatal geometry, never on it (when it fits).
+  long lines wrap. On a new best `NEW BEST +212` comes first (green) and the reason drops to grey. With a challenge
+  link for today, the best row is `17 short of Mia's 32` / `Tied with …` / `You beat Mia's 32 ✓` (green).
+- Placement: never on the red fatal geometry or the bat. Portrait: above or below it. Landscape: centred, else slid
+  sideways, else above or below it; if nothing fits, a compact panel (smaller line spacing) is tried the same way.
+- Big screens (≥ 900 × 640): everything ×1.3 (rows 18 px). The plate has a 1 px cyan edge at 35%.
+- Paused (tab hidden mid-run): the frame dims 40%, mute shows, "PAUSED · TAP TO RESUME". A tap starts a 3-2-1
+  (0.4 s each) and the game stays paused until it ends: display only, physics and replays unchanged.
 
 **New best:** needs an earlier best and a score of 100 or more. During play, the first frame score > best: BEST
 label turns green, "NEW BEST" 14 px under score for 900 ms, two-note chime. On death screen: score green, scale

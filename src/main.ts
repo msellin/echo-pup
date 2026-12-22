@@ -10,7 +10,7 @@ import { nameHelp } from './names';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
 import { telemetry, telemetryOn } from './telemetry';
-import { setupGroups, shareRun } from './groups';
+import { challengeTarget, groupsOpen, setupGroups, shareRun } from './groups';
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const game = new Game();
@@ -76,6 +76,8 @@ copyBtn.addEventListener('click', async () => {
 
 const lb = setupLeaderboard(game, renderer);
 setupGroups(game); // group boards, challenge links (own site + itch only)
+renderer.challenge = challengeTarget;
+const challengePill = document.getElementById('gt'); // made by setupGroups
 
 // Optional name on the start screen (owner 2026-12-22: more runs reach the board). Shown only while no name is saved;
 // the same shared name rules as the leaderboard panel; runs already played are sent once a name is set.
@@ -103,9 +105,16 @@ startForm.addEventListener('submit', (e) => {
 });
 
 // --- Input: pointerdown covers mouse, touch and pen without double-firing ---
+// Resume after a pause: a tap starts a 3-2-1 (display only); the game stays paused, so physics and replays don't change.
+const RESUME_MS = 1200;
+let resumeAt = 0;
 function act(type: string) {
   if (adPlaying()) return; // portal ad on screen
   unlockAudio();
+  if (game.paused && game.phase === 'run') {
+    if (!resumeAt) resumeAt = performance.now() + RESUME_MS;
+    return;
+  }
   game.inputType = type;
   game.input();
   if (game.phase === 'run') portalRunStart();
@@ -139,6 +148,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 const pause = () => {
   if (game.phase === 'run') {
     game.paused = true;
+    resumeAt = 0;
     portalPause();
   }
 };
@@ -154,6 +164,13 @@ function frame(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   acc += dt;
+  if (resumeAt && now >= resumeAt) {
+    resumeAt = 0;
+    game.input(); // unpauses (and logs the unpause tick for the replay)
+    portalRunStart();
+  }
+  renderer.resumeIn = resumeAt ? (resumeAt - now) / 1000 : 0;
+  renderer.titleTop = challengePill && challengePill.style.display === 'block' ? challengePill.getBoundingClientRect().bottom : 0;
   while (acc >= STEP) {
     game.update(STEP);
     acc -= STEP;
@@ -164,10 +181,10 @@ function frame(now: number) {
   const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   copyBtn.style.display = showCopy ? 'block' : 'none';
   const between = game.phase === 'ready' || (game.phase === 'dead' && game.time - game.deadAt >= 0.8);
-  startName.style.display = API !== null && game.phase === 'ready' && !game.paused && !lb.isOpen() && (!getName() || nameFocused) ? 'flex' : 'none';
+  startName.style.display = API !== null && game.phase === 'ready' && !game.paused && !lb.isOpen() && !groupsOpen() && (!getName() || nameFocused) ? 'flex' : 'none';
   modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';
   shareBtn.style.display = game.phase === 'dead' ? 'block' : 'none';
-  muteBtn.style.display = game.phase === 'run' ? 'none' : 'block';
+  muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'block'; // muting is allowed while paused
   notice.style.display = game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen() ? 'block' : 'none';
   lb.tick();
 }

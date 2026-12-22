@@ -11,6 +11,43 @@ in `engagement-community-review.md` are not repeated unless they still show, or 
 
 Screenshots are in `docs/ux-review-merged/`. The names below refer to them.
 
+## Status after the fix pass (2026-12-22, same branch, on top of main 1f4d39d)
+
+Fixed, and screenshot-checked on a local build (`after-*.jpg`):
+- **#1** "Play today's cave" now clicks the Daily button. Checked: Endless → Daily.
+- **#2** Landscape placement tries: centred, then slid sideways, then above/below the rock, then all of that again
+  with a compact panel. The fatal rock is clear at 667×331, 800×450 and 844×390 (`after-death-rock-667x331.jpg`).
+- **#3** Short landscape: the pill moves to the top row. Portrait: the title moves down below the pill. The
+  closed-day message names the challenger: "Kristi's Mon 21 Dec cave has closed. Try today's."
+  (`after-challenge-open-667x331.jpg`, `after-challenge-closed-320x568.jpg`)
+- **#4** Share box: neon panel, a Copy button (with a select-and-copy fallback), and a textarea sized to its text.
+- **#5** A line under the leaderboard tabs says the mode ("Endless mode · best run ever").
+- **#6** "Not now" keeps the invite for 7 days, and 🏆 shows "👥 Join Night Owls". The tab title resets after a
+  `/g/` or `/c/` link (`after-leaderboard-join-390x844.jpg`).
+- **#7** At ≥ 900×640, everything on the death panel is ×1.3, and the plate has a 1 px cyan edge at every size.
+- **#8** On a new best, "NEW BEST +N" comes first and the reason is grey (`after-newbest-1024x768.jpg`).
+- **#9** DAILY CAVE label is grey. All group and share panels use the leaderboard's neon skin: no red heads, no
+  white. "Make a group board" is an outlined cyan button under the list.
+- **#10** Paused: 40% dim, mute shown (the multiplier is hidden so they don't stack), "PAUSED · TAP TO RESUME", and a
+  tap runs a 3-2-1. Display only: the game stays paused until the count ends, and the unpause tick is logged as
+  before. Checked: `tick` is unchanged during the count (`after-pause-countdown-844x390.jpg`).
+- Small findings:
+  - The death panel shows the challenge ("17 short of Mia's 32", `after-challenge-death-375x812.jpg`).
+  - Rank line: "Add a name in 🏆 today to get ranked" (fits on one line at 320).
+  - A group name is saved only after the create or join succeeds.
+  - Board actions come first, and "Leave group" is a text link (`after-group-board-390x844.jpg`).
+  - The start-screen name field is hidden behind group panels.
+  - Small text is now 13 px and the leaderboard tag is 12 px `#8a96a0`.
+  - Without a name, the leaderboard shows your own local best as an unranked row.
+
+Checks: `npm run typecheck` and `npm test` pass (60 golden replays). No server code changed.
+
+Left as is:
+- Title-screen pings still light no walls, and the demo ring can overlap the tagline at 667×331. This belongs with
+  polish item 7.
+- All visual polish upgrades below (owner decision).
+- `dist-crazygames/` is not rebuilt.
+
 ## Top 10, ranked
 
 | # | Screen · size | What's wrong | Fix | Effort |
