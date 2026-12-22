@@ -9,11 +9,12 @@
   field), group boards `/g/<code>` + challenge links `/c/<id>` + Share, UX review fixes (docs/ux-review-merged.md),
   visual polish (filled hatched rocks that follow the wall, soft light edge, bigger death/new best), first-run rescue
   (30% clock until the 2nd tap; docs/sim-opening-rescue.md). `safeStartX` stays 1600 (owner decision).
-- IN PROGRESS: a second polish review ("why it still feels raw"): session "Echo Pup: polish review, play and
-  screenshot every screen", branch `claude/polish-review-2095e3`, writing `docs/polish-review-2.md`, screenshots in
-  `docs/polish-review-2/` and an HTML gallery artifact. If that session is gone after the switch: check the branch for
-  a commit; if none, rerun the review (brief: play for real at 1440x900, 390x844, 844x390 on a local build, screenshot
-  every screen, critique as a senior game UI/UX designer, ranked polish plan with specs, must/should/later).
+- DONE (not merged): second polish review, commit 90f3d34 on local branch `refs/heads/claude/polish-review-2095e3`:
+  `docs/polish-review-2.md`, 102 screenshots + gallery HTML in `docs/polish-review-2/`. Gallery artifact (old account):
+  https://claude.ai/artifact/ENMqr19XWVM3QPCdb8BCai. Verdict ~70% finished; top 10 must-haves (5-7 days): HTML death
+  panel 2.0, one display font + size scale, title redesign, screen transitions, SVG icons, HUD unit, circular light
+  falloff, sound pass, leaderboard redesign, first-run ceiling hint. Bots: all first-timer deaths were ceiling hits.
+  Owner to pick items; merge the branch only on the owner's OK.
 - Owner's view: NOT production-ready yet, "feels raw". Next: owner picks polish items from that review -> build ->
   friends test round -> CrazyGames prep (videos, load recheck, store texts, covers, zip) -> owner submits Basic Launch.
 - CrazyGames: owner created the developer account. Owner still to do: profile + payout/tax, exclusivity decision
