@@ -20,6 +20,8 @@ type Sdk = {
 };
 let sdk: Sdk | null = null;
 let adOn = false;
+let adPending = false; // requested, not yet finished: input stays blocked so a run can't start under an incoming ad
+let wantPlaying = false; // the game's own state, kept even before the SDK is ready
 let portalMute = false;
 let playing = false;
 let runsSinceAd = 0;
@@ -40,15 +42,21 @@ export async function initPortal() {
       portalMute = !!s.muteAudio;
       applyMute();
     });
+    if (wantPlaying) startNow(); // a run began before init finished: send the start CrazyGames missed
   } catch {
     sdk = null;
   }
 }
 
 /** True while an ad is on screen: the game ignores input then. */
-export const adPlaying = () => adOn;
+export const adPlaying = () => adOn || adPending;
 
 export function portalRunStart() {
+  wantPlaying = true;
+  startNow();
+}
+
+function startNow() {
   if (!sdk || playing) return;
   playing = true;
   try {
@@ -60,6 +68,7 @@ export function portalRunStart() {
 
 /** A run ended. Every few runs, ask for a midgame ad on the death screen (CrazyGames decides the real frequency). */
 export function portalRunEnd() {
+  wantPlaying = false;
   if (!sdk || !playing) return;
   playing = false;
   try {
@@ -70,8 +79,13 @@ export function portalRunEnd() {
   if (++runsSinceAd < 3) return; // let a new player get some play in before any ad
   const done = () => {
     adOn = false;
+    adPending = false;
     applyMute();
   };
+  adPending = true;
+  setTimeout(() => {
+    if (!adOn) adPending = false; // failsafe: the SDK never answered, so don't leave the game locked
+  }, 15000);
   try {
     sdk.ad.requestAd('midgame', {
       adStarted: () => {
