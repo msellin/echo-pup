@@ -8,7 +8,14 @@ check on a phone, the upload. Re-record videos if the game's look changes.
 Everything is live at https://echopup.pages.dev and pushed. Address, "?" help, arcade names, Estonian/English, smooth
 lines, poster: all done (README has a section for each). The "OPEN" items below about "Demo" and the address are DONE.
 
-**Task: the CrazyGames package. The owner wants to submit as soon as possible (developer account exists).**
+**CrazyGames status (portal checked 2026-12-22):** the kit is ready (`docs/crazygames.md`). NEW SUBMISSIONS ARE PAUSED for new
+developers from 21 Dec to 10 Jan; drafts are allowed. One game in review at a time; 3 rejections in a row = 14 days' wait.
+Nothing has been submitted and no checkbox ticked. /submit first asks the owner to confirm six statements; "the first minute
+makes it clear what to do" is not true yet: 33 of 36 phone runs in the last 24 h ended in under 5 s, mostly on the ceiling.
+**Proposed, waiting for the owner's OK:** a gentler start (slower clock until a new player survives ~10 s once, slow-down and
+hint near the ceiling too; clock only, no physics change), then a new zip and the draft.
+
+**Original task (done): the CrazyGames package. The owner wants to submit as soon as possible (developer account exists).**
 1. Look up what CrazyGames asks for now (docs.crazygames.com): preview video sizes/length/rules, text fields, limits.
 2. Load and SDK check of `dist-crazygames` (`?useLocalSdk=true` on localhost): time to playable, one gameplayStart per
    run, stop on death and pause, no ad requests, no console errors, mute follows the portal.
