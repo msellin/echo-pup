@@ -90,7 +90,7 @@ function draw() {
     const et = V === 'post-et', top3 = JSON.parse(q.get('b') || '[]'), F = 1080 / 1000;
     text('ECHO PUP', W / 2, 98 * F, 164 * F, '#00F5FF', 700, 8 * F, 44 * F);
     text((et ? 'Kes lendab kaugemale kui ' : 'Who flies further than ') + top3[0][0] + '?', W / 2, 215 * F, 58 * F, '#FFFFFF', 700, 0);
-    text(et ? 'Puuduta ekraani ja lenda. Tasuta, kontot pole vaja.' : 'Tap to fly. Free, no sign-up.', W / 2, 276 * F, 34 * F, '#C9FBFF', 600, 0);
+    text(et ? 'Puuduta ekraani ja lenda.' : 'Tap to fly. Ping to see.', W / 2, 276 * F, 34 * F, '#C9FBFF', 600, 0);
     x.letterSpacing = '0px';
     const px = 110 * F, pw = W - 2 * px, py = 838 * F, rh = 76 * F;
     x.fillStyle = 'rgba(0,14,20,.88)'; x.strokeStyle = 'rgba(0,245,255,.6)'; x.lineWidth = 2 * F; x.beginPath(); x.roundRect(px, py, pw, rh * 3 + 24 * F, 22 * F); x.fill(); x.stroke();
