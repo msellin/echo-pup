@@ -57,7 +57,6 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'Add a name to join the leaderboard': 'Lisa nimi, et edetabelisse pääseda',
   "Put {n} on today's board?": 'Kas paneme {n} tänasesse tabelisse?',
   'Put {n} on the board?': 'Kas paneme {n} edetabelisse?',
-  'Saved as {name}.': 'Salvestatud: {name}.',
   // Leaderboard
   LEADERBOARD: 'EDETABEL',
   Board: 'Tabel',
@@ -75,7 +74,6 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'Add name': 'Lisa nimi',
   Save: 'Salvesta',
   'Saved.': 'Salvestatud.',
-  'Playing as {name}': 'Mängid nimega {name}',
   'Your best today: {n} — add a name to rank': 'Sinu tänane parim: {n}. Lisa nimi, et tabelisse pääseda',
   'Your best: {n} — add a name to rank': 'Sinu parim: {n}. Lisa nimi, et tabelisse pääseda',
   'Add a name to put your runs on the board': 'Lisa nimi, et sinu tulemused tabelisse jõuaksid',

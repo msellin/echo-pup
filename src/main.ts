@@ -7,7 +7,7 @@ import { setupDebug } from './debug';
 import { Game } from './game';
 import { Renderer } from './render';
 import { cleanOldDailyBests, copyResults } from './stats';
-import { API, flushPending, getName, prefetchTicket, setName } from './net';
+import { API, flushPending, getName, prefetchTicket, useName } from './net';
 import { nameHelp } from './names';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
@@ -35,7 +35,10 @@ game.onDeath = () => {
   telemetry.onDeath();
   portalRunEnd();
 };
-game.onRestart = () => telemetry.onRestart();
+game.onRestart = () => {
+  saveName(); // retrying posts the run under the name in the field
+  telemetry.onRestart();
+};
 void initPortal();
 addEventListener('pagehide', () => telemetry.onHide());
 document.addEventListener('visibilitychange', () => document.hidden && telemetry.onHide());
@@ -75,6 +78,7 @@ const setModeLabel = () => modeBtns.forEach((b) => b.setAttribute('aria-pressed'
 setModeLabel();
 for (const b of [modeBox, shareBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 function switchMode(m: Mode) {
+  saveName();
   if (m === game.mode) return;
   void prefetchTicket(m).then(() => game.reseedIfIdle());
   game.setMode(m);
@@ -113,25 +117,31 @@ const startName = document.getElementById('startname') as HTMLDivElement;
 const startForm = startName.querySelector('form') as HTMLFormElement;
 const startInput = startName.querySelector('input') as HTMLInputElement;
 const startHint = startName.querySelector('small') as HTMLElement;
-let askedFor = -1; // the score the hint line is asking about
+let askedFor = -1; // the death the field was filled for
 let nameFocused = false;
 startName.addEventListener('pointerdown', (e) => e.stopPropagation());
 startInput.addEventListener('focus', () => (nameFocused = true));
 startInput.addEventListener('blur', () => setTimeout(() => (nameFocused = false), 150));
 startForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const saved = setName(startInput.value);
-  if (!saved) {
+  if (!saveName(true)) {
     startHint.textContent = t(nameHelp);
     startHint.classList.add('msg');
     return;
   }
-  startHint.textContent = t('Saved as {name}.', { name: saved });
-  startHint.classList.add('msg');
   startInput.blur();
   nameFocused = false;
-  void flushPending();
 });
+/** Take the name in the field and post the waiting run. An unusable name is refused (strict) or the last one kept. */
+function saveName(strict = false): boolean {
+  if (!lb.asking()) return true;
+  const typed = startInput.value.trim();
+  const ok = !!typed && !!useName(typed);
+  if (strict && !ok) return false;
+  if (!getName()) return true; // no name yet: the run stays on the device until there is one
+  void lb.commit().then(() => flushPending());
+  return true;
+}
 
 // --- Input: pointerdown covers mouse, touch and pen without double-firing ---
 // Resume after a pause: a tap starts a 3-2-1 (display only); the game stays paused, so physics and replays don't change.
@@ -189,8 +199,14 @@ window.addEventListener('blur', pause);
 // the same path as a tap; a tap anywhere outside the card and Space / Enter still retry.
 const deathPanel = setupDeathPanel(game, renderer, {
   retry: (type) => act(type),
-  share: (b) => void shareRun(b), // src/groups.ts: best of today, challenge link
-  board: () => lbBtn.click(),
+  share: (b) => {
+    saveName();
+    void lb.commit().then(() => shareRun(b));
+  }, // src/groups.ts: best of today, challenge link
+  board: () => {
+    saveName();
+    void lb.commit().then(() => lbBtn.click());
+  },
   boardOn: () => API !== null,
   setMode: switchMode,
   covered: () => lb.isOpen() || groupsOpen(),
@@ -266,9 +282,10 @@ function frame(now: number) {
   fadeShow(modeBar, game.phase === 'ready' && !game.paused && !lb.isOpen(), 'flex');
   // Name ask, inside the death panel: only after a run worth ranking, while no name is saved.
   const runScore = Math.floor(game.score);
-  const askName = API !== null && game.phase === 'dead' && runScore >= 100 && (!getName() || nameFocused);
-  if (askName && askedFor !== runScore && !nameFocused) {
-    askedFor = runScore;
+  const askName = game.phase === 'dead' && lb.asking();
+  if (askName && askedFor !== game.deadAt) {
+    askedFor = game.deadAt;
+    startInput.value = getName();
     startHint.textContent = t(game.mode === 'daily' ? "Put {n} on today's board?" : 'Put {n} on the board?', { n: runScore });
     startHint.classList.remove('msg');
   }

@@ -228,7 +228,7 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     if (env.SCORE_LIMIT && !(await env.SCORE_LIMIT.limit({ key: ipOf(req) })).success) return json({ error: 'slow down' }, 429);
     const text = await req.text();
     if (text.length > MAX_BODY) return json({ error: 'too large' }, 413);
-    let body: { player?: unknown; name?: unknown; ticket?: unknown; run?: RunRecord } | null;
+    let body: { player?: unknown; by?: unknown; name?: unknown; ticket?: unknown; run?: RunRecord } | null;
     try {
       body = JSON.parse(text);
     } catch {
@@ -245,7 +245,9 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     const t = await readTicket(body.ticket, env.TICKET_SECRET);
     if (!t || t.v !== 2) return json({ error: 'ticket' }, 400);
     if (t.build !== BUILD_ID) return json({ error: 'old version', build: BUILD_ID }, 409);
-    if (t.p !== player) return json({ error: 'ticket' }, 400);
+    // One device can hold several names, each its own player (arcade style, src/net.ts useName): `by` is the player the
+    // ticket was issued to, `player` the one the score goes to. Still one score per ticket.
+    if (t.p !== (body.by ?? player)) return json({ error: 'ticket' }, 400);
     if (now - t.iat > TICKET_TTL_MS) return json({ error: 'expired' }, 410);
     if (run.seed !== t.seed || run.mode !== t.mode || (t.mode === 'daily' && run.day !== t.day)) return json({ error: 'ticket' }, 400);
     if (!Number.isInteger(run.ticks) || run.ticks < 0) return json({ error: 'run' }, 400);

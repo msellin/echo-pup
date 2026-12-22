@@ -29,7 +29,7 @@ function newId() {
   crypto.getRandomValues(b);
   return Array.from(b, (x) => (x % 36).toString(36)).join('') + Date.now().toString(36).slice(-6);
 }
-export const playerId = (() => {
+export let playerId = (() => {
   let id = read('ping.player.v1');
   if (!id || !/^[a-z0-9]{16,40}$/.test(id)) {
     id = newId();
@@ -43,6 +43,46 @@ export function setName(n: string): string | null {
   const c = cleanName(n);
   if (c) write('ping.name.v1', c);
   return c;
+}
+/**
+ * Arcade-style names (owner 2026-12-22): each name typed on this device is its own player with its own board rows, so
+ * friends can take turns. A new name gets a new id; a name used here before gets its old id back. Bests shown in the
+ * game stay with the device, like a machine's.
+ */
+const IDS = 'ping.ids.v1';
+interface Known {
+  id: string;
+  group?: string | null; // the group this name is in (groups are joined per player)
+}
+export function useName(n: string): string | null {
+  const c = cleanName(n);
+  if (!c) return null;
+  const old = getName();
+  const key = c.toLowerCase();
+  if (!old) return setName(c); // first name on this device
+  if (old.toLowerCase() === key) return old; // the same name, however it was typed
+  let ids: Record<string, Known> = {};
+  try {
+    ids = JSON.parse(read(IDS) ?? '{}') ?? {};
+  } catch {
+    /* start over */
+  }
+  const group = read('ping.group.v1');
+  ids[old.toLowerCase()] = { id: playerId, group };
+  const known = Object.prototype.hasOwnProperty.call(ids, key) ? ids[key] : null;
+  playerId = known?.id ?? newId();
+  write('ping.group.v1', known?.group ?? null);
+  if (!known && group) {
+    // Someone new in the same room: the 🏆 panel offers them this device's group.
+    try {
+      write('ping.groupinvite.v1', JSON.stringify({ ...JSON.parse(group), until: Date.now() + 7 * 864e5 }));
+    } catch {
+      /* unreadable group: no invite */
+    }
+  }
+  write(IDS, JSON.stringify(ids));
+  write('ping.player.v1', playerId);
+  return setName(c);
 }
 export const clearName = () => write('ping.name.v1', null);
 
@@ -131,7 +171,18 @@ export interface SubmitResult {
 
 // Runs not on the board yet (no name, offline, rate-limited). Sent when possible; never dropped for a name problem.
 const PENDING = 'ping.pending.v2';
-const getPending = (): RunRecord[] => {
+/** `who`: the player a waiting run belongs to, once a name was set; without it the run goes to the next name. */
+type Kept = RunRecord & { who?: { id: string; name: string } };
+const me = () => (getName() ? { id: playerId, name: getName() } : undefined);
+/** The player a ticket was issued to (its first part is readable; only the server can sign it). */
+const ticketOwner = (ticket: string): string | undefined => {
+  try {
+    return JSON.parse(atob(ticket.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).p;
+  } catch {
+    return undefined;
+  }
+};
+const getPending = (): Kept[] => {
   try {
     const v = JSON.parse(read(PENDING) ?? '[]');
     return Array.isArray(v) ? v.filter((r) => r && r.build === BUILD_ID && r.ticket) : [];
@@ -141,12 +192,12 @@ const getPending = (): RunRecord[] => {
 };
 const same = (a: RunRecord, b: RunRecord) => a.ticket === b.ticket;
 // Which boards a run counts for: each daily is its own board; endless runs share week + all-time.
-const slot = (r: RunRecord) => (r.mode === 'daily' ? `daily:${r.day}` : 'endless');
-function keep(rec: RunRecord) {
+const slot = (r: Kept) => (r.mode === 'daily' ? `daily:${r.day}` : 'endless') + (r.who ? `:${r.who.id}` : '');
+export function keep(rec: Kept) {
   const list = getPending().filter((r) => !same(r, rec));
   list.push(rec);
   // Keep the best unsent run per board (a lower one can never change it), and at most 12 boards (newest days).
-  const best = new Map<string, RunRecord>();
+  const best = new Map<string, Kept>();
   for (const r of list) {
     const b = best.get(slot(r));
     if (!b || r.score > b.score) best.set(slot(r), r);
@@ -158,12 +209,13 @@ function drop(rec: RunRecord) {
   write(PENDING, JSON.stringify(getPending().filter((r) => !same(r, rec))));
 }
 
-export async function submit(rec: RunRecord): Promise<SubmitResult> {
+export async function submit(kept: Kept): Promise<SubmitResult> {
+  const { who = me(), ...rec } = kept;
   if (API === null) return { ok: false, error: 'off' };
   if (outdated) return { ok: false, error: 'old version' };
   if (!rec.ticket || rec.score <= 0) return { ok: false, error: 'unranked' };
-  const name = getName();
-  if (!name) {
+  const mine: Kept = { ...rec, who };
+  if (!who) {
     keep(rec);
     return { ok: false, error: 'noname' };
   }
@@ -171,7 +223,7 @@ export async function submit(rec: RunRecord): Promise<SubmitResult> {
     const res = await fetch(`${API}/api/score`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ player: playerId, name, ticket: rec.ticket, run: rec }),
+      body: JSON.stringify({ player: who.id, by: ticketOwner(rec.ticket), name: who.name, ticket: rec.ticket, run: rec }),
     });
     let j: SubmitResult & { error?: string } = { ok: false };
     try {
@@ -185,16 +237,16 @@ export async function submit(rec: RunRecord): Promise<SubmitResult> {
     }
     const err = j.error ?? String(res.status);
     if (err === 'name') {
-      clearName(); // the server refused it: ask again, keep the run
+      if (who.id === playerId) clearName(); // the server refused it: ask again, keep the run
       keep(rec);
     } else if (err === 'old version') {
       outdated = true;
       drop(rec);
-    } else if (res.status >= 500 || res.status === 429) keep(rec);
+    } else if (res.status >= 500 || res.status === 429) keep(mine);
     else drop(rec); // refused for good: used by someone else, expired, or failed replay
     return { ok: false, error: err };
   } catch {
-    keep(rec);
+    keep(mine);
     return { ok: false, error: 'offline' };
   }
 }

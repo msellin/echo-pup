@@ -41,6 +41,18 @@ check(again.ok, `retry by the same player: ${again.status}`);
 // ...but another id with that ticket is refused (tickets are bound to the player they were issued to).
 const dup = await post({ player: id(), name: 'Clone', ticket: t1.ticket, run: run1 });
 check(dup.status === 400 || dup.status === 409, `ticket used by another id: ${dup.status}`);
+// Arcade names: a friend's name on this device posts with its own id and `by` = the id the ticket was issued to; a spent
+// ticket stays spent, and a wrong `by` is refused.
+const dupBy = await post({ player: id(), by: p1, name: 'Clone', ticket: t1.ticket, run: run1 });
+check(dupBy.status === 409, `spent ticket under another name: ${dupBy.status}`);
+const host = id();
+const friend = id();
+const tf = await ticket('endless', host);
+const runF = shortRun(tf.seed, 'endless', null, tf.ticket);
+await waitFor(runF);
+check((await post({ player: friend, by: id(), name: 'Friend', ticket: tf.ticket, run: runF })).status === 400, 'wrong `by` accepted');
+const okF = await post({ player: friend, by: host, name: 'Friend', ticket: tf.ticket, run: runF });
+check(okF.ok, `friend's name on the same device: ${okF.status}`);
 
 // 3. A run on a seed the server didn't issue (seed shopping): refused.
 const p3 = id();
@@ -173,7 +185,7 @@ check((await gcall('POST', '/api/challenge', { player: id() })).status === 404, 
 // 13. Link pages: per-link Open Graph tags from the server, og:image unchanged; bad links get the normal page.
 const og = (html: string, p: string) => new RegExp(`property="${p}" content="([^"]*)"`).exec(html)?.[1];
 const gpage = await (await fetch(`${BASE}/g/${g1.code}`)).text();
-check(gpage.includes('<canvas') && og(gpage, 'og:title') === "Early Birds: today's Echo Pup board" && /\/og\.png$/.test(og(gpage, 'og:image') ?? ''), `group page OG: ${og(gpage, 'og:title')}`);
+check(gpage.includes('<canvas') && og(gpage, 'og:title') === "Early Birds: today's Echo Pup board" && /\/og\.png(\?v=\d+)?$/.test(og(gpage, 'og:image') ?? ''), `group page OG: ${og(gpage, 'og:title')}`);
 const cpage = await (await fetch(`${BASE}/c/${ch.id}`)).text();
 check(og(cpage, 'og:title') === `Tester One flew ${ch.score.toLocaleString('en-US')}. Beat that.` && og(cpage, 'og:description') === 'Same cave for everyone today. One button. No sign-up.', `challenge page OG: ${og(cpage, 'og:title')}`);
 const bogus = await fetch(`${BASE}/c/${fake}.${cs}`);

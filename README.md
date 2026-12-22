@@ -279,3 +279,11 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
 - Links shared from an Estonian game carry `?lang=et`, which also gives an Estonian preview (`server/pages.ts`).
 - Portal builds (`PING_PORTAL=...`) are English only: the table is removed at build time and there is no switch.
 - New player-facing text: write it as `t('English text')` and add the Estonian line to the table.
+
+## Names, arcade style (owner 2026-12-22)
+- After a run of 100+ the death panel asks for a name with the last one filled in; Save, Play again, Share, Leaderboard
+  or a mode switch posts the run under the name in the field. Shorter runs post under the current name at once.
+- Every name typed on a device is its own player id (`ping.ids.v1`, `useName` in src/net.ts), so friends can take turns
+  and each name keeps one row per board with its best score. Typing a name used before on that device returns to its row.
+- `/api/score` takes `by`: the player the ticket was issued to, when the score goes to another name on the same device.
+- Until the run is posted the rank chip is a preview counted from the public top list. There is no Rename any more.

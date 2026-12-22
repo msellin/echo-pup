@@ -2,12 +2,16 @@
 import { hm, t } from './i18n';
 import { Game } from './game';
 import { Renderer } from './render';
-import { BoardTab } from './boards';
-import { API, Rank, fetchBoard, flushPending, getName, prefetchTicket, setName, setOnTicket, submit, takeTicket, ticketBusy } from './net';
+import { BoardTab, boardId } from './boards';
+import type { RunRecord } from './game';
+import { API, Rank, SubmitResult, fetchBoard, flushPending, getName, keep, prefetchTicket, setName, setOnTicket, playerId, submit, takeTicket, ticketBusy } from './net';
 import { nameHelp } from './names';
 import { loadBest, todayUTC } from './stats';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
+
+/** Runs from this score ask for a name on the death panel; shorter ones are posted under the current name. */
+export const ASK_FROM = 100;
 
 export function setupLeaderboard(game: Game, renderer: Renderer) {
   const root = $<HTMLDivElement>('#lb');
@@ -58,12 +62,11 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   function nameRow(mine: number) {
     const name = getName();
     form.classList.remove('edit');
-    form.classList.toggle('named', !!name);
-    input.value = name;
-    nbBtn.textContent = t(name ? 'Rename' : 'Add name');
-    nbText.innerHTML = name
-      ? t('Playing as {name}', { name: `<b>${esc(name)}</b>` })
-      : mine > 0
+    form.hidden = !!name; // names change after a run, on the death panel (each name is its own row)
+    input.value = '';
+    nbBtn.textContent = t('Add name');
+    nbText.innerHTML =
+      mine > 0
         ? t(tab === 'daily' ? 'Your best today: {n} — add a name to rank' : 'Your best: {n} — add a name to rank', { n: `<b>${mine}</b>` })
         : t('Add a name to put your runs on the board');
   }
@@ -193,6 +196,21 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     void flushPending();
   }
   let deaths = 0;
+  let waiting: RunRecord | null = null; // a finished run whose name is still open on the death panel
+  let sending: Promise<SubmitResult> | null = null;
+  /** Where this run would land, before it is posted: counted from the public top list. */
+  async function preview(rec: RunRecord, id: number) {
+    const tabs: BoardTab[] = rec.mode === 'daily' ? ['daily'] : ['week', 'all'];
+    const boards = await Promise.all(tabs.map(fetchBoard));
+    if (id !== deaths || waiting !== rec) return;
+    const ranks: Record<string, Rank> = {};
+    boards.forEach((b, i) => {
+      if (!b) return;
+      const rank = b.top.filter((r) => r.score >= rec.score && !r.me).length + 1;
+      if (rank <= b.top.length || b.top.length < 10) ranks[boardId(tabs[i])] = { rank, score: rec.score, total: b.top.length };
+    });
+    renderer.rankLine = rankText(ranks);
+  }
   const messages: Record<string, string> = {
     noname: t('Add a name in 🏆 today to get ranked'),
     unranked: t('Not ranked: no leaderboard connection at start'),
@@ -217,10 +235,32 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
         renderer.rankLine = messages.tuned;
         return;
       }
+      waiting = null;
+      if (rec.ticket && rec.score >= ASK_FROM) {
+        // Arcade style: the name is asked (last one filled in) before the score is posted. Kept on the device meanwhile,
+        // so closing the page loses nothing: it is sent under the current name next time.
+        keep(getName() ? { ...rec, who: { id: playerId, name: getName() } } : rec);
+        waiting = rec;
+        return void preview(rec, id);
+      }
       const r = await submit(rec);
       if (id !== deaths || game.phase === 'run') return; // a newer run already started: don't show a stale rank
       if (r.ok) renderer.rankLine = rankText(r.ranks);
       else renderer.rankLine = messages[r.error ?? ''] ?? '';
+    },
+    /** The name is still open for the run on the death panel. */
+    asking: () => waiting !== null,
+    /** Post the waiting run under the current name (Save, retry, Share, leaderboard, mode switch). */
+    commit(): Promise<unknown> {
+      const rec = waiting;
+      if (!rec || !getName()) return sending ?? Promise.resolve();
+      waiting = null;
+      const id = deaths;
+      sending = submit(rec);
+      return sending.then((r) => {
+        if (id !== deaths || game.phase === 'run') return;
+        renderer.rankLine = r.ok ? rankText(r.ranks) : messages[r.error ?? ''] ?? '';
+      });
     },
     tick() {
       btn.style.display = enabled ? 'inline-flex' : 'none';
