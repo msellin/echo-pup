@@ -49,7 +49,8 @@ A new session needs nothing from the old conversation: everything that matters i
    right), favicon/icon (bat inside a broken ring), CrazyGames cover with title, Poki tile without text.
 6. **Friends playtest** (8–10 people, no instructions) on the live URL; read `npm run results`; A/B arrow vs bat if
    possible (compare restarts and early deaths, not just preference).
-7. **CrazyGames SDK build** (`PING_TELEMETRY=off`), requirements check, upload. Poki later. Mobile after web traction.
+7. **BUILT (2026-12-22): CrazyGames build** `npm run build:crazygames`, covers in `art/` (README section). Owner: create
+   the CrazyGames developer account, upload the zip + 3 covers as a Basic Launch, decide on a privacy notice. Was: (`PING_TELEMETRY=off`), requirements check, upload. Poki later. Mobile after web traction.
 8. Deferred until playtest data: daily attempts limit, streaks, glide rewards, best-run marker, cave dust.
    Avoid: collectibles, other bats in play, story, permanent light (both reviews: they break the core mechanic).
 

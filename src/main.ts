@@ -1,5 +1,6 @@
 import { CFG } from './config';
 import { muted, sfx, toggleMute, unlockAudio } from './audio';
+import { PORTAL, adPlaying, initPortal, portalRunEnd, portalRunStart } from './portal';
 import { setupDebug } from './debug';
 import { Game } from './game';
 import { Renderer } from './render';
@@ -23,8 +24,10 @@ game.onDeath = () => {
   sfx.death();
   lb.onDeath();
   telemetry.onDeath();
+  portalRunEnd();
 };
 game.onRestart = () => telemetry.onRestart();
+void initPortal();
 addEventListener('pagehide', () => telemetry.onHide());
 document.addEventListener('visibilitychange', () => document.hidden && telemetry.onHide());
 renderer.statsNotice = telemetryOn;
@@ -76,9 +79,11 @@ const lb = setupLeaderboard(game, renderer);
 
 // --- Input: pointerdown covers mouse, touch and pen without double-firing ---
 function act(type: string) {
+  if (adPlaying()) return; // portal ad on screen
   unlockAudio();
   game.inputType = type;
   game.input();
+  if (game.phase === 'run') portalRunStart();
 }
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -127,7 +132,7 @@ function frame(now: number) {
   renderer.draw(game, acc / STEP);
   debug.tick();
   // Runs are sent automatically when telemetry is on; the copy button stays for ?debug and builds without it.
-  const showCopy = (!telemetryOn || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
+  const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   copyBtn.style.display = showCopy ? 'block' : 'none';
   const between = game.phase === 'ready' || (game.phase === 'dead' && game.time - game.deadAt >= 0.8);
   modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';

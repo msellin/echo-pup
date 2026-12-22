@@ -158,3 +158,16 @@ title screen says so. Leaderboard names show up in the report if the player set 
 - Name checks (exact "Echo Pup"/"EchoPup"): none found on Google Play, Apple search, Steam, CrazyGames; itch.io and
   Poki not properly checked; USPTO/EUIPO trademark search not done (forms don't load for automated checks).
   Similar: "Echo Puppy" (a virtual dog app on the App Store, unverified), "Echo Pup" creature in Slime RNG.
+
+## CrazyGames build and portal covers (2026-12-22)
+- `npm run build:crazygames` -> `dist-crazygames/index.html` + `echo-pup-crazygames.zip` (upload this). Our play stats
+  off, leaderboard on (our own server: allowed for a Basic Launch, which forbids only external logins, app-store links
+  and cross-promotion). Loads the CrazyGames SDK v3 in <head>; src/portal.ts: `gameplayStart` on run start,
+  `gameplayStop` at death, follows the portal's `muteAudio` setting, asks for a midgame ad on the death screen from
+  the 3rd death on (CrazyGames decides the real frequency; ads only run under a Full Implementation). During an ad the
+  game is muted and ignores taps. Off their domain the SDK reports "disabled" and the game runs as normal.
+  Tested with `?useLocalSdk=true` on localhost: start/stop paired per run, test ad on the 3rd death, play resumes after.
+- Covers in `art/` (SVG sources + PNG): `cover-1920x1080`, `cover-800x1200`, `cover-800x800` (title only, no borders,
+  logos or other text, per CrazyGames' cover rules) and `poki-tile-800` (no text, for Poki).
+- Their docs also ask for a privacy notice if a game collects personal data beyond their SDK events: our leaderboard
+  stores a chosen nickname and a random player id (no stats in this build). Decide before submitting.

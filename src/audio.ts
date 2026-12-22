@@ -6,6 +6,13 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 export let muted = loadMute();
+let forced = false; // portal mute (ad playing, or the portal's own mute setting)
+const gainNow = () => (muted || forced ? 0 : 0.5);
+/** Portal SDK: mute regardless of the player's own toggle (src/portal.ts). */
+export function setForcedMute(v: boolean) {
+  forced = v;
+  if (master) master.gain.value = gainNow();
+}
 
 /** Call from inside a user-gesture handler (iOS unlock). */
 export function unlockAudio() {
@@ -14,7 +21,7 @@ export function unlockAudio() {
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.5;
+    master.gain.value = gainNow();
     master.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.15), ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -26,7 +33,7 @@ export function unlockAudio() {
 export function toggleMute() {
   muted = !muted;
   saveMute(muted);
-  if (master) master.gain.value = muted ? 0 : 0.5;
+  if (master) master.gain.value = gainNow();
 }
 
 function tone(type: OscillatorType, f0: number, f1: number, dur: number, peak: number, atk: number, rel: number, delay = 0) {
