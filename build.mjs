@@ -4,7 +4,7 @@ import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 
 const serve = process.argv.includes('--serve');
-const icon = fs.readFileSync('www/static/icon.svg', 'utf8').trim();
+const icon = fs.readFileSync('art/icon.svg', 'utf8').trim();
 const template = fs.readFileSync('index.html', 'utf8').replace('ICONSVG', encodeURIComponent(icon));
 // Leaderboard API base: '' = same origin (game served by the Cloudflare Worker), 'off' = no leaderboard,
 // or a full URL for builds hosted elsewhere (itch.io, CrazyGames): PING_API=https://... npm run build
@@ -24,6 +24,6 @@ if (serve) {
   fs.mkdirSync('dist', { recursive: true });
   fs.writeFileSync('dist/index.html', template.replace('<!--GAME-->', () => `<script>${js}</script>`));
   // Share image and icons, served next to the page by the Worker (wrangler.toml [assets] = ./dist).
-  for (const f of ['og.png', 'icon-180.png', 'icon-512.png']) fs.copyFileSync(`www/static/${f}`, `dist/${f}`);
+  for (const f of ['og.png', 'icon-180.png', 'icon-512.png']) fs.copyFileSync(`art/${f}`, `dist/${f}`);
   console.log(`dist/index.html  ${(fs.statSync('dist/index.html').size / 1024).toFixed(1)} KB`);
 }

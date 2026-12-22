@@ -151,7 +151,7 @@ title screen says so. Leaderboard names show up in the report if the player set 
 ## Echo Pup rebrand (owner 2026-12-22: "Go with Echo Pup")
 - Title wordmark ECHO PUP (shrinks to fit narrow phones); the page title "Echo Pup: fly the dark by sonar"; meta
   description, Open Graph and Twitter tags; favicon inlined as SVG; `og.png` (1200x630), `icon-180.png`,
-  `icon-512.png` made from `www/static/*.svg` (`rsvg-convert`) and copied next to the page by `npm run build`.
+  `icon-512.png` made from `art/*.svg` (`rsvg-convert`) and copied next to the page by `npm run build`.
 - Title screen: the bat hangs upside down under a small ledge and flips upright within 160 ms on the first tap.
 - Unchanged on purpose: the action is still "ping" ("TAP TO PING"), the repo, the Worker and its URL
   (ping.sellinmargus.workers.dev), BUILD_ID and the leaderboard.
