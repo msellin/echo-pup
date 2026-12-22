@@ -1,7 +1,14 @@
 import { BUILD_ID, CFG } from './config';
 import { Cave, Seg, distPS } from './cave';
 import { Rng } from './rng';
-import { SESSION, loadBest, loadRuns, saveBest, saveRun, setLastRestartDelay } from './stats';
+import { Mode, SESSION, loadBest, loadMode, loadRuns, saveBest, saveMode, saveRun, setLastRestartDelay, todayUTC } from './stats';
+
+/** Same seed for everyone on a UTC date (FNV-1a of the date string). */
+export function dailySeed(day: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < day.length; i++) h = Math.imul(h ^ day.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
 
 export interface Ring {
   id: number;
@@ -56,7 +63,9 @@ export class Game {
 
   deadAt = 0;
   hitSeg: Seg | null = null;
-  best = loadBest();
+  mode: Mode = loadMode();
+  day = todayUTC();
+  best = loadBest(this.mode);
   newBestAt = -1;
   lastRunNewBest = false;
   private beatBest = false;
@@ -68,13 +77,18 @@ export class Game {
   onDeath: (newBest: boolean) => void = () => {};
   onMultUp: (mult: number) => void = () => {};
   onNewBest: () => void = () => {};
+  onDemoPing: () => void = () => {};
+  private lastDemo = -9;
 
   constructor() {
     this.reset();
   }
 
   private reset() {
-    this.cave = new Cave(new Rng((Math.random() * 2 ** 32) >>> 0));
+    this.day = todayUTC();
+    const seed = this.mode === 'daily' ? dailySeed(this.day) : (Math.random() * 2 ** 32) >>> 0;
+    this.cave = new Cave(new Rng(seed));
+    this.best = loadBest(this.mode);
     this.cave.ensure(2400);
     this.px = 0;
     this.py = CFG.worldH / 2;
@@ -93,6 +107,15 @@ export class Game {
     this.hitSeg = null;
     this.beatBest = false;
     this.newBestAt = -1;
+  }
+
+  /** Switch between endless and today's daily cave (only between runs). */
+  setMode(m: Mode) {
+    if (this.phase === 'run') return;
+    this.mode = m;
+    saveMode(m);
+    this.reset();
+    this.phase = 'ready';
   }
 
   canRestart() {
@@ -144,6 +167,12 @@ export class Game {
 
     if (this.phase === 'ready') {
       this.py += (CFG.worldH / 2 - this.py) * Math.min(1, dt * 4);
+      // Title screen: real demo pings show what the tap does (visual-review V5). No lift, no score.
+      if (this.firstRunOfSession && this.time - this.lastDemo >= 1.6) {
+        this.lastDemo = this.time;
+        this.rings.push({ id: ++this.ringId, cx: this.px, cy: this.py, t0: this.time, r: 0, done: false });
+        this.onDemoPing();
+      }
       return;
     }
     if (this.phase === 'dead') return;
@@ -211,9 +240,12 @@ export class Game {
       for (const s of this.cave.segs) {
         if (s.ring === ring.id || s.maxX < ring.cx - rr || s.minX > ring.cx + rr) continue;
         if (distPS(ring.cx, ring.cy, s) <= rr) {
-          s.revealedAt = this.time;
-          if (s.firstRevealedAt < 0) s.firstRevealedAt = this.time;
-          s.ring = ring.id;
+          const lit = CFG.revealWholeObstacle && s.feat ? s.feat.parts : [s];
+          for (const p of lit) {
+            p.revealedAt = this.time;
+            if (p.firstRevealedAt < 0) p.firstRevealedAt = this.time;
+            p.ring = ring.id;
+          }
         }
       }
       if (ring.r >= R) ring.done = true;
@@ -232,7 +264,7 @@ export class Game {
       score: Math.max(this.best.score, score),
       silence: Math.max(this.best.silence, this.longestSilence),
     };
-    saveBest(this.best);
+    saveBest(this.best, this.mode);
 
     let fatal: 'never' | 'memory' | 'bright' = 'never';
     if (s && s.revealedAt >= 0) fatal = this.time - s.revealedAt <= CFG.fullBrightS + CFG.fadeS ? 'bright' : 'memory';
@@ -255,6 +287,8 @@ export class Game {
       fatalWall: fatal,
       revealToImpactMs: s && s.firstRevealedAt >= 0 ? Math.round((this.time - s.firstRevealedAt) * 1000) : null,
       restartDelayMs: null,
+      mode: this.mode,
+      day: this.mode === 'daily' ? this.day : null,
       cfg: { pingRadius: CFG.pingRadius, memory: CFG.memory, anchored: CFG.worldAnchored },
     });
     this.onDeath(newBest);

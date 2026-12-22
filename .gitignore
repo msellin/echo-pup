@@ -1,3 +1,4 @@
 node_modules/
 www/
 sim/.humans.cjs
+sim/.fairness.cjs

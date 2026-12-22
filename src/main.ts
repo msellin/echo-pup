@@ -17,11 +17,34 @@ game.onPing = (nearest) => sfx.ping(nearest);
 game.onMultUp = (m) => sfx.multUp(m);
 game.onDeath = () => sfx.death();
 game.onNewBest = () => sfx.newBest();
+game.onDemoPing = () => sfx.ping(null); // silent until the first tap unlocks audio
 
 // --- DOM buttons: mute (always) and "Copy my results" (death screen) ---
 const muteBtn = document.getElementById('mute') as HTMLButtonElement;
 const copyBtn = document.getElementById('copy') as HTMLButtonElement;
 const setMuteLabel = () => (muteBtn.textContent = muted ? '🔇' : '🔊');
+const modeBar = document.getElementById('modebar') as HTMLDivElement;
+const modeBtn = document.getElementById('mode') as HTMLButtonElement;
+const shareBtn = document.getElementById('share') as HTMLButtonElement;
+const setModeLabel = () => (modeBtn.textContent = game.mode === 'daily' ? 'Play endless' : 'Play daily cave');
+setModeLabel();
+for (const b of [modeBtn, shareBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
+modeBtn.addEventListener('click', () => {
+  game.setMode(game.mode === 'daily' ? 'endless' : 'daily');
+  setModeLabel();
+});
+shareBtn.addEventListener('click', async () => {
+  const text = `PING daily cave ${game.day}: ${Math.floor(game.score)} · longest silence ${game.longestSilence.toFixed(1)}s`;
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {
+    ok = false;
+  }
+  shareBtn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+  setTimeout(() => (shareBtn.textContent = 'Share'), 1500);
+});
 setMuteLabel();
 for (const b of [muteBtn, copyBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 muteBtn.addEventListener('click', () => {
@@ -84,6 +107,9 @@ function frame(now: number) {
   debug.tick();
   const showCopy = game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   copyBtn.style.display = showCopy ? 'block' : 'none';
+  const between = game.phase === 'ready' || (game.phase === 'dead' && game.time - game.deadAt >= 0.8);
+  modeBar.style.display = between && !game.paused ? 'flex' : 'none';
+  shareBtn.style.display = game.phase === 'dead' && game.mode === 'daily' ? 'block' : 'none';
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

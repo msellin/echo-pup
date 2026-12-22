@@ -1,0 +1,18 @@
+# Context — ping-launch
+
+Key files: src/config.ts (all tuning), src/cave.ts (generator, maybeSpike shapes), src/game.ts (rings/reveal/scoring/run log), src/render.ts (all drawing), sim/humans.ts (simulated playtest), docs/*.md (team + expert reviews).
+
+Decisions so far:
+- proto-2 physics: gravity 500, impulse 250, maxFall 220, silenceStepS 0.7, safe opening 1600.
+- Spike height is NOT what kills (killer height/gap median 0.31, none > 0.5). Late warning is: median 0.46–0.48 s first-sight-to-impact.
+- pingRadius 420 + revealWholeObstacle → warning 0.69 s, unseen deaths 1% (sim, 1,200 games).
+- Rounded rocks vs triangles: no meaningful sim difference; shape choice deferred to docs/obstacle-review.md.
+- Phone check (Chrome iframes 390x844, 844x390, 360x640): portrait cave fills only middle third; death-screen text overlaps cave.
+
+Next steps: see ping-launch-tasks.md.
+
+## 2026-12-22 state
+- proto-3 built: obstacle fixes, visual V1–V13, portrait layout, daily cave, `npm run fairness` (0 violations / 10,000 caves).
+- ChatGPT review applied: geometric fairness check, test-plan formula, opening-10 s learning summary. Rejected: screen-relative ping radius (would give portrait players less warning).
+- Fairness check proves an adequate ping exists for each obstacle (best-case); it does not prove a given player pings in time. Human playtest decides that.
+- Next: friends playtest (8–10 people, no instructions), then CrazyGames SDK check. Leaderboard backend waits on owner decision.

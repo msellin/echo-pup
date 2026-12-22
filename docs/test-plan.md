@@ -18,7 +18,8 @@ Targets: desktop (Chrome, Safari, Firefox), iOS Safari, Android Chrome. Single H
 - [ ] Debug panel: key toggles it; radius, memory and anchor mode sliders apply live; hidden by default
 
 ## Fairness (run generator headless over 10,000+ seeds / long distances)
-- [ ] Every hazard is revealable ≥700 ms before contact: t = d·vs / (vp·(vs+vp)), using actual radius cap, screen size and speed at that distance
+- [ ] Every hazard is revealable ≥700 ms before contact. Checked geometrically by `npm run fairness` (10,000 generated caves): for each obstacle, the best ping from any reachable position (any x before it, any y in the open gap) must light it ≥ `reactionS` before the player could first touch it, using the real speed ramp, world-anchored ring and hit radius. Exits non-zero on any violation. (Replaces the old closed-form formula.)
+- [ ] Portrait: obstacles scroll on screen ≥0.7 s before contact (visible lead ≈ 0.82 × 400 units at ≤270 units/s ≈ 1.2 s).
 - [ ] Re-check on narrowest portrait phone, widest desktop, after rotation and at max speed
 - [ ] No gap smaller than player diameter + margin; every gap reachable with the real gravity/recoil/fall speed (autopilot bot survives all seeds)
 - [ ] First seconds of a run are safe to learn in; nothing hazardous at spawn

@@ -15,6 +15,7 @@ export interface Seg {
   revealedAt: number; // sim time the last ring front touched it, -1 = never
   firstRevealedAt: number;
   ring: number; // id of the last ring that touched it
+  feat?: { h: number; gap: number; parts: Seg[] }; // obstacle height, local gap, and all its segments
 }
 
 const DX = 40;
@@ -112,30 +113,46 @@ export class Cave {
     this.genX += DX;
   }
 
-  // A spike spans the last three columns, tip on the middle one.
+  // An obstacle grows from the ceiling or floor across the last `cols` columns, peak in the middle.
+  // spikeShape 0 = sharp triangle 80 wide (proto-2); 1 = rounded rock, rockCols*40 wide, smooth cosine profile.
   private maybeSpike(t: number) {
+    const rounded = CFG.spikeShape === 1;
+    const cols = rounded ? Math.max(2, Math.round(CFG.rockCols / 2) * 2) : 2;
     const n = this.xs.length - 1;
-    if (n < 2) return;
+    if (n < cols) return;
     const x = this.xs[n];
-    if (x < CFG.safeStartX + 200) return;
-    if (x - this.lastSpikeX < lerp(CFG.spikeSpacingEasy, CFG.spikeSpacingHard, t)) return;
+    const x0 = this.xs[n - cols];
+    if (x0 < CFG.safeStartX + 120) return;
+    if (x0 - this.lastSpikeX < lerp(CFG.spikeSpacingEasy, CFG.spikeSpacingHard, t) - 2 * DX) return;
     if (this.rng.next() > lerp(CFG.spikeChanceEasy, CFG.spikeChanceHard, t)) return;
 
-    const j = n - 1;
+    const j = n - cols / 2;
+    const gap = this.floor[j] - this.ceil[j];
     const minClear = lerp(CFG.clearEasy, CFG.clearHard, t);
-    const avail = this.floor[j] - this.ceil[j] - minClear;
-    if (avail < 40) return;
-    const h = this.rng.range(40, Math.min(avail, lerp(CFG.spikeMaxEasy, CFG.spikeMaxHard, t)));
-    const tipX = this.xs[j] + this.rng.range(-10, 10);
-
-    if (this.rng.next() < 0.5) {
-      const ty = this.ceil[j] + h;
-      this.segs.push(mk(this.xs[n - 2], this.ceil[n - 2], tipX, ty, 'spike'));
-      this.segs.push(mk(tipX, ty, x, this.ceil[n], 'spike'));
-    } else {
-      const ty = this.floor[j] - h;
-      this.segs.push(mk(this.xs[n - 2], this.floor[n - 2], tipX, ty, 'spike'));
-      this.segs.push(mk(tipX, ty, x, this.floor[n], 'spike'));
+    const hMax = Math.min(gap - minClear, lerp(CFG.spikeMaxEasy, CFG.spikeMaxHard, t), CFG.spikeMaxFrac * gap);
+    if (hMax < 40) return;
+    const h = this.rng.range(40, hMax);
+    const top = this.rng.next() < 0.5;
+    const base = top ? this.ceil : this.floor;
+    const dir = top ? 1 : -1;
+    const steps = rounded ? cols * 3 : 2;
+    const feat = { h, gap, parts: [] as Seg[] };
+    let px = x0;
+    let py = base[n - cols];
+    for (let i = 1; i <= steps; i++) {
+      const u = i / steps;
+      const X = x0 + u * (x - x0);
+      const k = Math.min(n - 1, n - cols + Math.floor((X - x0) / DX));
+      const f = (X - this.xs[k]) / DX;
+      const b = base[k] + (base[k + 1] - base[k]) * f;
+      const prof = rounded ? 0.5 - 0.5 * Math.cos(2 * Math.PI * u) : 1 - Math.abs(2 * u - 1);
+      const Y = b + dir * h * prof;
+      const sg = mk(px, py, X, Y, 'spike');
+      sg.feat = feat;
+      feat.parts.push(sg);
+      this.segs.push(sg);
+      px = X;
+      py = Y;
     }
     this.lastSpikeX = x;
   }

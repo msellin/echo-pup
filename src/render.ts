@@ -2,18 +2,37 @@ import { CFG, clamp } from './config';
 import { Seg, distPS } from './cave';
 import { Game } from './game';
 
-// Palette and timings: docs/design.md
+// Palette and timings: docs/design.md, upgraded per docs/visual-review.md (items noted as V1..V13).
 const COL = {
   wall: '#00F5FF',
+  wallMemory: '#1E6BFF', // V3: memory fades to deep blue
+  spike: '#FF3DCB', // V2: hazards in hot magenta
+  rock: '#00303A', // V4: filled rock behind revealed walls
+  flash: '#E8FFFF', // V1: contact flash
   player: '#FFF04D',
-  ring: '#FFFFFF',
+  ring: '#CFFFFF',
   death: '#FF2D55',
   hud: '#FFFFFF',
   hud2: '#9AA4AD',
   green: '#39FF14',
 };
 const LEVELS = 10;
-const FONT = (px: number) => `700 ${px}px system-ui, -apple-system, Segoe UI, sans-serif`;
+const FONT = (px: number, w = 700) => `${w} ${px}px system-ui, -apple-system, Segoe UI, sans-serif`;
+
+function hex(c: string): [number, number, number] {
+  return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+}
+function mix(a: string, b: string, t: number): string {
+  const x = hex(a);
+  const y = hex(b);
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`;
+}
+
+interface Mote {
+  x: number;
+  y: number;
+  lit: number;
+}
 
 export class Renderer {
   private ctx: CanvasRenderingContext2D;
@@ -23,9 +42,19 @@ export class Renderer {
   scale = 1;
   viewW = 0;
   offY = 0;
+  frac = CFG.playerScreenFrac;
   safeTop = 0;
   safeRight = 0;
-  private buckets: Seg[][] = Array.from({ length: LEVELS + 1 }, () => []);
+  private walls: Seg[][] = Array.from({ length: LEVELS + 1 }, () => []);
+  private spikes: Seg[][] = Array.from({ length: LEVELS + 1 }, () => []);
+  private flashes: Seg[] = [];
+  private wallColors: string[] = [];
+  private vignette: HTMLCanvasElement | null = null;
+  private title: HTMLCanvasElement | null = null;
+  private trail: [number, number][] = [];
+  private motes: Mote[] = [];
+  private motesFor: unknown = null;
+  private digitW = 0;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
@@ -41,12 +70,76 @@ export class Renderer {
     this.canvas.height = Math.round(this.cssH * this.dpr);
     this.canvas.style.width = this.cssW + 'px';
     this.canvas.style.height = this.cssH + 'px';
-    this.scale = Math.min(this.cssH / CFG.worldH, this.cssW / CFG.minViewW);
+    // Portrait: show a narrower slice of world so the cave fills more of a tall screen.
+    const portrait = this.cssH > this.cssW;
+    const minW = portrait ? CFG.minViewWPortrait : CFG.minViewW;
+    this.frac = portrait ? CFG.playerScreenFracPortrait : CFG.playerScreenFrac;
+    this.scale = Math.min(this.cssH / CFG.worldH, this.cssW / minW);
     this.viewW = this.cssW / this.scale;
     this.offY = (this.cssH - CFG.worldH * this.scale) / 2;
     const cs = getComputedStyle(document.documentElement);
     this.safeTop = parseFloat(cs.getPropertyValue('--sat')) || 0;
     this.safeRight = parseFloat(cs.getPropertyValue('--sar')) || 0;
+    this.buildCaches();
+  }
+
+  private buildCaches() {
+    this.wallColors = [];
+    for (let l = 0; l <= LEVELS; l++) {
+      const a = l / LEVELS;
+      this.wallColors.push(mix(COL.wallMemory, COL.wall, clamp((a - CFG.memory) / (1 - CFG.memory), 0, 1)));
+    }
+    // V9 vignette, pre-rendered once per resize.
+    const W = Math.round(this.cssW * this.dpr);
+    const H = Math.round(this.cssH * this.dpr);
+    const v = document.createElement('canvas');
+    v.width = W;
+    v.height = H;
+    const vc = v.getContext('2d')!;
+    const diag = Math.hypot(W, H) / 2;
+    const gr = vc.createRadialGradient(W / 2, H / 2, diag * 0.55, W / 2, H / 2, diag);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    gr.addColorStop(1, 'rgba(0,0,0,0.55)');
+    vc.fillStyle = gr;
+    vc.fillRect(0, 0, W, H);
+    this.vignette = v;
+    // V5 title, pre-rendered with letter spacing and glow.
+    const px = (this.cssH > this.cssW ? 56 : 72) * this.dpr;
+    const t = document.createElement('canvas');
+    const tc = t.getContext('2d')!;
+    tc.font = FONT(px, 800);
+    const letters = 'PING'.split('');
+    const sp = px * 0.3;
+    const widths = letters.map((ch) => tc.measureText(ch).width);
+    const total = widths.reduce((a, b) => a + b, 0) + sp * (letters.length - 1);
+    t.width = Math.ceil(total + 24 * this.dpr);
+    t.height = Math.ceil(px * 1.4);
+    tc.font = FONT(px, 800);
+    tc.textBaseline = 'middle';
+    tc.lineJoin = 'round';
+    for (const pass of [0, 1]) {
+      let x = 12 * this.dpr;
+      letters.forEach((ch, i) => {
+        if (pass === 0) {
+          tc.globalAlpha = 0.25;
+          tc.strokeStyle = COL.wall;
+          tc.lineWidth = 6 * this.dpr;
+          tc.strokeText(ch, x, t.height / 2);
+        } else {
+          tc.globalAlpha = 1;
+          tc.fillStyle = COL.wall;
+          tc.fillText(ch, x, t.height / 2);
+        }
+        x += widths[i] + sp;
+      });
+    }
+    this.title = t;
+    this.ctx.font = FONT(this.cssH > this.cssW ? 32 : 36);
+    this.digitW = this.ctx.measureText('0').width;
+  }
+
+  private memoryOf(s: Seg) {
+    return s.kind === 'spike' ? CFG.spikeMemory : CFG.memory;
   }
 
   private brightness(g: Game, s: Seg): number {
@@ -54,7 +147,8 @@ export class Renderer {
     let b = 0;
     if (s.revealedAt >= 0) {
       const age = g.time - s.revealedAt;
-      b = age < CFG.fullBrightS ? 1 : 1 - (1 - CFG.memory) * Math.min(1, (age - CFG.fullBrightS) / CFG.fadeS);
+      const mem = this.memoryOf(s);
+      b = age < CFG.fullBrightS ? 1 : 1 - (1 - mem) * Math.min(1, (age - CFG.fullBrightS) / CFG.fadeS);
     }
     const lit = CFG.ambientR;
     if (s.maxX > g.px - lit && s.minX < g.px + lit) {
@@ -69,13 +163,15 @@ export class Renderer {
     const dpr = this.dpr;
     const sc = this.scale;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-    const camX = g.px - this.viewW * CFG.playerScreenFrac;
+    const camX = g.px - this.viewW * this.frac;
+    // V10 shake: ±7 px over 180 ms, ease-out-cubic, after a 50 ms hit-stop.
     let shake = 0;
     const since = g.time - g.deadAt;
-    if (g.phase === 'dead' && since < 0.15) shake = 6 * (1 - since / 0.15);
+    if (g.phase === 'dead' && since < 0.23) shake = 7 * Math.pow(1 - clamp((since - 0.05) / 0.18, 0, 1), 3);
     const sx = shake ? (Math.random() * 2 - 1) * shake : 0;
     const sy = shake ? (Math.random() * 2 - 1) * shake : 0;
     const k = dpr * sc;
@@ -83,26 +179,49 @@ export class Renderer {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Walls, batched by brightness level: wide faint glow, then thin bright core.
-    for (const b of this.buckets) b.length = 0;
+    this.drawDust(g, camX);
+
+    // Sort visible segments into brightness buckets.
+    for (const b of this.walls) b.length = 0;
+    for (const b of this.spikes) b.length = 0;
+    this.flashes.length = 0;
     const x0 = camX - 20;
     const x1 = camX + this.viewW + 20;
     for (const s of g.cave.segs) {
       if (s.maxX < x0 || s.minX > x1 || s === g.hitSeg) continue;
       const b = this.brightness(g, s);
       if (b < 0.02) continue;
-      this.buckets[Math.min(LEVELS, Math.ceil(b * LEVELS))].push(s);
+      (s.kind === 'spike' ? this.spikes : this.walls)[Math.min(LEVELS, Math.ceil(b * LEVELS))].push(s);
+      if (g.phase !== 'dead' && s.revealedAt >= 0 && g.time - s.revealedAt < 0.09) this.flashes.push(s);
     }
-    ctx.strokeStyle = COL.wall;
+
+    // V4 rock mass: fill from each revealed wall to the screen edge (spikes stay outline-only).
+    const edgeTop = -this.offY / sc - 10;
+    const edgeBot = CFG.worldH + this.offY / sc + 10;
+    ctx.fillStyle = COL.rock;
     for (let lvl = 1; lvl <= LEVELS; lvl++) {
-      const list = this.buckets[lvl];
+      const list = this.walls[lvl];
       if (!list.length) continue;
-      const a = lvl / LEVELS;
       ctx.beginPath();
       for (const s of list) {
-        ctx.moveTo(s.x1, s.y1);
-        ctx.lineTo(s.x2, s.y2);
+        const e = s.kind === 'ceiling' ? edgeTop : edgeBot;
+        ctx.moveTo(s.x1 - 0.5, s.y1);
+        ctx.lineTo(s.x2 + 0.5, s.y2);
+        ctx.lineTo(s.x2 + 0.5, e);
+        ctx.lineTo(s.x1 - 0.5, e);
+        ctx.closePath();
       }
+      ctx.globalAlpha = 0.9 * (lvl / LEVELS);
+      ctx.fill();
+    }
+
+    // Wall outlines: glow then core, colour shifting cyan -> deep blue as they fade (V3).
+    for (let lvl = 1; lvl <= LEVELS; lvl++) {
+      const list = this.walls[lvl];
+      if (!list.length) continue;
+      const a = lvl / LEVELS;
+      ctx.strokeStyle = this.wallColors[lvl];
+      this.path(list);
       const glow = (0.25 * (a - CFG.memory)) / (1 - CFG.memory);
       if (glow > 0.01) {
         ctx.globalAlpha = glow;
@@ -110,15 +229,42 @@ export class Renderer {
         ctx.stroke();
       }
       ctx.globalAlpha = a;
-      ctx.lineWidth = 3 / sc;
+      ctx.lineWidth = (a <= CFG.memory + 0.05 ? 2.5 : 3) / sc;
       ctx.stroke();
     }
-    if (g.hitSeg) {
-      const s = g.hitSeg;
-      ctx.strokeStyle = COL.death;
+    // V2 hazards: magenta, thicker, remembered longer.
+    ctx.strokeStyle = COL.spike;
+    for (let lvl = 1; lvl <= LEVELS; lvl++) {
+      const list = this.spikes[lvl];
+      if (!list.length) continue;
+      const a = lvl / LEVELS;
+      this.path(list);
+      const glow = (0.3 * (a - CFG.spikeMemory)) / (1 - CFG.spikeMemory);
+      if (glow > 0.01) {
+        ctx.globalAlpha = glow;
+        ctx.lineWidth = 11 / sc;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = a;
+      ctx.lineWidth = 3.5 / sc;
+      ctx.stroke();
+    }
+    // V1 contact flash: the moment the ring touches a wall.
+    ctx.strokeStyle = COL.flash;
+    ctx.lineWidth = 4.5 / sc;
+    for (const s of this.flashes) {
+      const u = (g.time - s.revealedAt) / 0.09;
+      ctx.globalAlpha = (1 - u) * (1 - u);
       ctx.beginPath();
       ctx.moveTo(s.x1, s.y1);
       ctx.lineTo(s.x2, s.y2);
+      ctx.stroke();
+    }
+
+    if (g.hitSeg) {
+      const parts = g.hitSeg.feat ? g.hitSeg.feat.parts : [g.hitSeg];
+      ctx.strokeStyle = COL.death;
+      this.path(parts);
       ctx.globalAlpha = 0.35;
       ctx.lineWidth = 12 / sc;
       ctx.stroke();
@@ -127,14 +273,69 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // Rings: leading edge only, fading out toward max radius.
+    this.drawRings(g);
+    this.drawTrail(g);
+    this.drawPlayer(g);
+
+    // V9 vignette over the world, under the HUD.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    if (this.vignette) ctx.drawImage(this.vignette, 0, 0);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.drawHud(g);
+  }
+
+  private path(list: Seg[]) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    for (const s of list) {
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+    }
+  }
+
+  // V8: faint world-space motes that flare when a ring front passes. A speed cue that reveals no geometry.
+  private drawDust(g: Game, camX: number) {
+    const ctx = this.ctx;
+    if (this.motesFor !== g.cave) {
+      this.motesFor = g.cave;
+      this.motes = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random() * CFG.worldH, lit: -9 }));
+    }
+    const span = this.viewW + 40;
+    ctx.fillStyle = '#9FEFFF';
+    const s = 1.5 / this.scale;
+    for (const m of this.motes) {
+      const wx = camX - 20 + ((((m.x * span - camX * 0.6) % span) + span) % span);
+      for (const r of g.rings) {
+        if (r.r <= CFG.pingRadius && Math.abs(Math.hypot(wx - r.cx, m.y - r.cy) - r.r) < 12) m.lit = g.time;
+      }
+      const a = 0.04 + 0.46 * Math.max(0, 1 - (g.time - m.lit) / 0.6);
+      ctx.globalAlpha = a;
+      ctx.fillRect(wx, m.y, s, s);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // V6: brighter ring with an echo ring behind it and a brief inner bloom.
+  private drawRings(g: Game) {
+    const ctx = this.ctx;
+    const sc = this.scale;
     const R = CFG.pingRadius;
     ctx.strokeStyle = COL.ring;
     for (const ring of g.rings) {
       if (ring.r > R) continue;
       const f = ring.r / R;
-      const r = Math.max(14, ring.r); // drawn where it reveals
+      const r = Math.max(14, ring.r);
       const a = f < 0.6 ? 1 : 1 - (f - 0.6) / 0.4;
+      const age = g.time - ring.t0;
+      if (age < 0.1) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.globalAlpha = 0.06 * (1 - age / 0.1);
+        ctx.beginPath();
+        ctx.arc(ring.cx, ring.cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.beginPath();
       ctx.arc(ring.cx, ring.cy, r, 0, Math.PI * 2);
       ctx.globalAlpha = a * 0.18;
@@ -143,47 +344,92 @@ export class Renderer {
       ctx.globalAlpha = a;
       ctx.lineWidth = (4 - 2 * f) / sc;
       ctx.stroke();
+      if (r > 50) {
+        ctx.beginPath();
+        ctx.arc(ring.cx, ring.cy, r - 36, 0, Math.PI * 2);
+        ctx.globalAlpha = a * 0.35;
+        ctx.lineWidth = 1.5 / sc;
+        ctx.stroke();
+      }
     }
     ctx.globalAlpha = 1;
+  }
 
-    this.drawPlayer(g);
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.drawHud(g);
+  // V7: short fading trail so speed and the arc of each hop read at a glance.
+  private drawTrail(g: Game) {
+    if (g.phase !== 'run') {
+      this.trail.length = 0;
+      return;
+    }
+    this.trail.push([g.px, g.py]);
+    if (this.trail.length > 14) this.trail.shift();
+    const n = this.trail.length;
+    if (n < 3) return;
+    const ctx = this.ctx;
+    ctx.strokeStyle = g.mult >= 3 ? COL.green : COL.player;
+    ctx.lineWidth = 2 / this.scale;
+    const thirds = [0.08, 0.18, 0.32];
+    for (let p = 0; p < 3; p++) {
+      const a0 = Math.floor((p * (n - 1)) / 3);
+      const a1 = Math.floor(((p + 1) * (n - 1)) / 3);
+      ctx.globalAlpha = thirds[p];
+      ctx.beginPath();
+      ctx.moveTo(this.trail[a0][0], this.trail[a0][1]);
+      for (let i = a0 + 1; i <= a1; i++) ctx.lineTo(this.trail[i][0], this.trail[i][1]);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   private drawPlayer(g: Game) {
     const ctx = this.ctx;
     const sc = this.scale;
     if (g.phase === 'dead') {
-      const t = g.time - g.deadAt;
-      if (t > 0.25) return;
+      // V10: 50 ms hit-stop, then 14 shards and an expanding red ring.
+      const t = g.time - g.deadAt - 0.05;
+      if (t < 0) {
+        ctx.fillStyle = COL.death;
+        ctx.beginPath();
+        ctx.arc(g.px, g.py, 9, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+      if (t > 0.3) return;
       ctx.strokeStyle = COL.death;
       ctx.lineWidth = 3 / sc;
-      ctx.globalAlpha = 1 - t / 0.25;
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2 + 0.3;
-        const d = 220 * t + 4;
+      ctx.globalAlpha = 1 - t / 0.3;
+      for (let i = 0; i < 14; i++) {
+        const h = Math.sin(g.deadAt * 97 + i * 12.9898) * 43758.5453;
+        const rnd = h - Math.floor(h);
+        const a = (i / 14) * Math.PI * 2 + rnd;
+        const len = 6 + 8 * rnd;
+        const d = (160 + 120 * rnd) * t + 4;
         const cx = g.px + Math.cos(a) * d;
         const cy = g.py + Math.sin(a) * d;
         ctx.beginPath();
-        ctx.moveTo(cx - Math.cos(a) * 4, cy - Math.sin(a) * 4);
-        ctx.lineTo(cx + Math.cos(a) * 4, cy + Math.sin(a) * 4);
+        ctx.moveTo(cx - (Math.cos(a) * len) / 2, cy - (Math.sin(a) * len) / 2);
+        ctx.lineTo(cx + (Math.cos(a) * len) / 2, cy + (Math.sin(a) * len) / 2);
+        ctx.stroke();
+      }
+      if (t < 0.22) {
+        ctx.globalAlpha = 1 - t / 0.22;
+        ctx.beginPath();
+        ctx.arc(g.px, g.py, 8 + (82 * t) / 0.22, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
       return;
     }
 
-    // Faint always-lit disc
     ctx.fillStyle = COL.player;
     ctx.globalAlpha = 0.06;
     ctx.beginPath();
     ctx.arc(g.px, g.py, CFG.ambientR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Charge ring: grows with multiplier, green from x3
-    const breathe = 0.2 + 0.15 * (0.5 + 0.5 * Math.sin((g.time * Math.PI * 2) / 1.2));
+    // Charge ring: grows with multiplier, green from x3, breathes slower while silent (V12).
+    const period = g.mult >= 2 && g.phase === 'run' ? 1.8 : 1.2;
+    const breathe = 0.2 + 0.15 * (0.5 + 0.5 * Math.sin((g.time * Math.PI * 2) / period));
     ctx.globalAlpha = breathe;
     ctx.strokeStyle = g.mult >= 3 ? COL.green : COL.player;
     ctx.lineWidth = 6 / sc;
@@ -224,18 +470,38 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 
+  // V13: fixed-advance digits so the score doesn't jitter while counting.
+  private number(n: number, cx: number, y: number, px: number, color: string) {
+    const ctx = this.ctx;
+    ctx.font = FONT(px);
+    const adv = this.ctx.measureText('0').width;
+    const s = String(n);
+    let x = cx - (adv * s.length) / 2 + adv / 2;
+    for (const ch of s) {
+      this.text(ch, x, y, px, color);
+      x += adv;
+    }
+  }
+
   private drawHud(g: Game) {
     const W = this.cssW;
     const H = this.cssH;
+    const ctx = this.ctx;
     const portrait = H > W;
     const m = 16;
     const top = m + this.safeTop;
     const right = W - m - this.safeRight;
 
+    if (g.mode === 'daily') this.text(`DAILY CAVE ${g.day.slice(5)}`, right, top + 20, 12, COL.spike, 'right');
+
     if (g.phase === 'ready') {
-      if (g.firstRunOfSession) {
+      if (g.firstRunOfSession && this.title) {
+        // V5 title screen.
+        const tw = this.title.width / this.dpr;
+        const th = this.title.height / this.dpr;
+        ctx.drawImage(this.title, W / 2 - tw / 2, H * (portrait ? 0.2 : 0.32) - th / 2, tw, th);
         const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
-        this.text('TAP TO PING', W / 2, H / 2 + 60, 18, COL.hud, 'center', a);
+        this.text('TAP TO PING', W / 2, H * 0.68, 18, COL.hud, 'center', a);
       }
       if (g.best.score > 0) this.text(`BEST ${g.best.score}`, right, top, 14, COL.hud2, 'right');
       if (g.paused) this.text('PAUSED · TAP', W / 2, H / 2 - 90, 18, COL.hud);
@@ -244,46 +510,70 @@ export class Renderer {
 
     const score = Math.floor(g.score);
     const beating = g.best.score > 0 && score > g.best.score;
-    this.text(String(score), W / 2, top, 32, COL.hud);
+    if (g.phase === 'run') this.number(score, W / 2, top, portrait ? 32 : 36, COL.hud);
     this.text(`BEST ${Math.max(g.best.score, score)}`, right, top, 14, beating ? COL.green : COL.hud2, 'right');
-    if (g.newBestAt >= 0 && g.time - g.newBestAt < 0.9 && g.phase === 'run') this.text('NEW BEST', W / 2, top + 38, 14, COL.green);
+    if (g.newBestAt >= 0 && g.time - g.newBestAt < 0.9 && g.phase === 'run') this.text('NEW BEST', W / 2, top + 42, 14, COL.green);
 
-    // Multiplier + silence meter
-    const mx = portrait ? W / 2 - 32 : m;
-    const my = portrait ? top + 42 : top;
-    const since = g.time - g.multChangedAt;
-    const popS = g.multUp && since < 0.15 ? 1 + 0.4 * (1 - since / 0.15) : 1;
-    const flash = !g.multUp && since < 0.1;
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.translate(mx, my);
-    ctx.scale(popS, popS);
-    this.text(`x${g.mult}`, 0, 0, 24, flash ? COL.hud : COL.green, 'left');
-    ctx.restore();
-    let fill = g.mult >= CFG.maxMult ? 1 : g.silentAcc / CFG.silenceStepS;
-    let a = 1;
-    if (g.mult >= CFG.maxMult) a = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 4));
-    if (g.phase === 'dead') fill = 0;
-    ctx.globalAlpha = 0.25;
-    ctx.fillStyle = COL.green;
-    ctx.fillRect(mx, my + 30, 64, 6);
-    ctx.globalAlpha = a;
-    ctx.fillRect(mx, my + 30, 64 * clamp(fill, 0, 1), 6);
-    ctx.globalAlpha = 1;
+    // Multiplier + V12 silence pips (x2..x5), the next pip fills during silence.
+    if (g.phase === 'run') {
+      const mx = portrait ? W / 2 - 30 : m;
+      const my = portrait ? top + 44 : top;
+      const since = g.time - g.multChangedAt;
+      const u = clamp(since / 0.15, 0, 1);
+      const back = 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2); // ease-out-back
+      const popS = g.multUp && since < 0.15 ? 1.4 - 0.4 * back : 1;
+      const flash = !g.multUp && since < 0.1;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.scale(popS, popS);
+      this.text(`x${g.mult}`, 0, 0, 24, flash ? COL.hud : COL.green, 'left');
+      ctx.restore();
+      const charge = clamp(g.silentAcc / CFG.silenceStepS, 0, 1);
+      const pulse = g.mult >= CFG.maxMult ? 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 4)) : 1;
+      ctx.fillStyle = COL.green;
+      for (let i = 0; i < CFG.maxMult - 1; i++) {
+        const px = mx + i * 16;
+        const py = my + 30;
+        ctx.globalAlpha = 0.25;
+        ctx.fillRect(px, py, 12, 6);
+        const full = i < g.mult - 1;
+        const filling = i === g.mult - 1 && g.mult < CFG.maxMult;
+        if (full || filling) {
+          ctx.globalAlpha = full ? pulse : 0.8;
+          ctx.fillRect(px, py, full ? 12 : 12 * charge, 6);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
 
     if (g.phase === 'dead') {
       const t = g.time - g.deadAt;
       if (t >= CFG.deathLockS) {
+        // V11 death panel: dark plate behind the block, score counts up, pulsing retry.
         const isBest = g.lastRunNewBest;
-        const sc = isBest ? 1 + 0.3 * Math.max(0, 1 - (t - CFG.deathLockS) / 0.2) : 1;
+        const pw = 240;
+        const ph = 160;
+        const cy = H / 2 - 20;
+        ctx.globalAlpha = 0.6;
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - pw / 2, cy - ph / 2, pw, ph, 12);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        const u = clamp((t - CFG.deathLockS) / 0.35, 0, 1);
+        const shown = Math.round(score * (1 - Math.pow(1 - u, 3)));
+        const sc = isBest ? 1 + 0.3 * Math.max(0, 1 - (t - CFG.deathLockS - 0.35) / 0.2) * (u >= 1 ? 1 : 0) : 1;
         ctx.save();
-        ctx.translate(W / 2, H / 2 - 70);
+        ctx.translate(W / 2, cy - 62);
         ctx.scale(sc, sc);
-        this.text(String(score), 0, 0, 48, isBest ? COL.green : COL.hud);
+        this.number(shown, 0, 0, 48, isBest ? COL.green : COL.hud);
         ctx.restore();
-        this.text(isBest ? 'NEW BEST' : `BEST ${g.best.score}`, W / 2, H / 2 - 12, 14, isBest ? COL.green : COL.hud2);
-        this.text(`longest silence ${g.longestSilence.toFixed(1)}s`, W / 2, H / 2 + 10, 14, COL.hud2);
-        this.text('TAP', W / 2, H / 2 + 40, 16, COL.hud2);
+        this.text(isBest ? 'NEW BEST' : `BEST ${g.best.score}`, W / 2, cy - 4, 14, isBest ? COL.green : COL.hud2);
+        this.text(`longest silence ${g.longestSilence.toFixed(1)}s`, W / 2, cy + 18, 14, COL.hud2);
+        if (t > 0.4) {
+          const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2));
+          this.text('TAP TO RETRY', W / 2, cy + 46, 16, COL.hud, 'center', a);
+        }
       }
     }
     if (g.paused) this.text('PAUSED · TAP', W / 2, H / 2 - 90, 18, COL.hud);

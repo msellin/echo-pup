@@ -19,6 +19,8 @@ export interface RunLog {
   fatalWall: 'never' | 'memory' | 'bright';
   revealToImpactMs: number | null;
   restartDelayMs: number | null; // filled in when the next run starts
+  mode: Mode;
+  day: string | null;
   cfg: { pingRadius: number; memory: number; anchored: boolean };
 }
 
@@ -43,11 +45,17 @@ function write(k: string, v: unknown) {
   }
 }
 
-export const loadBest = () => {
-  const b = read<{ score: number; silence: number } | null>(BEST, null);
+export type Mode = 'endless' | 'daily';
+/** Today's date in UTC: the daily cave is the same for everyone worldwide for one UTC day. */
+export const todayUTC = () => new Date().toISOString().slice(0, 10);
+const bestKey = (mode: Mode) => (mode === 'daily' ? `ping.best.daily.${todayUTC()}` : BEST);
+export const loadBest = (mode: Mode = 'endless') => {
+  const b = read<{ score: number; silence: number } | null>(bestKey(mode), null);
   return b && typeof b.score === 'number' && typeof b.silence === 'number' ? b : { score: 0, silence: 0 };
 };
-export const saveBest = (b: { score: number; silence: number }) => write(BEST, b);
+export const saveBest = (b: { score: number; silence: number }, mode: Mode = 'endless') => write(bestKey(mode), b);
+export const loadMode = () => read<Mode>('ping.mode.v1', 'endless') === 'daily' ? 'daily' : 'endless';
+export const saveMode = (m: Mode) => write('ping.mode.v1', m);
 export const loadMute = () => read<boolean>(MUTE, false);
 export const saveMute = (m: boolean) => write(MUTE, m);
 export const loadRuns = (): RunLog[] => {
@@ -78,14 +86,22 @@ const median = (a: number[]) => {
 
 export function resultsText(): string {
   const runs = loadRuns();
-  const first = runs.slice(0, 3).map((r) => r.pps);
-  const last = runs.slice(-3).map((r) => r.pps);
+  // Learning check on equal footing (docs/product.md G4): compare the same opening 10 s of each run,
+  // not whole-run averages, which shift with terrain and run length.
+  const first = runs.slice(0, 3);
+  const last = runs.length >= 6 ? runs.slice(-3) : [];
+  const open10 = (r: RunLog) => r.pingsFirst10s / Math.max(0.1, Math.min(r.durS, 10));
+  const cmp = (label: string, f: (r: RunLog) => number, d = 2) =>
+    `${label}: first 3 runs ${median(first.map(f)).toFixed(d)}` + (last.length ? `, last 3 runs ${median(last.map(f)).toFixed(d)}` : ', last 3 runs n/a (<6 runs)');
   const unseen = runs.filter((r) => r.fatalWall === 'never').length;
   const summary = [
     `PING playtest results (${BUILD_ID})`,
     `runs: ${runs.length}, total play: ${Math.round(runs.reduce((s, r) => s + r.durS, 0))} s`,
     `best score: ${Math.max(0, ...runs.map((r) => r.score))}`,
-    `pings/sec median first 3: ${median(first).toFixed(2)}, last 3: ${median(last).toFixed(2)}`,
+    cmp('pings/sec in the opening 10 s', open10),
+    cmp('survival s', (r) => r.durS, 1),
+    cmp('longest silence s', (r) => r.longestSilenceS, 1),
+    cmp('max multiplier', (r) => r.maxMult, 0),
     `deaths to never-revealed walls: ${unseen}/${runs.length}`,
   ].join('\n');
   return `${summary}\n\n${JSON.stringify(runs)}`;

@@ -14,6 +14,9 @@
       button { font: 600 14px system-ui, -apple-system, sans-serif; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; touch-action: manipulation; cursor: pointer; }
       #mute { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 44px; height: 44px; font-size: 18px; opacity: .6; }
       #copy { position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); padding: 10px 16px; display: none; opacity: .7; }
+      #modebar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: none; gap: 8px; }
+      #modebar button { padding: 10px 14px; }
+      #share { display: none; }
       #debug { position: fixed; top: 8px; left: 8px; z-index: 10; background: rgba(0,0,0,.85); color: #9aa4ad; font: 12px ui-monospace, Menlo, monospace; padding: 8px; border: 1px solid #333; border-radius: 6px; max-height: 90vh; overflow: auto; }
       #debug label { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin: 3px 0; }
       #debug input[type=range] { width: 120px; }
@@ -23,6 +26,7 @@
     <canvas id="c"></canvas>
     <button id="mute" aria-label="Mute"></button>
     <button id="copy">Copy my results</button>
+    <div id="modebar"><button id="mode"></button><button id="share">Share</button></div>
     <!--GAME-->
   </body>
 </html>

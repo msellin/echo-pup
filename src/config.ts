@@ -2,8 +2,10 @@
 // Everything here is live-tunable from the debug panel (press D, or open with ?debug).
 export const CFG = {
   worldH: 600,
-  minViewW: 520, // narrowest world width shown (portrait)
+  minViewW: 520, // narrowest world width shown (landscape)
+  minViewWPortrait: 400, // portrait shows a narrower slice so the cave fills more of a tall screen
   playerScreenFrac: 0.24,
+  playerScreenFracPortrait: 0.18,
 
   hitR: 7, // player hitbox radius (design.md)
   wallInset: 2, // walls collide this far inside their drawn line
@@ -13,16 +15,17 @@ export const CFG = {
   maxFall: 220,
 
   speedStart: 190,
-  speedMax: 300, // also capped by the fairness rule, see fairSpeedCap()
+  speedMax: 270, // also capped by the fairness rule, see fairSpeedCap()
   speedRampDist: 7000,
 
   ringSpeed: 900,
-  pingRadius: 300,
+  pingRadius: 400,
   worldAnchored: true, // false = ring follows the player
 
   fullBrightS: 0.4,
   fadeS: 1.5,
-  memory: 0.12,
+  memory: 0.16, // wall memory brightness (visual-review V3)
+  spikeMemory: 0.22, // hazards are remembered brighter (visual-review V2; A/B in playtest)
   ambientR: 40,
 
   reactionS: 0.7, // minimum reveal-to-contact time the generator guarantees
@@ -39,17 +42,21 @@ export const CFG = {
   gapEasy: 340,
   gapHard: 240,
   clearEasy: 205, // narrowest opening left at a spike tip
-  clearHard: 150,
+  clearHard: 170,
   spikeChanceEasy: 0.2,
   spikeChanceHard: 0.6,
   spikeSpacingEasy: 460,
-  spikeSpacingHard: 240,
+  spikeSpacingHard: 320,
+  revealWholeObstacle: true, // lighting any part of an obstacle lights all of it
+  spikeShape: 1, // 0 = sharp triangle, 1 = rounded rock
+  rockCols: 4, // rounded rock width in 40-unit columns
+  spikeMaxFrac: 1, // cap obstacle height to this fraction of the local gap
   spikeMaxEasy: 110,
   spikeMaxHard: 210,
 };
 export type Cfg = typeof CFG;
 
-export const BUILD_ID = 'proto-2';
+export const BUILD_ID = 'proto-3';
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

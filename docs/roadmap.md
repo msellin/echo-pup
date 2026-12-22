@@ -1,0 +1,91 @@
+# PING roadmap: prototype to portal hit to mobile
+
+The owner works on this in spare time. Effort is counted in **evenings** (about 2–3 h) and **weekends** (about 2 days). Each phase ends with a **GATE**: the evidence needed to go on, and what makes us stop. Don't start a phase before the previous gate passes. Numbers marked *provisional* are the owner's own targets, not industry benchmarks.
+
+The earlier 21-day plan (physics, obstacles, feel, release, retention) had the right order but assumed full-time days and no kill test. This roadmap keeps that order and puts a gate between each block.
+
+## Phase 0: done (honest)
+- Grey-box proto-2 (TypeScript + Canvas, about 21 KB single file): procedural cave, ping = light + recoil, wall memory fade, silence multiplier, instant restart, local run log with "Copy my results", debug sliders.
+- Simulated playtest (`npm run sim`): bots with human reaction delays. It is a sanity check only; no real stranger has played yet.
+- On GitHub and as a shareable link. Not yet tested on real phones against docs/test-plan.md.
+- **Known problem:** players first see deadly spikes about 0.46 s before impact. That breaks our own 0.7 s rule (docs/product.md) and would fail G3 ("I couldn't see it"). It is being fixed now.
+- "Days 1–3: physics" from the old plan is about 80% done. Feel is tuned by bots, not by hands.
+
+## Phase 1: friends playtest (about 4–6 evenings plus 1–2 weeks of calendar time)
+**Minimum before handing it to anyone:**
+1. Fairness fix: every lethal shape revealable ≥0.7 s before contact. Prove it with a headless check over 10,000 seeds that fails the build on any violation. Softer, rounder obstacle shapes only if docs/obstacle-review.md recommends them.
+2. Death screen shows *what* killed you (the struck segment in red, cave revealed) so players can blame themselves.
+3. Visual pass, *minimum only*: the docs/design.md palette, glow and ring readability. Apply docs/visual-review.md items that affect readability; postpone the rest to Phase 2.
+4. Run the playtest-day smoke test in docs/test-plan.md on one iPhone, one Android phone and one laptop.
+5. Debug panel unreachable without `?debug`. Build ID bumped (`proto-3`) and frozen for the whole round.
+6. itch.io page (private or unlisted) or the existing link. One URL for everyone.
+
+**Then:** run the protocol in [docs/product.md §3](product.md) with 8–10 first-time players and score G1–G5 there. Don't change the build mid-round.
+
+**GATE 1:** apply the Continue / Tune / Kill rules in docs/product.md §4 exactly as written. At most 2 tune rounds (about 2 evenings each plus 5 new friends). **Stop** if it hits Kill: archive it, write a one-page post-mortem and take the lesson to the next idea. That is a good result for about 10 evenings of work.
+
+## Phase 2: the real game (about 4–6 weekends)
+Only if Gate 1 says Continue. Ship order:
+1. **Daily seeded cave.** One seed per UTC date, the same cave for everyone, plus endless mode. Local personal best per mode. The share text gives the date, score and longest silence, with no link spam. This is the retention hook; build it first.
+2. **Final name and look.** Pingfall is the top pick in docs/marketing.md; check name availability first (VERIFY). Final palette, ship shape, death and new-best feedback, cover tile and 5 s clip.
+3. **Audio.** Ship the sound table in docs/design.md, then one ambient drone layer. Don't add music unless playtesters ask for it.
+4. **Onboarding.** The no-text start in docs/design.md §5. Measure it (below); don't add tutorial screens.
+5. **Settings (one small overlay):** mute, reduced flashing (no full-bright flash, softer ring, no screen shake), high-contrast walls, and maybe a left-handed HUD. Keep them in localStorage.
+6. **Analytics events,** anonymous and counts only: `game_load`, `first_input_ms`, `run_start`, `run_end` {duration, distance, score, pings, longest_silence, death_cause, revealed_state, reveal_to_impact_ms, mode}, `restart_ms`, `session_end` {runs, total_s}, `settings_change`, `share_click`. Use the portal SDK's analytics if it has them (VERIFY); otherwise use a privacy-friendly counter with no cookies. Check consent and GDPR needs for EU players (VERIFY).
+7. **Performance budget:** 60 fps on a mid-range Android phone from about 2021 with 4 rings. First playable in under 2 s on 4G. Total size under 500 KB including audio code. No external requests except the SDK.
+8. **CrazyGames requirements (all VERIFY against their current developer docs):** SDK init, `gameplayStart`/`gameplayStop` (or the current equivalents), loading events, ad-break hooks that mute audio and pause the game, required cover/thumbnail sizes, a ban on external links, keyboard and mouse support on desktop, mobile support flag, iframe sandbox behaviour (localStorage may be partitioned, so fall back to SDK data storage), and any review or quality bar for "basic launch". Check Poki's very similar list separately (Poki is invite/selective; VERIFY).
+
+**GATE 2:** 5 *new* strangers (not round-1 friends) play the release candidate. It passes if G1–G3 still pass and median session ≥3 runs. Bot-checked fairness at 0 violations, and the budget met on a real mid-range phone. **Stop and fix** if polish made it harder to read (G3 drops). Pull visual effects back before adding anything.
+
+## Phase 3: portal launch and retention test (about 2 evenings, then 3–4 weeks of watching)
+- Submit to CrazyGames first (VERIFY the current submission flow: basic/soft launch, then a wider launch if metrics hold). Post on itch.io at the same time for a public link.
+- **Metrics,** all *provisional* targets:
+
+| Metric | Weak | OK | Hit signal |
+|---|---|---|---|
+| Played ≥1 run after load (load → first input) | <70% | 80% | 90%+ |
+| Median runs per session | <3 | 5 | 8+ |
+| Median session length | <2 min | 4 min | 8+ min |
+| Next-day return (D1, if the portal reports it; VERIFY) | <10% | 15% | 25%+ |
+| Daily-mode share of sessions after week 1 | <10% | 20% | 35%+ |
+
+- **What to change, by result:** low first input → start screen and first-tap prompt. Few runs → early deaths (check `death_cause` and `reveal_to_impact_ms` in the first 15 s), restart speed. Short sessions → difficulty ramp and the multiplier payoff. Low D1 → daily cave visibility and the "come back tomorrow" end screen. Change one thing per portal update and give each 1 week.
+
+**GATE 3:** at least "OK" on runs and session length after 2 iterations → Phase 4. Mostly "Weak" after 3 iterations → leave it live, stop active work, no mobile port.
+
+## Phase 4: monetisation and mobile (web: 1–2 weekends; mobile: 3–5 weekends)
+**Web monetisation (portal rules VERIFY):**
+- **Rewarded revive:** offered once per run, only after the player passes their personal best or after ≥45 s. Never in the first run of a session, never in daily mode (it keeps the shared leaderboard honest). Respawn into a 2 s slow-mo hover with the cave revealed.
+- **Midgame ads:** only on the death screen, using the portal's own rate limiting (VERIFY minimum gap; assume no more often than every ~3 minutes). Never during a run, never on the first death. Mute audio and pause during every ad.
+- Watch whether runs per session drop after ads go in. If more than 15% fewer, reduce how often ads show.
+
+**Mobile port:**
+- Capacitor wrapping the same build (smallest change; VERIFY current version). Use a native ad SDK, AdMob or similar, for rewarded ads only.
+- Store needs (VERIFY): Apple developer fee and Google Play fee, privacy labels / data safety form, ATT prompt only if ads track, age rating, screenshots per device size, the Google Play closed-testing requirement for new personal accounts (VERIFY tester count and days).
+- **Touch:** tap anywhere, act on touch start (no click delay), safe areas, portrait-first layout. No on-screen button except mute/settings in a corner that does not ping.
+- **Haptics:** a light tick on ping, a medium buzz on death, a double tick at a new multiplier step. Respect the system setting and add a toggle.
+- **Mobile-only work:** pause on app background, offline play, daily seed from device date (accept the clock-change cheat), Game Center / Play Games leaderboard for the daily mode (optional, later).
+
+**GATE 4:** mobile only if web D1 is "OK" or better. The store is a weaker discovery channel for an unknown solo game than portals are, so port only what already retains players.
+
+## Cut list (tempting, don't build)
+- **Coins, currencies, shops, upgrade trees, skins store:** they muddy a pure skill score and cost weeks. The old plan agreed.
+- **Power-ups (shields, radar):** they remove the core tension of "can you afford to look?".
+- **Levels or hand-made stages:** the daily seed already gives a shared, fresh cave for almost no work.
+- **Accounts, cloud saves, own server leaderboards:** use portal and store services if needed.
+- **Story, characters, multiple biomes:** one biome done well. A second palette at most, after Gate 3.
+- **Multiplayer or ghosts:** fun but big. Reconsider only after Gate 3, as "race yesterday's best ghost".
+- **New obstacle types for variety:** add only what fairness and readability reviews ask for, each proven by the seed check.
+- **A Steam version:** wrong audience for a 2-minute arcade loop.
+
+## Risks and the cheapest test for each
+| Risk | Cheapest test |
+|---|---|
+| Deaths feel unfair (G3) | Headless 10,000-seed reveal-time check + death cause/revealed state in the run log |
+| Players just spam ping; silence never matters | Phase 1 G4 + question 3; compare pings/sec, first 3 runs vs last 3 |
+| Fun for friends, ignored by strangers | Gate 2 with 5 strangers before any portal work |
+| Neon visuals unreadable on small or dim phones | Play 3 runs at minimum brightness on the cheapest phone you can borrow |
+| Portal rejects it on SDK or tech rules | Read the current CrazyGames docs and run their SDK test/QA tool (VERIFY) before polishing |
+| Name taken or confusing | 20-minute search: portals, app stores, trademarks, domain, before final art |
+| Ads kill the loop | A/B with and without ads for 1 week if the portal allows; otherwise before/after |
+| Owner burnout | One gate at a time; if a phase overruns 2× its estimate, cut scope, don't extend |

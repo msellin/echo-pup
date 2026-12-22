@@ -6,7 +6,8 @@
     "dev": "node build.mjs --serve",
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "sim": "esbuild sim/humans.ts --bundle --platform=node --outfile=sim/.humans.cjs --log-level=warning && node sim/.humans.cjs"
+    "sim": "esbuild sim/humans.ts --bundle --platform=node --outfile=sim/.humans.cjs --log-level=warning && node sim/.humans.cjs",
+    "fairness": "esbuild sim/fairness.ts --bundle --platform=node --outfile=sim/.fairness.cjs --log-level=warning && node sim/.fairness.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.24.0",

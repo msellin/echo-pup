@@ -19,8 +19,12 @@ Math.random = () => {
 };
 const gauss = () => Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
 
+let PEOPLE = 8;
+let RUNS = 10;
 for (const arg of process.argv.slice(2)) {
   const [k, v] = arg.split('=');
+  if (k === 'people') { PEOPLE = Number(v); continue; }
+  if (k === 'runs') { RUNS = Number(v); continue; }
   if (k in CFG) (CFG as Record<string, unknown>)[k] = v === 'true' ? true : v === 'false' ? false : Number(v);
 }
 
@@ -43,8 +47,6 @@ const PROFILES: Profile[] = [
   { name: 'Older 55-70', reactMs: [380, 80], aim: 12, horizon: 0.6, scout: 0.5, lapsePerS: 0.02, lapseMs: 350, minVisible: 0.18 },
   { name: 'Phone on a bus', reactMs: [320, 70], aim: 12, horizon: 0.5, scout: 0.5, lapsePerS: 0.05, lapseMs: 400, minVisible: 0.2 },
 ];
-const PEOPLE = 8;
-const RUNS = 10;
 const CAP_S = 180;
 const DT = 1 / 120;
 
@@ -62,7 +64,8 @@ function makePerson(p: Profile): Person {
 function brightness(g: Game, s: Seg): number {
   if (s.revealedAt < 0) return 0;
   const age = g.time - s.revealedAt;
-  return age < CFG.fullBrightS ? 1 : 1 - (1 - CFG.memory) * Math.min(1, (age - CFG.fullBrightS) / CFG.fadeS);
+  const mem = s.kind === 'spike' ? CFG.spikeMemory : CFG.memory;
+  return age < CFG.fullBrightS ? 1 : 1 - (1 - mem) * Math.min(1, (age - CFG.fullBrightS) / CFG.fadeS);
 }
 
 function seen(g: Game, who: Person, s: Seg): boolean {
@@ -97,6 +100,8 @@ interface Result {
   maxMult: number;
   unseen: boolean;
   cause: string;
+  killerFrac: number | null; // obstacle height / gap, if an obstacle killed them
+  warnMs: number | null;
 }
 
 function playRun(who: Person, runIdx: number): Result {
@@ -149,6 +154,8 @@ function playRun(who: Person, runIdx: number): Result {
     pps: g.pings / Math.max(dur, 0.1),
     maxMult: g.maxMult,
     unseen: g.phase === 'dead' && (!s || s.firstRevealedAt < 0),
+    killerFrac: s && s.feat ? s.feat.h / s.feat.gap : null,
+    warnMs: s && s.kind === 'spike' && s.firstRevealedAt >= 0 ? (g.time - s.firstRevealedAt) * 1000 : null,
     cause: g.phase !== 'dead' ? 'alive' : !s ? 'out' : s.kind === 'spike' ? 'spike' : g.vy < 0 ? 'ceiling(rising)' : s.kind + (g.vy > 0 ? '(falling)' : ''),
   };
 }
@@ -198,3 +205,11 @@ const line = (r: string[]) => r.map((c, i) => c.padEnd(w[i])).join('  ');
 console.log(line(head));
 for (const r of rows) console.log(line(r));
 console.log(`(${PEOPLE} people x ${RUNS} runs per type; survival = median seconds)`);
+const obst = all.filter((r) => r.killerFrac !== null);
+console.log(
+  `ALL: first-run survival ${med(all.map((r) => r.dur)).toFixed(1)}s | obstacle deaths ${pct(obst.length, all.length)}` +
+    ` | killer height/gap median ${med(obst.map((r) => r.killerFrac!)).toFixed(2)}` +
+    ` | killers taller than half the gap ${pct(obst.filter((r) => r.killerFrac! > 0.5).length, obst.length)}` +
+    ` | obstacle warning median ${med(obst.filter((r) => r.warnMs !== null).map((r) => r.warnMs!)).toFixed(0)}ms` +
+    ` | unseen ${pct(all.filter((r) => r.unseen).length, all.length)} | reach x3 ${pct(all.filter((r) => r.maxMult >= 3).length, all.length)}`,
+);
