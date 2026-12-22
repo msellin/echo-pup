@@ -54,29 +54,28 @@
       #mode button:first-child { border-radius: 8px 0 0 8px; }
       #mode button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
       #mode button[aria-pressed="true"] { color: #000; background: #00F5FF; border-color: #00F5FF; }
-      /* Start-screen name: just under the canvas "TAP TO PING" (at 68% height). On short screens it moves into the bottom row. */
-      #startname { position: fixed; left: 50%; top: calc(68% + 28px); transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 4px; }
+      /* Name ask after a run of 100+ (never on the title): its own line above the bottom row. */
+      #startname { display: none; flex-direction: column-reverse; align-items: center; gap: 4px; pointer-events: auto; }
       #startname form { display: flex; gap: 6px; }
-      #startname input { width: 160px; font: 600 15px system-ui, -apple-system, sans-serif; color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(0,245,255,.45); border-radius: 8px; padding: 8px 10px; outline: none; }
+      #startname input { width: 160px; font: 600 15px var(--font-display); color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(0,245,255,.45); border-radius: 8px; padding: 8px 10px; outline: none; }
       #startname input:focus { border-color: #00F5FF; box-shadow: 0 0 10px rgba(0,245,255,.35); }
       #startname button { padding: 8px 14px; }
-      #startname small { font: 13px system-ui, -apple-system, sans-serif; color: #9AA4AD; text-align: center; max-width: 280px; }
-      .notice { margin: 0; font: 13px/1.3 system-ui, -apple-system, sans-serif; color: #9AA4AD; text-align: center; }
-      #notice { display: none; }
+      #startname small { font: 600 14px var(--font-display); color: #B8C2CA; text-align: center; max-width: 280px; }
+      .notice { margin: 0; font: 13px/1.3 var(--font-display); color: #9AA4AD; text-align: center; }
+      #notice { display: none; font-size: 12px; opacity: .5; }
       @media (max-height: 520px) and (min-width: 600px) {
-        #startname { position: relative; left: auto; top: auto; transform: none; }
-        #startname small { display: none; }
-        /* an error or "Saved as" message floats above the field */
-        #startname small.msg { display: block; position: absolute; bottom: calc(100% + 4px); width: max-content; max-width: 300px; background: #000; }
+        /* short landscape: the question and the field side by side, so the bottom stays two rows */
+        #startname { flex-direction: row; gap: 10px; }
+        #startname small { max-width: none; white-space: nowrap; }
       }
       #share { display: none; }
       #lbbtn { display: none; }
       #lb { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
       #lb.open { display: flex; }
-      #lb .panel { position: relative; width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; color: #fff; font: 600 15px system-ui, -apple-system, sans-serif; background: linear-gradient(180deg, rgba(0,40,50,.92), rgba(0,6,10,.96)); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; box-shadow: 0 0 24px rgba(0,245,255,.25), inset 0 0 30px rgba(0,245,255,.08); overflow: hidden; animation: lbIn .22s cubic-bezier(.2,1.4,.4,1); }
+      #lb .panel { position: relative; width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; color: #fff; font: 600 15px var(--font-display); background: linear-gradient(180deg, rgba(0,40,50,.92), rgba(0,6,10,.96)); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; box-shadow: 0 0 24px rgba(0,245,255,.25), inset 0 0 30px rgba(0,245,255,.08); overflow: hidden; animation: lbIn .22s cubic-bezier(.2,1.4,.4,1); }
       #lb .panel::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,245,255,.035) 0 1px, transparent 1px 4px); }
       #lb .panel::after { content: ''; position: absolute; left: 0; right: 0; height: 60px; top: -60px; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(0,245,255,.12), transparent); animation: lbScan 3.2s linear infinite; }
-      #lb h2 { margin: 16px 48px 2px; text-align: center; font: 800 clamp(22px, 7vw, 28px) system-ui, sans-serif; letter-spacing: .04em; color: #00F5FF; text-shadow: 0 0 12px rgba(0,245,255,.8); }
+      #lb h2 { margin: 16px 48px 2px; text-align: center; font: 800 clamp(22px, 7vw, 28px) var(--font-display); letter-spacing: .04em; color: #00F5FF; text-shadow: 0 0 12px rgba(0,245,255,.8); }
       #lb .tabnote { margin: 0 14px 8px; text-align: center; font-size: 13px; font-weight: 600; color: #9AA4AD; }
       #lb .tabs { display: flex; margin: 0 14px 8px; padding: 3px; gap: 2px; background: rgba(0,0,0,.45); border: 1px solid rgba(0,245,255,.3); border-radius: 10px; }
       #lb .tabs button { flex: 1; height: 40px; padding: 0 4px; font-size: 14px; color: #9AA4AD; background: none; border: 0; border-radius: 7px; }
@@ -89,9 +88,9 @@
       #lb .pc.p1 { --c: #FFF04D; order: 2; margin-bottom: 12px; padding-top: 14px; }
       #lb .pc.p2 { order: 1; }
       #lb .pc.p3 { --c: #FF3DCB; order: 3; }
-      #lb .pc .r { font: 800 15px system-ui, sans-serif; color: #000; background: var(--c); width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; }
+      #lb .pc .r { font: 800 15px var(--font-display); color: #000; background: var(--c); width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; }
       #lb .pc .n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-      #lb .pc .s { font: 800 22px system-ui, sans-serif; color: var(--c); text-shadow: 0 0 10px color-mix(in srgb, var(--c) 70%, transparent); }
+      #lb .pc .s { font: 800 22px var(--font-display); color: var(--c); text-shadow: 0 0 10px color-mix(in srgb, var(--c) 70%, transparent); }
       #lb .pc.me { outline: 2px solid #39FF14; outline-offset: 2px; }
       #lb small.tag { font-size: 11px; font-weight: 600; opacity: .5; }
       #lb .pc small.tag { display: block; text-align: center; }
@@ -126,7 +125,7 @@
       #lb .namebox[hidden] { display: none; }
       #lb .nb-text { flex: 1; min-width: 0; font-size: 13px; color: #c9d2d9; line-height: 1.3; }
       #lb .nb-text b { color: #FFF04D; }
-      #lb .namebox input { display: none; flex: 1; min-width: 0; height: 40px; padding: 0 10px; font: 600 15px system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.5); border: 1px solid rgba(255,240,77,.6); border-radius: 8px; outline: none; }
+      #lb .namebox input { display: none; flex: 1; min-width: 0; height: 40px; padding: 0 10px; font: 600 15px var(--font-display); color: #fff; background: rgba(0,0,0,.5); border: 1px solid rgba(255,240,77,.6); border-radius: 8px; outline: none; }
       #lb .namebox input:focus { box-shadow: 0 0 10px rgba(255,240,77,.5); }
       #lb .namebox.edit .nb-text { display: none; }
       #lb .namebox.edit input { display: block; }
@@ -198,6 +197,11 @@
       #dp .rank { font: 600 var(--fs-14)/1.3 var(--font-display); color: var(--dim); }
       #dp .rank.chip { color: var(--cyan); background: rgba(0,245,255,.12); font-size: var(--fs-14); letter-spacing: .04em; }
       #dp .inl .ico { display: inline; width: 16px; height: 16px; vertical-align: -3px; }
+      /* Name ask in the panel (main.ts): replaces the plain "add a name" note while it shows. */
+      #dp #startname { flex-direction: column-reverse; gap: 6px; }
+      #dp #startname input, #dp #startname button { height: 40px; box-sizing: border-box; font-family: var(--font-display); }
+      #dp #startname small { font-family: var(--font-display); white-space: normal; }
+      #dp .card:has(#startname[style*="flex"]) .rank:not(.chip) { display: none; }
       #dp .acts { display: flex; flex-direction: column; gap: 8px; }
       #dp .acts button { display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 var(--fs-14) var(--font-display); letter-spacing: .08em; text-transform: uppercase; }
       #dp .again { height: 52px; font-size: var(--fs-20) !important; font-weight: 700 !important; color: #000; background: var(--cyan); border: 0; border-radius: 12px; box-shadow: 0 0 0 2px rgba(0,245,255,.35), 0 0 18px rgba(0,245,255,.45); }
@@ -250,7 +254,6 @@
     <div id="bottom">
       <button id="copy">Copy my results</button>
       <div id="row">
-        <div id="startname"><form><input maxlength="14" placeholder="Your name (optional)" autocomplete="nickname" enterkeyhint="done" aria-label="Your name for the leaderboard" /><button type="submit">OK</button></form><small>Add a name to join the leaderboard</small></div>
         <div id="modebar"><div id="mode" role="group" aria-label="Game mode"><button data-mode="endless">Endless</button><button data-mode="daily">Daily</button></div><button id="lbbtn" aria-label="Leaderboard" title="Leaderboard">🏆</button><button id="share">Share</button></div>
       </div>
       <p id="notice" class="notice">Anonymous play stats are sent to help improve the game</p>
@@ -263,7 +266,7 @@
           <div class="stats"><div>LONGEST SILENCE<b class="sil"></b></div><div class="cave">NEW CAVE IN<b class="cd"></b></div></div>
           <p class="ctx"></p>
           <div class="rank" hidden></div>
-          <div class="extra"></div>
+          <div class="extra"><div id="startname"><form><input maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done" aria-label="Your name for the leaderboard" /><button type="submit">OK</button></form><small>Add a name to join the leaderboard</small></div></div>
         </div>
         <div class="acts">
           <button class="again">Play again</button>

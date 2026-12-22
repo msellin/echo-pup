@@ -119,9 +119,9 @@ const CSS = `
 #gp.open { display: flex; }
 #gp .wb { position: relative; box-sizing: border-box; width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto;
   padding: 18px 18px 16px; color: #fff; background: linear-gradient(180deg, rgba(0,40,50,.95), rgba(0,6,10,.97)); border: 1px solid rgba(0,245,255,.55); border-radius: 16px;
-  box-shadow: 0 0 24px rgba(0,245,255,.25), inset 0 0 30px rgba(0,245,255,.08); font: 600 16px system-ui, -apple-system, sans-serif; -webkit-user-select: text; user-select: text; }
-#gp h2 { margin: 0 40px 4px 0; font: 800 clamp(21px, 6.5vw, 28px)/1.15 system-ui, sans-serif; color: #00F5FF; text-shadow: 0 0 12px rgba(0,245,255,.6); overflow-wrap: anywhere; }
-#gp h3 { margin: 16px 0 6px; font: 800 13px system-ui, sans-serif; letter-spacing: .14em; color: #9AA4AD; }
+  box-shadow: 0 0 24px rgba(0,245,255,.25), inset 0 0 30px rgba(0,245,255,.08); font: 600 16px var(--font-display); -webkit-user-select: text; user-select: text; }
+#gp h2 { margin: 0 40px 4px 0; font: 800 clamp(21px, 6.5vw, 28px)/1.15 var(--font-display); color: #00F5FF; text-shadow: 0 0 12px rgba(0,245,255,.6); overflow-wrap: anywhere; }
+#gp h3 { margin: 16px 0 6px; font: 800 13px var(--font-display); letter-spacing: .14em; color: #9AA4AD; }
 #gp p { margin: 6px 0; line-height: 1.35; }
 #gp .sub { color: #9AA4AD; font-size: 14px; }
 #gp .big { font-size: 18px; }
@@ -135,12 +135,12 @@ const CSS = `
 #gp li.h { opacity: .5; }
 #gp li button { padding: 2px 8px; font-size: 13px; }
 #gp .empty { padding: 10px 4px; color: #9AA4AD; }
-#gp button { font: 700 15px system-ui, sans-serif; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+#gp button { font: 700 15px var(--font-display); color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 9px 14px; cursor: pointer; }
 #gp button.go { color: #000; background: #00F5FF; border-color: #00F5FF; box-shadow: 0 0 12px rgba(0,245,255,.45); }
 #gp button.x { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; padding: 0; font-size: 18px; }
 #gp button.leave { margin-left: auto; padding: 9px 4px; color: #9AA4AD; background: none; border: none; text-decoration: underline; font-weight: 600; }
 #gp .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-#gp input, #gp textarea { box-sizing: border-box; width: 100%; font: 600 16px system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.5); border: 1px solid rgba(0,245,255,.45); border-radius: 8px; padding: 9px 10px; margin: 4px 0; outline: none; }
+#gp input, #gp textarea { box-sizing: border-box; width: 100%; font: 600 16px var(--font-display); color: #fff; background: rgba(0,0,0,.5); border: 1px solid rgba(0,245,255,.45); border-radius: 8px; padding: 9px 10px; margin: 4px 0; outline: none; }
 #gp input:focus, #gp textarea:focus { border-color: #00F5FF; box-shadow: 0 0 10px rgba(0,245,255,.35); }
 #gp textarea { font: 14px/1.4 ui-monospace, Menlo, monospace; resize: none; overflow-wrap: anywhere; word-break: break-all; }
 #gp label { display: block; margin-top: 10px; font-size: 14px; color: #9AA4AD; }
@@ -148,7 +148,7 @@ const CSS = `
 #gp .link { display: flex; gap: 6px; } #gp .link input { flex: 1; min-width: 0; } #gp .link input[readonly] { font: 13px ui-monospace, Menlo, monospace; }
 #gp .note { font-size: 13px; color: #9AA4AD; }
 #gt { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 4; display: none; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
-  padding: 7px 14px; border-radius: 999px; font: 700 14px system-ui, sans-serif; color: #000; background: #FFF04D; box-shadow: 0 0 14px rgba(255,240,77,.55); text-align: center; pointer-events: none; }
+  padding: 7px 14px; border-radius: 999px; font: 700 14px var(--font-display); color: #000; background: #FFF04D; box-shadow: 0 0 14px rgba(255,240,77,.55); text-align: center; pointer-events: none; }
 /* Short landscape: the pill sits in the top row (between mute and the HUD labels), clear of the title. */
 @media (orientation: landscape) and (max-height: 520px) { #gt { top: calc(18px + env(safe-area-inset-top)); max-width: calc(100vw - 300px); } }
 #gt.done { background: #39FF14; box-shadow: 0 0 14px rgba(57,255,20,.55); }

@@ -1,6 +1,5 @@
 // Shared UI motion for HTML overlays (docs/polish-review-2.md item 4). The timings live in the CSS (index.html,
 // "Transitions"); this only keeps an overlay in the layout while its exit plays.
-import { sfx } from './audio';
 
 const EXIT_MS = 120;
 const timers = new WeakMap<HTMLElement, number>();
@@ -42,9 +41,4 @@ export function fadeShow(el: HTMLElement, show: boolean, display = 'block', ms =
       el.style.display = 'none';
     }, ms));
   }
-}
-
-/** UI click sound hook: every HTML button calls this. The sound session adds `sfx.click` in src/audio.ts. */
-export function uiClick() {
-  (sfx as { click?: () => void }).click?.();
 }

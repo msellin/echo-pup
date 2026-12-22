@@ -6,7 +6,6 @@ import { Game } from './game';
 import { Mode } from './stats';
 import { Renderer } from './render';
 import { ICON } from './icons';
-import { uiClick } from './ui';
 
 const $ = <T extends HTMLElement>(root: HTMLElement, sel: string) => root.querySelector(sel) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -54,26 +53,21 @@ export function setupDeathPanel(game: Game, renderer: Renderer, hooks: DeathPane
   // Play again: on pointerdown, like a canvas tap (no click delay); keyboard activation comes as a click with detail 0.
   again.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    uiClick();
     hooks.retry(e.pointerType || 'pointer');
   });
   again.addEventListener('click', (e) => {
     if (e.detail === 0) {
-      uiClick();
       hooks.retry('keyboard');
     }
   });
   shareBtn.addEventListener('click', () => {
-    uiClick();
     hooks.share(shareBtn);
   });
   boardBtn.addEventListener('click', () => {
-    uiClick();
     hooks.board();
   });
   for (const b of modeBtns)
     b.addEventListener('click', () => {
-      uiClick();
       hooks.setMode(b.dataset.mode === 'daily' ? 'daily' : 'endless');
     });
 

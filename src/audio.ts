@@ -221,7 +221,7 @@ export function uiClick() {
 document.addEventListener(
   'click',
   (e) => {
-    if (!(e.target instanceof Element) || !e.target.closest('button')) return;
+    if (!e.isTrusted || !(e.target instanceof Element) || !e.target.closest('button')) return;
     unlockAudio(); // a click is a user gesture
     uiClick();
   },

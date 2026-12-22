@@ -1,5 +1,6 @@
 import { CFG } from './config';
 import { audioFrame, muted, sfx, toggleMute, unlockAudio } from './audio';
+import { distPS } from './cave';
 import { PORTAL, adPlaying, initPortal, portalPause, portalRunEnd, portalRunStart } from './portal';
 import { setupDebug } from './debug';
 import { Game } from './game';
@@ -12,7 +13,7 @@ import { setupLeaderboard } from './leaderboard';
 import { telemetry, telemetryOn } from './telemetry';
 import { challengeTarget, groupsOpen, setupGroups, shareRun } from './groups';
 import { ICON } from './icons';
-import { fadeShow, layerExit, uiClick } from './ui';
+import { fadeShow, layerExit } from './ui';
 import { setupDeathPanel } from './deathpanel';
 import { Mode } from './stats';
 
@@ -61,7 +62,6 @@ if (lbClose) {
   lbClose.innerHTML = ICON.close;
   lbClose.classList.add('ib');
 }
-for (const b of [lbBtn, lbClose]) b?.addEventListener('click', uiClick);
 const modeBar = document.getElementById('modebar') as HTMLDivElement;
 const modeBox = document.getElementById('mode') as HTMLDivElement;
 const modeBtns = Array.from(modeBox.querySelectorAll('button'));
@@ -79,7 +79,6 @@ function switchMode(m: Mode) {
 }
 for (const b of modeBtns)
   b.addEventListener('click', () => {
-    uiClick();
     switchMode(b.dataset.mode === 'daily' ? 'daily' : 'endless');
   });
 shareBtn.addEventListener('click', () => void shareRun(shareBtn)); // src/groups.ts: best of today, challenge link
@@ -87,7 +86,6 @@ setMuteLabel();
 for (const b of [muteBtn, copyBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 muteBtn.addEventListener('click', () => {
   unlockAudio();
-  uiClick();
   toggleMute();
   setMuteLabel();
 });
@@ -105,12 +103,14 @@ const layerExits = [layerExit(document.getElementById('lb')), layerExit(document
 // Canvas text uses the display font: once it has loaded, redraw the cached title with it.
 void document.fonts?.load('700 16px "Chakra Petch"').then(() => renderer.resize(), () => {});
 
-// Optional name on the start screen (owner 2026-12-22: more runs reach the board). Shown only while no name is saved;
-// the same shared name rules as the leaderboard panel; runs already played are sent once a name is set.
+// Optional name (owner 2026-12-22: more runs reach the board). Not on the title (polish review 2, item 3: no form before
+// the first run): it shows after a run of 100+ while no name is saved, "Put 312 on today's board?". The same shared
+// name rules as the leaderboard panel; runs already played are sent once a name is set.
 const startName = document.getElementById('startname') as HTMLDivElement;
 const startForm = startName.querySelector('form') as HTMLFormElement;
 const startInput = startName.querySelector('input') as HTMLInputElement;
 const startHint = startName.querySelector('small') as HTMLElement;
+let askedFor = -1; // the score the hint line is asking about
 let nameFocused = false;
 startName.addEventListener('pointerdown', (e) => e.stopPropagation());
 startInput.addEventListener('focus', () => (nameFocused = true));
@@ -193,6 +193,27 @@ const deathPanel = setupDeathPanel(game, renderer, {
   covered: () => lb.isOpen() || groupsOpen(),
 });
 
+/** First-run ceiling hint: is the bat rising and, left alone, about to hit a ceiling it has seen within `lead` s?
+ *  Read-only, the same steps as Game.floorWithin. Visual only (polish review 2, item 10): no slow-down near the
+ *  ceiling, that is an open owner decision. */
+function ceilingWithin(lead: number): boolean {
+  if (game.vy >= 0) return false;
+  const r = CFG.hitR - CFG.wallInset;
+  const dt = 1 / 120;
+  let x = game.px;
+  let y = game.py;
+  let vy = game.vy;
+  const ceil = game.cave.segs.filter((s) => s.kind === 'ceiling' && s.revealedAt >= 0 && s.maxX >= x - r && s.minX <= x + game.speed * lead + 40);
+  for (let t = 0; t < lead && vy < 0; t += dt) {
+    x += game.speed * dt;
+    vy = Math.min(vy + CFG.gravity * dt, CFG.maxFall);
+    y += vy * dt;
+    for (const s of ceil) if (s.minX <= x + r && s.maxX >= x - r && distPS(x, y, s) < r) return true;
+  }
+  return false;
+}
+const bottomBar = document.getElementById('bottom') as HTMLDivElement;
+
 // --- Fixed-step loop: identical physics at 60 and 120 Hz ---
 const STEP = 1 / 120;
 let rescue = false;
@@ -214,6 +235,9 @@ function frame(now: number) {
   }
   if (game.phase !== 'run') rescueUsed = false;
   renderer.rescue = rescue;
+  if (game.phase !== 'run') renderer.ceilHintAt = -1;
+  else if (game.firstRunOfSession && !game.paused && !rescue && !(game.time - renderer.ceilHintAt < 1.5) && ceilingWithin(0.35))
+    renderer.ceilHintAt = game.time;
   acc += rescue ? dt * 0.3 : dt;
   if (resumeAt && now >= resumeAt) {
     resumeAt = 0;
@@ -235,11 +259,20 @@ function frame(now: number) {
   // Runs are sent automatically when telemetry is on; the copy button stays for ?debug and builds without it.
   const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   fadeShow(copyBtn, showCopy);
-  // Bottom row: only on the ready screen now (the death panel has its own buttons); it fades out as a run starts.
-  fadeShow(startName, API !== null && game.phase === 'ready' && !game.paused && !lb.isOpen() && !groupsOpen() && (!getName() || nameFocused), 'flex');
+  // Bottom row: only on the ready screen (the death panel has its own buttons); it fades out as a run starts.
   fadeShow(modeBar, game.phase === 'ready' && !game.paused && !lb.isOpen(), 'flex');
+  // Name ask, inside the death panel: only after a run worth ranking, while no name is saved.
+  const runScore = Math.floor(game.score);
+  const askName = API !== null && game.phase === 'dead' && runScore >= 100 && (!getName() || nameFocused);
+  if (askName && askedFor !== runScore && !nameFocused) {
+    askedFor = runScore;
+    startHint.textContent = `Put ${runScore} on ${game.mode === 'daily' ? "today's" : 'the'} board?`;
+    startHint.classList.remove('msg');
+  }
+  startName.style.display = askName ? 'flex' : 'none';
   muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'block'; // muting is allowed while paused
   fadeShow(notice, game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen());
   lb.tick();
+  renderer.bottomTop = game.phase === 'ready' ? bottomBar.getBoundingClientRect().top : 0;
 }
 requestAnimationFrame(frame);
