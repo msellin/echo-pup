@@ -2,6 +2,7 @@
 import { cleanGroupName, cleanName } from '../src/names';
 import { weekDays, weekPoints } from '../server/groups';
 import { isoWeek } from '../src/boards';
+import { findBots, tenths } from '../server/bots';
 
 let fails = 0;
 const check = (c: boolean, m: string) => {
@@ -31,5 +32,19 @@ const pts = weekPoints(
 const p = (k: string) => pts.get(k)?.points ?? 0;
 check(p('a') === 4 + 4 && p('b') === 3 && p('c') === 2 && p('d') === 1 + 3 && !pts.has('z'), `week points: ${JSON.stringify([...pts])}`);
 check(pts.get('a')?.days === 2, 'days played');
-console.log(`unit: names + weeks + group points, ${fails} failures`);
+// Scores made by a script (server/bots.ts): each case differs from its neighbour in one thing.
+const gaps = (g: (i: number) => number, n = 150) => JSON.stringify({ t: Array.from({ length: n }, (_, i) => i).reduce<number[]>((a, i) => [...a, (a[a.length - 1] ?? 0) + g(i)], []) });
+const machine = gaps((i) => (i % 3 ? 84 : 91));
+const hand = gaps((i) => 70 + ((i * 37) % 53));
+check(tenths(JSON.parse(machine).t) > 0.6 && tenths(JSON.parse(hand).t) < 0.3, 'rhythm of the test data');
+const bot1 = [{ ip: 'A', score: 8024, durS: 145.1 }];
+const cand = (o: object) => ({ board: 'all', player: 'p', score: 9000, ticks: 20000, taps: machine, ip: 'A', ...o });
+const caught = (o: object) => findBots(bot1, [cand(o)]).length === 1;
+check(caught({ score: 8024, ticks: 17415, taps: hand, ip: 'B' }), 'same run under another name and connection');
+check(caught({}), 'no stats, bot connection, machine rhythm');
+check(!caught({ taps: hand }), 'person on the bot connection');
+check(!caught({ ip: 'B' }) && !caught({ ip: null }), 'machine-like rhythm on another connection');
+check(!caught({ score: 8024, ticks: 9000, taps: hand }), 'same score, other length');
+check(!caught({ score: 400 }), 'small score');
+console.log(`unit: names + weeks + group points + robots, ${fails} failures`);
 process.exit(fails ? 1 : 0);

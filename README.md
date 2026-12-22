@@ -307,7 +307,7 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
 
 ## Robots (2026-12-22)
 - A run with more than 2 taps that did not come from a real finger, mouse or key (`isTrusted`, src/main.ts `act`) is sent with `auto`. The server
-  also checks the play stats of that run for a made-up input name (`scriptedRun`). Such rows get `scores.bot = 1`: shown at the end of the board
+  also applies the two rules in server/bots.ts, at submit and every 5 minutes (cron, `sweepBots`), from 500 points up. Such rows get `scores.bot = 1`: shown at the end of the board
   with a robot, no rank. A hand-played run under the same name replaces the bot row. The player reads "Nice bot!".
 - `window.__ping` exists only with `?debug` and on localhost. A bot that drives a real browser from outside still passes; `npm run results`
   lists scripted runs. Never label a player by tapping rhythm alone.

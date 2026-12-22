@@ -4,6 +4,7 @@
 // (which seeds the daily cave), database and limits stay as they were. The old workers.dev addresses move pages there;
 // their /api keeps working for open tabs and older builds.
 import { Env, handle } from './api';
+import { sweepBots } from './bots';
 import { linkPage } from './pages';
 
 const OLD_HOSTS = ['ping.sellinmargus.workers.dev', 'echopup.sellinmargus.workers.dev'];
@@ -30,5 +31,9 @@ export default {
     }
     if (/^\/(api|g|c)\//.test(url.pathname) || (url.pathname === '/' && url.searchParams.get('lang') === 'et')) return (await linkPage(req, env)) ?? handle(req, env);
     return env.ASSETS ? env.ASSETS.fetch(req) : new Response('not found', { status: 404 });
+  },
+  /** Every 5 minutes: label scores made by a script. */
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    await sweepBots(env.DB);
   },
 };

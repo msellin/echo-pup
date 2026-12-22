@@ -13,6 +13,7 @@ import { RunRecord } from '../src/game';
 import { replay } from '../src/replay';
 import { isoWeek, utcDay } from '../src/boards';
 import { cleanName } from '../src/names';
+import { isScript } from './bots';
 import { groupRoute } from './groups';
 
 export { utcDay, isoWeek };
@@ -173,20 +174,6 @@ async function rankOf(db: Db, board: string, player: string, now: number) {
   return { rank, score: me.score, total: Math.max(rank, (await topOf(db, board, now)).total) };
 }
 
-/** Do the play stats of this very run name an input no browser uses? Covers pages that were already open, and scripts that
- *  send their taps with a made-up pointer type. Matched by connection, score and length, not by player: a bot can take its
- *  ticket, play and submit under three different names (2026-12-22, "KaiAI"). */
-async function scriptedRun(db: Db, ip: string, run: RunRecord, now: number) {
-  const r = await db
-    .prepare(
-      `SELECT 1 AS n FROM runlog WHERE ip = ? AND at > ? AND json_extract(data, '$.score') = ? AND abs(json_extract(data, '$.durS') - ?) < 0.3
-       AND json_extract(data, '$.input') NOT IN ('touch', 'mouse', 'pen', 'keyboard', 'pointer') LIMIT 1`,
-    )
-    .bind(ip, now - DAY_MS, run.score, run.ticks / 120)
-    .first<{ n: number }>();
-  return !!r;
-}
-
 export const ipOf = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'local';
 
 export async function handle(req: Request, env: Env, now = Date.now()): Promise<Response> {
@@ -281,7 +268,7 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     if (!row) return json({ error: 'ticket' }, 400);
     const boards = boardsFor(t);
     const ip = await ipHash(req, env.TICKET_SECRET);
-    const bot = run.auto === true || (await scriptedRun(db, ip, run, now)) ? 1 : 0;
+    const bot = run.auto === true || (await isScript(db, { board: '', player, score: run.score, ticks: run.ticks, taps: JSON.stringify({ t: run.taps }), ip }, now)) ? 1 : 0;
     const done = async () => {
       const ranks: Record<string, unknown> = {};
       for (const b of boards) ranks[b] = await rankOf(db, b, player, now);
