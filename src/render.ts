@@ -24,6 +24,7 @@ const COL = {
   green: '#39FF14',
 };
 const LEVELS = 10;
+const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches; // a mouse: "click", not "tap"
 const NEWCOMER = loadRuns().length < 3; // the first visits say where to tap ("Do I press the lines?", owner's mom)
 const POOLS = 12; // pings whose light pool the renderer remembers (the game only keeps a ring while it travels)
 
@@ -111,6 +112,8 @@ export class Renderer {
   private poolsFor: unknown = null;
   private lastPoolId = 0;
   private wordmark: HTMLCanvasElement | null = null; // title wordmark (bat glyph + "ECHO PUP"), pre-rendered per resize
+  private tall = () => this.cssH > 640;
+  private wordShift = 0; // centres the letters, with the bat hanging out on the left
   private wordPad = 0; // glow padding around the wordmark's content box, CSS px
   private attract = false; // title screen: the bat flies a demo in the centre (render only)
   private fromTitle = false; // this run started from the title: no roost flip, the camera eases to the play position
@@ -119,7 +122,6 @@ export class Renderer {
   private motes: Mote[] = [];
   private motesFor: unknown = null;
   private digitW = 0;
-  rankLine = ''; // set by the leaderboard after a score is accepted
   /** Bottom of the challenge pill (CSS px, 0 when hidden): the title moves down to clear it. */
   titleTop = 0;
   /** Seconds left of the resume countdown after a paused tap (set by main). */
@@ -216,20 +218,20 @@ export class Renderer {
     const widths = letters.map((ch) => tc.measureText(ch).width);
     const textW = widths.reduce((a, b) => a + b, 0) + sp * (letters.length - 1);
     const bs = px / 30; // bat glyph scale: about 3x the in-game bat at 96 px
-    const batW = 30 * bs;
-    const gap = px * 0.2;
+    const batW = this.tall() ? 0 : 30 * bs; // tall screens: the demo bat flies below instead
+    const gap = this.tall() ? 0 : px * 0.4;
     t.width = Math.ceil(pad * 2 + batW + gap + textW);
     t.height = Math.ceil(pad * 2 + px * 0.95);
     const base = pad + px * 0.83; // cap height of the type is about 0.72 em; the bat sits a little higher
     tc.font = FONT(px, 800);
     tc.textBaseline = 'alphabetic';
     tc.save();
-    tc.translate(pad + batW * 0.55, base - px * 0.42);
+    tc.translate(pad + batW * 0.55, base - px * 0.37);
     tc.rotate(-0.18);
     tc.scale(bs, bs);
     tc.shadowColor = 'rgba(255,159,28,0.55)';
     tc.shadowBlur = 14 * this.dpr;
-    batShape(tc, 1, false);
+    if (batW) batShape(tc, 1, false);
     tc.restore();
     for (const pass of [0, 1]) {
       let x = pad + batW + gap;
@@ -243,6 +245,7 @@ export class Renderer {
     }
     this.wordmark = t;
     this.wordPad = pad / this.dpr;
+    this.wordShift = this.cssH > this.cssW ? 0 : (batW + gap) / 4 / this.dpr; // narrow screens: bat and letters centred together
     this.ctx.font = FONT(this.cssH > this.cssW ? 32 : 36);
     this.digitW = this.ctx.measureText('0').width;
   }
@@ -284,7 +287,7 @@ export class Renderer {
 
     // Title: the bat flies in the screen centre; after the first tap the camera eases to the play position over
     // 300 ms (render only: the world and the physics are the same, only the view moves).
-    this.attract = g.phase === 'ready' && g.firstRunOfSession;
+    this.attract = g.phase === 'ready' && !g.paused; // also after a mode switch: one start screen, not two
     if (g.phase === 'ready') this.fromTitle = this.attract;
     else if (g.phase === 'dead') this.fromTitle = false;
     const sinceStart = g.time - g.runStart;
@@ -606,6 +609,7 @@ export class Renderer {
     const sc = this.scale;
     const R = CFG.pingRadius;
     ctx.strokeStyle = COL.ring;
+    const quiet = !this.attract ? 1 : this.tall() ? 0.2 : 0; // start screen: the demo ping stays behind the text
     for (const ring of g.rings) {
       if (ring.r > R) continue;
       const f = ring.r / R;
@@ -614,23 +618,23 @@ export class Renderer {
       const age = g.time - ring.t0;
       if (age < 0.1 && !this.calm) {
         ctx.fillStyle = '#FFFFFF';
-        ctx.globalAlpha = 0.06 * (1 - age / 0.1);
+        ctx.globalAlpha = quiet * (0.06 * (1 - age / 0.1));
         ctx.beginPath();
         ctx.arc(ring.cx, ring.cy, r, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.beginPath();
       ctx.arc(ring.cx, ring.cy, r, 0, Math.PI * 2);
-      ctx.globalAlpha = a * 0.18;
+      ctx.globalAlpha = quiet * (a * 0.18);
       ctx.lineWidth = 12 / sc;
       ctx.stroke();
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = quiet * (a);
       ctx.lineWidth = (4 - 2 * f) / sc;
       ctx.stroke();
       if (r > 50) {
         ctx.beginPath();
         ctx.arc(ring.cx, ring.cy, r - 36, 0, Math.PI * 2);
-        ctx.globalAlpha = a * 0.35;
+        ctx.globalAlpha = quiet * (a * 0.35);
         ctx.lineWidth = 1.5 / sc;
         ctx.stroke();
       }
@@ -719,6 +723,9 @@ export class Renderer {
       return;
     }
 
+    // One bat on the start screen: tall screens show it flying, short ones only the one in the title.
+    if (this.attract && !this.tall()) return;
+    if (!this.attract) {
     ctx.fillStyle = COL.player;
     ctx.globalAlpha = 0.06;
     ctx.beginPath();
@@ -735,6 +742,7 @@ export class Renderer {
     ctx.arc(this.ix, this.iy, (ARROW ? 16 : 20) + 2 * (g.mult - 1), 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
+    }
 
     const sincePing = g.time - g.lastPingAt;
     const pop = !this.calm && g.lastPingAt >= 0 && sincePing < 0.14 ? 1 + 0.35 * (1 - sincePing / 0.14) ** 2 : 1;
@@ -742,7 +750,8 @@ export class Renderer {
     ctx.save();
     ctx.translate(this.ix, this.iy);
     ctx.rotate(tilt);
-    ctx.scale(pop, pop);
+    const big = this.attract ? 3 : 1; // start screen: a bigger bat, no ring round it (it looked like a button)
+    ctx.scale(pop * big, pop * big);
     if (!ARROW) {
       // Roost: on the ready screen the bat hangs upside down under a small ledge; the first tap flips it upright
       // within 160 ms. Visual only: the physics body is the same circle throughout.
@@ -866,7 +875,7 @@ export class Renderer {
 
     // Daily mode: a small chip top right (not magenta: that is the rock colour). Under BEST when that shows there.
     const bestTopRight = g.phase !== 'run' && g.best.score > 0;
-    if (g.mode === 'daily') this.chip(tr('DAILY {d}', { d: g.day.slice(5) }), right, bestTopRight ? top + 22 : top);
+    if (g.mode === 'daily' && g.phase === 'run') this.chip(tr('DAILY {d}', { d: g.day.slice(5) }), right, bestTopRight ? top + 22 : top);
 
     if (g.phase === 'ready') {
       if (this.attract && this.wordmark) this.drawTitle(g, top);
@@ -907,7 +916,7 @@ export class Renderer {
         const bx = this.viewW * this.fracNow * this.scale;
         this.text(`x${g.mult}`, bx + 22, this.offY + this.iy * this.scale - 30, 18, COL.green, 'left');
       }
-    } else if (g.best.score > 0) this.text(tr('BEST {n}', { n: Math.max(g.best.score, score) }), right, top, 14, beating ? COL.green : COL.hud2, 'right');
+    } else if (g.best.score > 0 && !this.deathBox) this.text(tr('BEST {n}', { n: Math.max(g.best.score, score) }), right, top, 14, beating ? COL.green : COL.hud2, 'right');
 
     if (g.phase === 'run' && !g.paused) this.drawCeilingHint(g, hudBottom);
     if (this.rescue && g.phase === 'run') {
@@ -1052,9 +1061,16 @@ export class Renderer {
     const W = this.cssW;
     const H = this.cssH;
     const ctx = this.ctx;
+    // The cave fades out above the bottom block, so no wall line runs into the cards.
+    const fadeTo = (this.bottomTop || H - 64) - 2;
+    const dark = ctx.createLinearGradient(0, fadeTo - 28, 0, fadeTo);
+    dark.addColorStop(0, 'rgba(0,0,0,0)');
+    dark.addColorStop(1, '#000');
+    ctx.fillStyle = dark;
+    ctx.fillRect(0, fadeTo - 28, W, H - fadeTo + 28);
     const portrait = H > W;
     const wm = this.wordmark!;
-    const K = 12; // keep-out from wall lines
+    const K = this.tall() ? 18 : 12; // keep-out from wall lines
     const sc = this.scale;
     const batY = this.offY + g.py * sc;
     const batR = Math.max(22, 26 * sc); // the bat and its charge ring
@@ -1064,27 +1080,28 @@ export class Renderer {
     const [ceil, floor] = this.wallBounds(g, W / 2 - span / 2, W / 2 + span / 2);
 
     // Upper block: wordmark, then the tagline.
-    const tagPx = portrait ? 15 : 17;
-    const tag = this.wrap(tr(TAGLINES[TAGLINE]), W - 40, tagPx);
+    const tagPx = W < 360 ? 15 : W >= 900 && H >= 700 ? 22 : 17;
+    const lines = NEWCOMER ? [FINE ? 'Each click lifts you and lights the cave.' : 'Each tap lifts you and lights the cave.', "Don't hit the walls."] : [TAGLINES[TAGLINE]];
+    const tag = lines.flatMap((l) => this.wrap(tr(l), W - 40, tagPx));
     const pad = this.wordPad;
     const wmW = wm.width / this.dpr - 2 * pad;
     const wmH = wm.height / this.dpr - 2 * pad;
     const tagH = tag.length * (tagPx + 4);
     type Box = { y: number; h: number; plate: boolean };
     const fitIn = (h: number, a: number, b: number): Box | null => (b - a >= h ? { y: (a + b) / 2 - h / 2, h, plate: false } : null);
-    const corridorUp: [number, number] = [ceil + K, batY - batR - K];
+    const corridorUp: [number, number] = [ceil + K, this.tall() ? batY - batR - K : botLimit]; // short screens have no bat below the title
     const aboveCeil: [number, number] = [topLimit, ceil - K];
     let s = 1;
     let wBox: Box | null = null;
     let tBox: Box | null = null;
     for (const k of [1, 0.85, 0.7, 0.6]) {
-      s = Math.min(k, (W * 0.9) / wmW);
+      s = Math.min(k, (W * (H <= 640 ? 0.8 : 0.9)) / wmW);
       const hw = wmH * s;
-      const whole = hw + 10 + tagH;
+      const whole = hw + 14 + tagH;
       const inC = fitIn(whole, ...corridorUp) ?? fitIn(whole, ...aboveCeil);
       if (inC) {
         wBox = { y: inC.y, h: hw, plate: false };
-        tBox = { y: inC.y + hw + 10, h: tagH, plate: false };
+        tBox = { y: inC.y + hw + 14, h: tagH, plate: false };
         break;
       }
       const w1 = fitIn(hw, ...aboveCeil);
@@ -1102,25 +1119,9 @@ export class Renderer {
       tBox = { y: y + wmH * s + 8, h: tagH, plate: true };
     }
 
-    // Lower block: the pill, then the daily countdown or the ranked-cave wait.
-    const extra: string[] = [];
-    if (g.mode === 'daily') extra.push(this.nextCave());
-    if (this.ticketWait()) extra.push(tr('GETTING RANKED CAVE…'));
-    const rotate = ROTATE_HINT && portrait ? this.wrap(tr('↻ Turn your screen sideways to see further ahead'), W - 40, 14) : [];
-    const pillH = 56;
-    const where = NEWCOMER ? this.wrap(tr('Tap anywhere on the screen'), W - 24, 18) : [];
-    const lowH = pillH + where.length * 24 + extra.length * 20;
-    const corridorDown: [number, number] = [batY + batR + K, floor - K];
-    const belowFloor: [number, number] = [floor + K, botLimit];
-    let lBox = fitIn(lowH, ...corridorDown) ?? fitIn(lowH, ...belowFloor);
-    if (!lBox) lBox = { y: Math.min(corridorDown[0], botLimit - lowH), h: lowH, plate: true };
-    // The rotate hint: under the pill if there is room, else beyond the floor line, else left out.
-    const rotH = rotate.length * 18;
-    let rBox: Box | null = null;
-    if (rotate.length) {
-      const region = lBox.y >= floor ? belowFloor : corridorDown;
-      rBox = fitIn(rotH, lBox.y + lowH + 8, region[1]) ?? (lBox.y < floor ? fitIn(rotH, ...belowFloor) : null);
-    }
+    // The play button, the mode cards and the countdown are page elements in the bottom block (index.html #bottom).
+    const rotate = ROTATE_HINT && !NEWCOMER && portrait ? this.wrap(tr('↻ Turn your screen sideways to see further ahead'), W - 40, 14) : [];
+    const rBox = rotate.length ? fitIn(rotate.length * 18, batY + batR + K, botLimit) : null;
 
     const plate = (b: Box, w: number) => {
       if (!b.plate) return;
@@ -1130,24 +1131,13 @@ export class Renderer {
     };
     plate(wBox, wmW * s);
     plate(tBox, W - 40);
-    plate(lBox, 240);
     const dw = (wm.width / this.dpr) * s;
     const dh = (wm.height / this.dpr) * s;
-    ctx.drawImage(wm, W / 2 - dw / 2, wBox.y - pad * s, dw, dh);
+    ctx.drawImage(wm, W / 2 - dw / 2 - this.wordShift * s, wBox.y - pad * s, dw, dh);
     let y = tBox.y;
     for (const line of tag) {
       this.text(line, W / 2, y, tagPx, COL.hud, 'center', 0.9);
       y += tagPx + 4;
-    }
-    this.ctaPill(tr('TAP TO PLAY'), W / 2, lBox.y, g.time);
-    y = lBox.y + pillH + 6;
-    for (const line of where) {
-      this.text(line, W / 2, y, 18, COL.hud);
-      y += 24;
-    }
-    for (const line of extra) {
-      this.text(line, W / 2, y, 14, COL.hud2, 'center', 0.9);
-      y += 20;
     }
     if (rBox) {
       y = rBox.y;
@@ -1156,41 +1146,6 @@ export class Renderer {
         y += 18;
       }
     }
-  }
-
-  /** The one call to action: a 56 px outlined cyan pill with a ring that pulses outward (steady with reduced motion). */
-  private ctaPill(s: string, cx: number, y: number, t: number) {
-    const ctx = this.ctx;
-    const h = 56;
-    this.spacing('0.08em');
-    ctx.font = FONT(18, 800);
-    const w = ctx.measureText(s).width + 64;
-    const x = cx - w / 2;
-    if (!this.calm) {
-      const p = (t % 1.6) / 1.6;
-      const e = 1 - Math.pow(1 - p, 2);
-      this.rr(x - 12 * e, y - 12 * e, w + 24 * e, h + 24 * e, h / 2 + 12 * e);
-      ctx.globalAlpha = 0.45 * (1 - p);
-      ctx.strokeStyle = COL.wall;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    this.rr(x, y, w, h, h / 2);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(0,20,26,0.85)';
-    ctx.fill();
-    ctx.globalAlpha = 0.25;
-    ctx.strokeStyle = COL.wall;
-    ctx.lineWidth = 8;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = COL.hud;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(s, cx, y + h / 2 + 1);
-    this.spacing('0px');
   }
 
   /** First-run ceiling hint (polish review 2, item 10; visual only, no slow-down): main sets ceilHintAt when the bat is
@@ -1259,7 +1214,7 @@ export class Renderer {
     const ph = box.h;
     const hit = g.hitSeg;
     const lowest = H - this.safeBottom - 12;
-    const highest = portrait ? top + 44 : 8 + this.safeTop; // portrait: under the mute button and the BEST label
+    const highest = portrait ? top + 56 : 8 + this.safeTop; // portrait: under the mute button and the BEST label
     // The fatal thing (rock or wall piece) and the bat, in screen space.
     const parts = hit ? (hit.feat ? hit.feat.parts : [hit]) : [];
     const sx = (v: number) => (v - this.camX) * this.scale;
@@ -1274,6 +1229,9 @@ export class Renderer {
     if (portrait) {
       // Above or below the fatal thing, wherever there is more room.
       y = clampY(lowest - y1 > y0 - highest ? y1 + 8 : y0 - 8 - ph);
+      // Tall phones: a little lower, nearer the thumb, unless that would cover what the bat hit.
+      const down = Math.min(70, Math.max(0, lowest - ph - y) * 0.5);
+      if (y >= y1 || y0 >= y + ph + down) y += down;
     } else {
       // Landscape: the middle, then sideways off the rock, then above / below it.
       const ysTry = [y, clampY(y0 - 8 - ph), clampY(y1 + 8)];

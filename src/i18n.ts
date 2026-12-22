@@ -29,7 +29,12 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'GETTING RANKED CAVE…': 'KOOBAS AVANEB…',
   'PAUSED · TAP TO RESUME': 'PAUS · PUUDUTA, ET JÄTKATA',
   '↻ Turn your screen sideways to see further ahead': '↻ Keera ekraan külili, siis näed kaugemale',
+  'New cave: {t}': 'Uueni {t}',
   'New cave in {t}': 'Uue koopani {t}',
+  'Each click lifts you and lights the cave.': 'Iga klõps tõstab ja valgustab.',
+  'Best: {n}': 'Rekord: {n}',
+  'Each tap lifts you and lights the cave.': 'Iga puudutus tõstab ja valgustab.',
+  "Don't hit the walls.": 'Ära lenda vastu seina.',
   '{h}h {m}m': '{h} t {m} min',
   '{m}m': '{m} min',
   'DAILY {d}': 'PÄEVAKOOBAS {d}',
@@ -45,25 +50,53 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'Copy my results': 'Kopeeri tulemused',
   'Copied ✓': 'Kopeeritud ✓',
   'Copy failed': 'Ei õnnestunud',
-  // Death panel
+  'Choose your cave': 'Vali koobas',
+  'You hit a rock': 'Lendasid vastu kivi',
+  'You flew too high': 'Lendasid liiga kõrgele',
+  'You flew too low': 'Lendasid liiga madalale',
+  '{n} to beat your best': 'Rekordi löömiseks puudu {n}',
+  'Not sent yet': 'Pole veel saadetud',
+  "Sends when you're online": 'Saadame, kui oled võrgus',
+  'Not you?': 'Pole sina?',
+  '{n} as {name}': '{n} nimega {name}',
+  Clear: 'Kustuta',
+  // Death panel (submit + result) and the start-screen cards
+  'Submit score': 'Saada tulemus',
+  'as {name}': 'nimega {name}',
+  "Don't submit": 'Ära saada',
+  'Type your name': 'Kirjuta nimi',
+  'Type your name first': 'Kirjuta enne oma nimi',
+  'Clear the name': 'Kustuta nimi',
+  'Sending score…': 'Saadan tulemust…',
+  '{n} submitted as {name}': 'Saadetud: {name}, {n}',
+  'Still {rank} with {n}': 'Endiselt {rank} ({n})',
+  place: 'koht',
+  'Your best: {n}': 'Sinu rekord: {n}',
+  Submit: 'Saada',
+  Help: 'Abi',
+  'CLICK TO PLAY': 'KLÕPSA JA MÄNGI',
+  'Not submitted': 'Saatmata',
+  'no connection when the run started': 'mängu alguses polnud ühendust',
+  '?debug was on': '?debug oli sees',
+  'it waited too long': 'tulemus ootas liiga kaua',
+  'already sent from another tab': 'juba saadetud teiselt vahelehelt',
+  'a new version is out, refresh the page': 'uus versioon on väljas, värskenda lehte',
+  'the server refused it': 'server ei võtnud seda vastu',
+  'Try the daily cave': 'Proovi päevakoobast',
+  'New every run, weekly ranking': 'Iga kord uus, nädala tabel',
+  'Same cave for all, daily ranking': 'Kõigil sama koobas ja tabel',
+  'Daily cave': 'Päevakoobas',
   'Run over': 'Mäng läbi',
-  'HIT A ROCK': 'VASTU KIVI',
-  'TOO HIGH': 'LIIGA KÕRGEL',
-  'TOO LOW': 'LIIGA MADALAL',
   'NEW BEST +{n}': 'UUS REKORD +{n}',
-  'LONGEST SILENCE': 'PIKIM VAIKUS',
-  'NEW CAVE IN': 'UUE KOOPANI',
   "You beat {name}'s {n}": 'Tegid ära! {name}: {n}',
   "Tied with {name}'s {n}": 'Viik! {name}: {n}',
   "{d} short of {name}'s {n}": 'Puudu {d} ({name}: {n})',
-  'Old best {n}': 'Vana rekord {n}',
-  '{n} short of your best': 'Rekordist jäi puudu {n}',
-  'Best {n}': 'Rekord {n}',
   'Play again': 'Mängi uuesti',
   Share: 'Jaga',
   Leaderboard: 'Edetabel',
   'Your name': 'Sinu nimi',
-  'Your name for the leaderboard': 'Sinu nimi edetabelis',
+  "Name for today's board": 'Nimi tänasesse tabelisse',
+  "Name for this week's board": 'Nimi nädala tabelisse',
   'Add a name to join the leaderboard': 'Lisa nimi, et edetabelisse pääseda',
   "Put {n} on today's board?": 'Kas paneme {n} tänasesse tabelisse?',
   'Put {n} on the board?': 'Kas paneme {n} edetabelisse?',
@@ -81,33 +114,27 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'Endless · best run this week': 'Lõputu · nädala parimad',
   'Endless · best run ever': 'Lõputu · läbi aegade parimad',
   Rename: 'Muuda nime',
-  'Add name': 'Lisa nimi',
   Save: 'Salvesta',
   'Saved with your score: this name and a random player ID.': 'Koos tulemusega salvestatakse see nimi ja juhuslik mängija ID.',
   'Saved.': 'Salvestatud.',
-  'Your best today: {n} — add a name to rank': 'Sinu tänane parim: {n}. Lisa nimi, et tabelisse pääseda',
-  'Your best: {n} — add a name to rank': 'Sinu parim: {n}. Lisa nimi, et tabelisse pääseda',
-  'Add a name to put your runs on the board': 'Lisa nimi, et sinu tulemused tabelisse jõuaksid',
   'loading…': 'laen…',
   'Leaderboard unreachable. Your runs are kept and sent later.': 'Edetabeliga ei saa ühendust. Sinu tulemused jäävad alles ja saadetakse hiljem.',
   "No one has flown today's cave yet.": 'Tänases koopas pole veel keegi lennanud.',
   'No Endless runs this week yet.': 'Sel nädalal pole veel ühtegi lõputu mängu tulemust.',
   'No Endless runs yet.': 'Lõputus mängus pole veel ühtegi tulemust.',
-  'Add a name and your {n} takes #1.': 'Lisa nimi ja {n} punktiga oled esimene.',
   'Your first run takes #1.': 'Esimene tulemus toob kohe esikoha.',
   "Play today's cave": 'Mängi tänast koobast',
   'Play Endless': 'Mängi lõputut',
+  'Switch to Endless': 'Vali Lõputu',
   'You · {rank} of {total}': 'Sina · {rank} / {total}',
   'You · no run on this board yet': 'Sina · siin veel tulemust pole',
   'That name is not allowed. Try another.': 'See nimi ei ole lubatud. Proovi teist.',
-  'Add a name in 🏆 today to get ranked': 'Lisa täna 🏆 alt nimi, et tabelisse pääseda',
   'Not ranked: no leaderboard connection at start': 'Tabelisse ei läinud: alguses polnud ühendust',
   'Offline: score will be sent later': 'Ühendust pole: tulemus saadetakse hiljem',
   'Busy: score will be sent later': 'Hetkel on kiire: tulemus saadetakse hiljem',
   'Ticket expired: run not ranked': 'Mäng aegus: tulemus tabelisse ei läinud',
   'Already ranked from another tab': 'See mäng on juba teisest aknast tabelis',
   'New version out: refresh to rank': 'Uus versioon on väljas: värskenda lehte',
-  'Name not allowed: pick another in 🏆': 'Nimi pole lubatud: vali 🏆 alt teine',
   '2–14 letters or numbers (space _ . - allowed). No insults or staff names.': '2–14 tähte või numbrit (lubatud ka tühik _ . -). Solvavad nimed ei sobi.',
   '2–24 letters or numbers (space _ . - allowed). No insults or staff names.': '2–24 tähte või numbrit (lubatud ka tühik _ . -). Solvavad nimed ei sobi.',
   // Groups, challenges, share
@@ -204,11 +231,18 @@ export const LOCALE = LANG === 'et' ? 'et-EE' : 'en-GB';
 export const withLang = (url: string) => (LANG === 'et' ? `${url}${url.includes('?') ? '&' : '?'}lang=et` : url);
 
 /** Translate the page's own markup (index.html) and set up the ET | EN button. */
+/** A place on the board: 1st, 2nd, 3rd, 11th; Estonian "3.". */
+export function nth(n: number) {
+  if (LANG === 'et') return `${n}.`;
+  const d = n % 100;
+  return n + (d > 10 && d < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'));
+}
+
 export function translatePage() {
   document.documentElement.lang = LANG;
   const btn = document.getElementById('lang') as HTMLButtonElement | null;
   if (!HAS_LANGS || !btn) return btn?.remove();
-  btn.textContent = LANG === 'et' ? 'EN' : 'ET';
+  btn.innerHTML = LANG === 'et' ? '<span class="short">EN</span><span class="long">English</span>' : '<span class="short">ET</span><span class="long">Eesti</span>';
   btn.setAttribute('aria-label', LANG === 'et' ? 'In English' : 'Eesti keeles');
   btn.addEventListener('pointerdown', (e) => e.stopPropagation());
   btn.addEventListener('click', () => {

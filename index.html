@@ -41,35 +41,48 @@
       body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
       canvas { display: block; touch-action: none; }
       button { font: 600 var(--fs-14) var(--font-display); letter-spacing: .02em; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; touch-action: manipulation; cursor: pointer; }
-      #lang.ib { position: fixed; z-index: 2; display: none; left: calc(64px + var(--sal)); top: calc(12px + var(--sat)); opacity: .8; font: 700 14px var(--font-display); pointer-events: auto; }
+      #lang.ib { position: fixed; z-index: 2; display: none; left: calc(64px + var(--sal)); top: calc(12px + var(--sat)); font: 700 16px var(--font-display); pointer-events: auto; }
       #mute { position: fixed; z-index: 2; left: calc(12px + var(--sal)); top: calc(12px + var(--sat)); width: 44px; height: 44px; opacity: .8; }
       /* Bottom of the screen: one column (copy, mode bar, stats notice) so nothing can overlap. Only its children take taps. */
       #bottom { position: fixed; left: 0; right: 0; bottom: calc(10px + var(--sab)); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 calc(8px + var(--sar)) 0 calc(8px + var(--sal)); pointer-events: none; }
-      #row { display: flex; justify-content: center; align-items: center; gap: 14px; }
-      #row > *, #copy, #modebar > * { pointer-events: auto; }
+      #row { display: contents; }
+      #copy, #modebar > * { pointer-events: auto; }
       #bottom button { white-space: nowrap; }
       #copy { padding: 10px 16px; display: none; opacity: .7; }
-      #modebar { display: none; gap: 8px; }
-      #modebar button { padding: 0 14px; height: 42px; min-width: 44px; }
-      #mode { display: flex; }
-      #mode button { color: #9AA4AD; border-radius: 0; }
-      #mode button:first-child { border-radius: 8px 0 0 8px; }
-      #mode button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
-      #mode button[aria-pressed="true"] { color: #000; background: #00F5FF; border-color: #00F5FF; }
-      /* Name ask after a run of 100+ (never on the title): its own line above the bottom row. */
-      #startname { display: none; flex-direction: column-reverse; align-items: center; gap: 4px; pointer-events: auto; }
-      #startname form { display: flex; gap: 6px; }
-      #startname input { width: 160px; font: 600 15px var(--font-display); color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(0,245,255,.45); border-radius: 8px; padding: 8px 10px; outline: none; }
-      #startname input:focus { border-color: #00F5FF; box-shadow: 0 0 10px rgba(0,245,255,.35); }
-      #startname button { padding: 8px 14px; }
-      #startname small { font: 600 14px var(--font-display); color: #B8C2CA; text-align: center; max-width: 280px; }
-      .notice { margin: 0; font: 13px/1.3 var(--font-display); color: #9AA4AD; text-align: center; }
-      #notice { display: none; font-size: 12px; opacity: .5; }
-      @media (max-height: 520px) and (min-width: 600px) {
-        /* short landscape: the question and the field side by side, so the bottom stays two rows */
-        #startname { flex-direction: row; gap: 10px; }
-        #startname small { max-width: none; white-space: nowrap; }
+      /* The start screen's bottom block: choose a cave, then one filled play button that names it. A tap on a card only selects;
+         the block's own gaps start nothing; the play button lets the tap through to the game, like the rest of the screen. */
+      #modebar { display: none; flex-direction: column; gap: 12px; width: min(420px, calc(100vw - 24px)); pointer-events: auto; }
+      #mode { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      #mode p { grid-column: 1 / -1; margin: 0; font: 700 18px/1.2 var(--font-display); color: #fff; text-align: center; }
+      #mode button { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 11px 11px 10px; text-align: left; white-space: normal; background: rgb(0,12,17); border: 1.5px solid rgba(255,255,255,.55); border-radius: 12px; }
+      #mode button b { display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 1.2; }
+      #mode button small { font: 400 var(--fs-16)/1.25 var(--font-body); letter-spacing: 0; color: #DCE2E6; text-wrap: balance; }
+      #mode button small:empty { display: none; } #mode .left, #mode .best { font-weight: 700 !important; color: #A9F6FF !important; }
+      #mode button b::before { content: ""; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid var(--dim); border-radius: 50%; }
+      #mode button[aria-pressed="true"] { border-color: var(--cyan); background: rgb(0,48,58); box-shadow: 0 0 0 1px var(--cyan); }
+      #mode button[aria-pressed="true"] b::before { border: 5px solid var(--cyan); background: #000; }
+      #play { order: 1; display: none; pointer-events: none; box-sizing: border-box; width: min(420px, calc(100vw - 24px)); padding: 9px 0 10px; margin: 6px 0 4px; text-align: center; color: #000; background: var(--cyan); border-radius: 16px; box-shadow: 0 0 0 2px rgba(0,245,255,.35), 0 0 20px rgba(0,245,255,.45); animation: playPulse 1.8s ease-in-out infinite; }
+      #play b { display: block; font: 700 23px/1.15 var(--font-display); letter-spacing: .04em; } #play small { display: block; font: 700 var(--fs-16)/1.2 var(--font-display); }
+      @keyframes playPulse { 50% { box-shadow: 0 0 0 5px rgba(0,245,255,.25), 0 0 28px rgba(0,245,255,.6); } }
+      @media (prefers-reduced-motion: reduce) { #play { animation: none; } }
+      body.ready #play { display: block; }
+      /* The leaderboard and Share sit in the top right corner, out of the way of the choice. */
+      #links { position: fixed; right: calc(12px + var(--sar)); top: calc(12px + var(--sat)); display: flex; gap: 8px; }
+      #links button { font-size: 16px; height: 44px; padding: 0 12px; align-items: center; gap: 7px; background: rgb(0,12,17); border-color: rgba(0,245,255,.35); border-radius: 10px; }
+      #links .ico { width: 18px; height: 18px; }
+      @media (max-width: 480px) { #mode button small.left { font-size: 15px; letter-spacing: -.01em; text-wrap: wrap; } #links #share { display: none !important; } }
+      #notice { order: 2; }
+      @media (max-height: 640px) and (orientation: portrait) {
+        #bottom { gap: 6px; } #modebar { gap: 0; } #mode { gap: 7px; margin-bottom: 6px; } #mode button { padding: 8px 10px; gap: 2px; } #play { padding: 6px 0 7px; margin: 4px 0 0; }
       }
+      @media (max-height: 520px) and (orientation: landscape) {
+        #row { display: flex; align-items: stretch; justify-content: center; gap: 12px; } #modebar { width: auto; } #mode { grid-template-columns: repeat(2, min(240px, calc(50vw - 106px))); gap: 6px 8px; }
+        #row { position: relative; } #modebar, #mode { position: static; } #mode { padding-top: 26px; } #mode p { position: absolute; left: 0; right: 0; top: 0; font-size: 16px; } #mode button { box-sizing: border-box; height: 82px; padding: 8px 10px; gap: 2px; } #mode button small { font-size: 15px; white-space: nowrap; }
+        #play { order: 0; align-self: flex-end; width: 168px; margin: 0; padding: 0; height: 82px; } body.ready #play { display: grid; align-content: center; } #play b { font-size: 20px; } #modebar { order: -1; }
+      }
+      @media (min-width: 900px) and (min-height: 700px) { #modebar, #play { width: 600px; } #mode button { padding: 16px 18px; } #mode button b { font-size: 23px; } #mode button small { font-size: 18px; } #mode p { font-size: 23px; } #play { padding: 16px 0 17px; } #play b { font-size: 30px; } #play small { font-size: 20px; } #notice { font-size: 15px; } #help.ib, #lang.ib, #links button { font-size: 18px !important; } }
+      .notice { margin: 0; font: 13px/1.3 var(--font-display); color: #9AA4AD; text-align: center; }
+      #notice { display: none; font-size: 15px !important; color: #C3CDD4 !important; max-width: calc(100vw - 32px); text-wrap: balance; }
       #share { display: none; }
       #lbbtn { display: none; }
       #lb { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
@@ -106,8 +119,6 @@
       /* The pinned You row and the name row share one line (named: just a Rename button beside your rank). */
       #lb .foot { display: flex; align-items: center; gap: 8px; margin: 0 10px 8px; }
       #lb .foot > * { flex: 1; margin: 0; }
-      #lb .namebox.named:not(.edit) { flex: none; padding: 0; border: 0; min-height: 0; }
-      #lb .namebox.named:not(.edit) .nb-text { display: none; }
       /* Your row, pinned under the list while your row is out of view */
       #lb .you { display: grid; grid-template-columns: 1fr auto; gap: 8px; min-height: 44px; box-sizing: border-box; align-items: center; padding: 0 12px; border-radius: 8px; outline: 1px solid #39FF14; background: rgba(10,40,10,.92); box-shadow: 0 -8px 16px rgba(0,0,0,.5); font-variant-numeric: tabular-nums; }
       #lb .you[hidden] { display: none; }
@@ -123,17 +134,6 @@
       #lb .empty .play { height: 44px; padding: 0 20px; color: #000; background: #00F5FF; border-color: #00F5FF; box-shadow: 0 0 14px rgba(0,245,255,.5); }
       #lb .empty.err { padding: 28px 16px; color: #9AA4AD; }
       /* One name row at the bottom: text + "Add name"; the field only after the tap */
-      #lb .namebox { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; min-height: 44px; border: 1px dashed rgba(255,240,77,.45); border-radius: 10px; }
-      #lb .namebox[hidden] { display: none; }
-      #lb .nb-text { flex: 1; min-width: 0; font-size: 13px; color: #c9d2d9; line-height: 1.3; }
-      #lb .nb-text b { color: #FFF04D; }
-      #lb .namebox input { display: none; flex: 1; min-width: 0; height: 40px; padding: 0 10px; font: 600 15px var(--font-display); color: #fff; background: rgba(0,0,0,.5); border: 1px solid rgba(255,240,77,.6); border-radius: 8px; outline: none; }
-      #lb .namebox input:focus { box-shadow: 0 0 10px rgba(255,240,77,.5); }
-      #lb .namebox.edit .nb-text { display: none; }
-      #lb .namebox.edit input { display: block; }
-      #lb .namebox button { flex: none; height: 44px; padding: 0 14px; color: #000; background: #FFF04D; border-color: #FFF04D; }
-      #lb .namebox.named { border-color: rgba(255,255,255,.15); }
-      #lb .namebox.named:not(.edit) button { color: #fff; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.25); }
       #lb .hint { padding: 0 16px 4px; font-size: 13px; color: #9AA4AD; text-align: center; }
       #lb .hint:empty { display: none; }
       #lb .panel > .notice { padding: 4px 14px 10px; font-size: 12px; }
@@ -177,65 +177,91 @@
       #dp.open, #dp.closing { display: block; }
       #dp [hidden] { display: none !important; }
       #dp .card { position: absolute; left: 50%; top: 40%; box-sizing: border-box; width: min(360px, calc(100vw - 16px)); padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px; pointer-events: auto;
-        color: #fff; font-family: var(--font-display); text-align: center; background: linear-gradient(180deg, rgba(0,40,50,.92), rgba(0,6,10,.95)); border: 1px solid rgba(0,245,255,.55); border-radius: 16px;
-        box-shadow: 0 0 24px rgba(0,245,255,.22), inset 0 0 30px rgba(0,245,255,.08); }
-      #dp .card.best { border-color: var(--green); box-shadow: 0 0 28px rgba(57,255,20,.3), inset 0 0 30px rgba(57,255,20,.08); }
+        color: #fff; font-family: var(--font-display); text-align: center; background: linear-gradient(180deg, rgb(0,30,38), rgb(0,8,12)); border: 1px solid rgba(0,245,255,.55); border-radius: 16px;
+        box-shadow: 0 0 20px 30px rgba(0,0,0,.92), 0 0 24px rgba(0,245,255,.22), inset 0 0 30px rgba(0,245,255,.08); }
+      #dp .card.best { border-color: var(--green); box-shadow:  0 0 20px 30px rgba(0,0,0,.92), 0 0 28px rgba(57,255,20,.3), inset 0 0 30px rgba(57,255,20,.08); }
       #dp.open .card { animation: dpIn 220ms var(--ease-out) both; }
       #dp.closing .card { animation: fadeOut 120ms ease-in both; pointer-events: none; }
       #dp .info { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-      #dp .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-      #dp .chip { display: inline-block; padding: 5px 12px; border-radius: 999px; font: 600 var(--fs-12)/1.2 var(--font-display); letter-spacing: .08em; }
-      #dp .cause { color: var(--red); background: rgba(255,45,85,.14); }
-      #dp .newbest { color: var(--green); background: rgba(57,255,20,.14); }
-      #dp .best .cause { color: var(--dim); background: rgba(255,255,255,.08); }
+      #dp .card[data-screen="submit"] .on2, #dp .card[data-screen="result"] .on1 { display: none !important; }
+      #dp p { margin: 0; }
+      #dp .newbest { padding: 5px 12px; border-radius: 999px; font: 700 15px/1.2 var(--font-display); letter-spacing: .06em; color: var(--green); background: rgba(57,255,20,.14); }
       #dp .score { font: 700 var(--fs-64)/1 var(--font-display); text-shadow: 0 0 14px rgba(255,255,255,.25); white-space: nowrap; }
       #dp .score i { display: inline-block; width: .6em; font-style: normal; text-align: center; }
       #dp .best .score { color: var(--green); text-shadow: 0 0 16px rgba(57,255,20,.55); }
       #dp .score.pop { animation: pop 350ms ease-out; }
-      #dp .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 24px; font: 600 var(--fs-12)/1.2 var(--font-display); letter-spacing: .08em; color: var(--dim); }
-      #dp .stats b { display: block; margin-top: 3px; font-size: var(--fs-16); letter-spacing: .02em; color: #fff; }
-      #dp .ctx { margin: 0; font: 600 var(--fs-16)/1.3 var(--font-display); }
+      #dp .cause { font: 600 var(--fs-16)/1.2 var(--font-display); color: var(--dim); }
+      #dp .ctx { font: 600 var(--fs-16)/1.3 var(--font-display); }
       #dp .ctx.good { color: var(--green); }
-      #dp .rank { font: 600 var(--fs-14)/1.3 var(--font-display); color: var(--dim); }
-      #dp .rank.chip { color: var(--cyan); background: rgba(0,245,255,.12); font-size: var(--fs-14); letter-spacing: .04em; }
-      #dp .inl .ico { display: inline; width: 16px; height: 16px; vertical-align: -3px; }
-      /* Name ask in the panel (main.ts): replaces the plain "add a name" note while it shows. */
-      #dp #startname { flex-direction: column-reverse; gap: 6px; }
-      #dp #startname input, #dp #startname button { height: 40px; box-sizing: border-box; font-family: var(--font-display); }
-      #dp #startname small { font-family: var(--font-display); white-space: normal; }
-      #dp #startname .priv { font: 12px/1.3 var(--font-display); color: #9AA4AD; text-align: center; }
-      #dp .card:has(#startname[style*="flex"]) .rank:not(.chip) { display: none; }
-      #dp .acts { display: flex; flex-direction: column; gap: 8px; }
-      #dp .acts button { display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 var(--fs-14) var(--font-display); letter-spacing: .08em; text-transform: uppercase; }
-      #dp .again { height: 52px; font-size: var(--fs-20) !important; font-weight: 700 !important; color: #000; background: var(--cyan); border: 0; border-radius: 12px; box-shadow: 0 0 0 2px rgba(0,245,255,.35), 0 0 18px rgba(0,245,255,.45); }
-      #dp .again:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-      #dp .row2 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-      #dp .row2 button, #dp .seg button { height: 44px; background: rgba(255,255,255,.06); border: 1px solid rgba(0,245,255,.35); border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
-      #dp .row2 button:hover, #dp .row2 button:focus-visible, #dp .seg button:hover, #dp .seg button:focus-visible { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,245,255,.45); outline: none; }
-      #dp .row2 .ico, #dp .seg .ico { width: 18px; height: 18px; }
-      #dp .again .ico { width: 20px; height: 20px; }
-      #dp .seg { display: grid; grid-template-columns: 1fr 1fr; }
-      #dp .seg button { color: var(--dim); }
-      #dp .seg button:first-child { border-radius: 10px 0 0 10px; }
-      #dp .seg button:last-child { border-radius: 0 10px 10px 0; border-left: 0; }
-      #dp .seg button[aria-pressed="true"] { color: #000; background: var(--cyan); border-color: var(--cyan); }
-      @media (max-width: 600px) { #dp .score { font-size: 52px; } }
-      /* Short screens: tighter. Short landscape: info left, buttons right, so the card stays clear of the fatal rock. */
-      @media (max-height: 640px) and (orientation: portrait) { #dp .card { gap: 10px; padding: 12px 14px 14px; } #dp .info { gap: 6px; } #dp .score { font-size: var(--fs-40); } }
+      #dp .top { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 28px; }
+      #dp .where { font: 600 var(--fs-16)/1.2 var(--font-display); color: #DCE2E6; }
+      #dp .why { display: grid; gap: 3px; } #dp .ctx:empty { display: none; } #dp .cause { color: #C3CDD4; } #dp .ctx { color: #fff; }
+      /* Submitted or not: right under the score, always the same height, in words and an icon, never by colour alone. */
+      #dp .status { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px; padding: 6px 12px 6px 12px; border-radius: 12px; text-align: left; color: #DCE2E6; background: rgba(255,255,255,.08); }
+      #dp .card[data-screen="result"] .info { margin-bottom: 4px; }
+      #dp .status > div { flex: 1; min-width: 0; }
+      #dp .status i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #000; background: var(--dim); }
+      #dp .status .ico { width: 20px; height: 20px; stroke-width: 3; }
+      #dp .status b { display: block; font: 600 var(--fs-16)/1.2 var(--font-display); }
+      #dp .status span { display: block; margin-top: 2px; font: 700 var(--fs-16)/1.2 var(--font-display); color: #fff; }
+      #dp .status.ok { background: rgba(57,255,20,.14); } #dp .status.ok i { background: var(--green); } #dp .status.ok b { color: var(--green); } #dp .status.ok span { font-size: 24px; line-height: 1.1; }
+      #dp .status.ok.old { background: rgba(57,255,20,.08); } #dp .status.ok.old span { font-size: 17px; }
+      #dp .status.wait { background: rgba(0,245,255,.12); } #dp .status.wait i { background: var(--cyan); } #dp .status.wait b { color: var(--cyan); }
+      #dp .status b, #dp .status span { overflow-wrap: anywhere; } /* a long name wraps: the state is never cut off */
+      #dp .status.later { background: rgba(255,176,32,.15); } #dp .status.later i { background: #FFB020; } #dp .status.later b { color: #FFB020; } 
+      #dp .status.no span { font-weight: 600; }
+      #dp form { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; }
+      #dp label { font: 600 var(--fs-16)/1.2 var(--font-display); }
+      #dp .field { position: relative; }
+      #dp input { width: 100%; height: 52px; box-sizing: border-box; padding: 0 16px; font: 700 var(--fs-20) var(--font-display); text-align: left; color: #fff; background: rgba(0,0,0,.5); border: 1.5px solid rgba(255,255,255,.6); border-radius: 12px; outline: none; user-select: text; -webkit-user-select: text; }
+      #dp input:focus { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,245,255,.35); }
+      #dp input::placeholder { color: #9AA4AD; font-weight: 600; }
+      #dp .lab { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px; min-height: 40px; } #dp .lab:has(.clear[hidden]) { min-height: 24px; } 
+      #dp .clear { flex: none; height: 40px; padding: 0 12px; font: 700 var(--fs-16) var(--font-display); letter-spacing: 0; color: #A9F6FF; background: none; border: 1px solid rgba(0,245,255,.6); border-radius: 10px; position: relative; }
+      #dp .clear::after { content: ""; position: absolute; inset: -4px 0; } /* 48 px to tap */
+      #dp .priv { text-align: left; text-wrap: pretty; font: 400 16px/1.3 var(--font-body); color: #C3CDD4; }
+      #dp .bad label { color: #FF9DB0; } #dp .bad input { border: 2px solid #FF5C7A; box-shadow: none; }
+      #dp .send { min-height: 68px; margin-top: 8px; color: #000; background: var(--cyan); border: 0; border-radius: 14px; box-shadow: 0 0 0 2px rgba(0,245,255,.35), 0 0 18px rgba(0,245,255,.45); transition: opacity .2s; }
+      #dp .send b { display: block; font: 700 22px/1.15 var(--font-display); }
+      #dp .send small { display: block; margin-top: 2px; font: 700 var(--fs-16)/1.2 var(--font-display); }
+      #dp .decline { height: 48px; font-size: 18px; color: #fff; background: none; border: 1px solid rgba(255,255,255,.5); border-radius: 12px; transition: opacity .2s; }
+      #dp .decline { margin-top: 6px; }
+      #dp .send:focus-visible, #dp .again:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+      #dp .acts { display: flex; flex-direction: column; gap: 10px; }
+      #dp .acts button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+      #dp .again { height: 60px; font: 700 22px var(--font-display); color: #000; background: var(--cyan); border: 0; border-radius: 14px; box-shadow: 0 0 0 2px rgba(0,245,255,.35), 0 0 18px rgba(0,245,255,.45); }
+      #dp .row2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+      #dp .row2 button { height: 48px; font-size: var(--fs-16); letter-spacing: 0; background: rgba(255,255,255,.06); border: 1px solid rgba(0,245,255,.6); border-radius: 12px; }
+      #dp .row2 .ico { width: 18px; height: 18px; }
+      #dp .row3 { display: flex; justify-content: center; gap: 4px; margin-bottom: -8px; }
+      #dp .row3 button { flex: 0 1 auto; min-height: 44px; padding: 4px 10px; font-size: var(--fs-16); letter-spacing: 0; color: #A9F6FF; background: none; border: 0; }
+      #dp .row3 b { font: inherit; } #dp .row3 .ico { width: 18px; height: 18px; }
+      #dp .late { flex: none; height: 44px; padding: 0 16px; font-size: var(--fs-16); color: var(--cyan); background: rgb(0,20,26); border: 1px solid var(--cyan); border-radius: 9px; }
+      #dp .typing .info { display: none; } #dp .card.typing { padding-top: 8px; padding-bottom: 12px; } #dp .typing form { margin: 0; }
+      @media (max-height: 520px) { #dp .card.typing { display: block; width: min(560px, calc(100vw - 16px)); padding: 8px 14px 10px; } #dp .typing form { display: grid; grid-template-columns: 1.6fr 1fr; gap: 5px 10px; } #dp .typing .lab, #dp .typing .field, #dp .typing .priv { grid-column: 1 / -1; } #dp .typing .lab { min-height: 32px; } #dp .typing .clear { height: 32px; } #dp .typing .priv { font-size: 14px; } #dp .typing input { height: 42px; } #dp .typing .send, #dp .typing .decline { min-height: 0; height: 52px; margin: 0; } #dp .typing .send b { font-size: 18px; } #dp .typing .send small { font-size: 14px; margin: 0; } }
+      @media (max-height: 640px) and (orientation: portrait) { #dp .card { gap: 10px; padding: 12px 14px 14px; } #dp .score { font-size: 48px; } #dp .send { min-height: 60px; } }
+      /* Short landscape: what happened on the left, what to do on the right. */
       @media (max-height: 520px) and (orientation: landscape) {
-        #dp .card { width: min(500px, calc(100vw - 16px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; column-gap: 12px; padding: 12px; }
-        #dp .row2, #dp .seg { grid-auto-columns: auto; } #dp .seg { grid-template-columns: auto auto; }
-        #dp .info { min-width: 0; }
-        #dp .acts .row2 button, #dp .acts .seg button { padding: 0 6px; font-size: 13px; gap: 5px; letter-spacing: 0; min-width: 0; }
-        :lang(et) #dp .acts .seg .ico { display: none; }
-        #dp #startname form { max-width: 100%; } #dp #startname input { width: auto; flex: 1 1 110px; min-width: 0; max-width: 150px; } #dp #startname button { padding: 0 10px; }
-        #dp .acts button { letter-spacing: .03em; }
-        #dp .info { gap: 6px; }
-        #dp .score { font-size: 52px; }
+        #dp .card { width: min(620px, calc(100vw - 16px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto; gap: 8px 16px; padding: 14px; }
+        #dp .info { min-width: 0; justify-content: center; } #dp .card[data-screen="result"] .info { min-height: 0; } #dp .card[data-screen="submit"] .info { grid-row: 1 / 3; } #dp form, #dp .acts { grid-column: 2; grid-row: 1 / 3; } #dp .status { grid-column: 1; grid-row: 2; }
+        #dp .score { font-size: 60px; } #dp input { height: 46px; } #dp form { gap: 6px; margin: 0; } #dp .acts { justify-content: center; } #dp .send { min-height: 58px; } #dp .decline { height: 44px; margin-top: 2px; }
+      }
+      /* Large screens: the same card, bigger. */
+      @media (min-width: 900px) and (min-height: 700px) {
+        #dp .again .ico { width: 26px; height: 26px; } #dp .row2 .ico, #dp .row3 .ico { width: 22px; height: 22px; } #dp .newbest { font-size: 17px; } #dp .clear { font-size: 18px; } #dp .status.ok.old span { font-size: 21px !important; }
+        #dp .card { width: 543px; padding: 28px 31px 31px; gap: 21px; } #dp .score { font-size: 109px; } #dp .where, #dp .cause, #dp .ctx, #dp label { font-size: 22px; }
+        #dp .status { min-height: 80px; } #dp .status b { font-size: 21px; } #dp .status.ok span { font-size: 25px; } #dp input { height: 68px; font-size: 28px; } #dp .priv { font-size: 19px; }
+        #dp .send { min-height: 92px; } #dp .send b, #dp .again { font-size: 31px; } #dp .send small { font-size: 21px; } #dp .again { height: 83px; } #dp .row2 button, #dp .decline { height: 64px; font-size: 21px; } #dp .row3 button { font-size: 21px; }
       }
 
       /* How to play (src/help.ts): large text and one big button, for any age. */
-      #help.ib { position: fixed; z-index: 2; display: none; left: calc(116px + var(--sal)); top: calc(12px + var(--sat)); font: 700 22px var(--font-display); color: #000; background: var(--cyan); border-color: var(--cyan); pointer-events: auto; }
+      #help.ib { width: auto; padding: 0 13px; display: none; }
+      #help i { font: inherit; font-size: 20px; color: var(--cyan); } #help span { margin-left: 6px; } #help .long { display: none; }
+      @media (max-width: 379px) { #mode button small.left { font-size: 14px !important; white-space: nowrap; } #dp label { font-size: 15px; } #dp .clear { padding: 0 8px; font-size: 15px; } #help.ib { padding: 0 9px; font-size: 15px; } #help span { margin-left: 3px; } #links button { font-size: 15px !important; padding: 0 9px !important; } #links .ico { display: none; } }
+      #lang .long { display: none; }
+      @media (min-width: 390px) { #lang .long { display: inline; } #lang .short { display: none; } #lang.ib { width: 66px; padding: 0; } body:has(#lang) #help.ib { left: calc(138px + var(--sal)); } html[lang="et"] #lang.ib { width: 78px; } html[lang="et"] body:has(#lang) #help.ib { left: calc(150px + var(--sal)); } }
+      @media (min-width: 640px) { #help .long, #lang .long { display: inline; } #help .short, #lang .short { display: none; } #lang.ib { width: 88px !important; } body:has(#lang) #help.ib { left: calc(160px + var(--sal)) !important; } }
+      #help.ib { position: fixed; z-index: 2; display: none; left: calc(116px + var(--sal)); top: calc(12px + var(--sat)); font: 700 16px var(--font-display); color: #fff; pointer-events: auto; }
       body:not(:has(#lang)) #help.ib { left: calc(64px + var(--sal)); }
       #hp { position: fixed; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); }
       #hp.open { display: flex; animation: fadeIn 180ms ease-out both; }
@@ -258,7 +284,7 @@
       #lb.open, #gp.open { animation: fadeIn 180ms ease-out both; }
       #lb.open .panel, #gp.open .wb { animation: panelIn 180ms var(--ease-out) both; }
       #lb.closing, #gp.closing { display: flex; animation: fadeOut 120ms ease-in both; pointer-events: none; }
-      #modebar, #notice, #startname, #copy { transition: opacity 150ms ease-out; }
+      #modebar, #notice, #copy { transition: opacity 150ms ease-out; }
       .fade-out { opacity: 0 !important; pointer-events: none !important; }
       @keyframes fadeIn { from { opacity: 0; } }
       @keyframes fadeOut { to { opacity: 0; } }
@@ -269,7 +295,7 @@
         #dp.open .card, #lb.open .panel, #gp.open .wb { animation: fadeIn 120ms linear both; }
         #lb.open, #gp.open { animation-duration: 120ms; }
         #dp .score.pop { animation: none; }
-        #modebar, #notice, #startname, #copy { transition-duration: 120ms; }
+        #modebar, #notice, #copy { transition-duration: 120ms; }
       }
       #debug { position: fixed; top: 8px; left: 8px; z-index: 10; background: rgba(0,0,0,.85); color: #9aa4ad; font: 12px ui-monospace, Menlo, monospace; padding: 8px; border: 1px solid #333; border-radius: 6px; max-height: 90vh; overflow: auto; }
       #debug label { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin: 3px 0; }
@@ -281,27 +307,36 @@
     <button id="mute" aria-label="Mute"></button>
     <div id="bottom">
       <button id="lang" class="ib"></button>
-      <button id="help" class="ib" aria-label="How to play">?</button>
+      <button id="help" class="ib" aria-label="How to play"><i>?</i> <span class="short"></span><span class="long"></span></button>
       <button id="copy">Copy my results</button>
       <div id="row">
-        <div id="modebar"><div id="mode" role="group" aria-label="Game mode"><button data-mode="endless">Endless</button><button data-mode="daily">Daily</button></div><button id="lbbtn" aria-label="Leaderboard" title="Leaderboard">🏆</button><button id="share">Share</button></div>
+        <div id="play" aria-hidden="true"><b>TAP TO PLAY</b><small></small></div>
+        <div id="modebar">
+          <div id="mode" role="group" aria-label="Choose your cave"><p>Choose your cave</p><button data-mode="endless"><b>Endless</b><small>New every run, weekly ranking</small><small class="best"></small></button><button data-mode="daily"><b>Daily cave</b><small>Same cave for all, daily ranking</small><small class="left"></small></button></div>
+          <div id="links"><button id="lbbtn">Leaderboard</button><button id="share"><span class="lbl">Share</span></button></div>
+        </div>
       </div>
       <p id="notice" class="notice">Anonymous play stats are sent to help improve the game</p>
     </div>
     <div id="dp" aria-live="polite">
-      <div class="card" role="group" aria-label="Run over">
+      <div class="card" role="group" aria-label="Run over" data-screen="result">
         <div class="info">
-          <div class="chips"><span class="chip cause"></span><span class="chip newbest" hidden></span></div>
+          <div class="top"><span class="where"></span><span class="newbest" hidden></span></div>
           <div class="score"></div>
-          <div class="stats"><div>LONGEST SILENCE<b class="sil"></b></div><div class="cave">NEW CAVE IN<b class="cd"></b></div></div>
-          <p class="ctx"></p>
-          <div class="rank" hidden></div>
-          <div class="extra"><div id="startname"><span class="priv"></span><form><input maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done" aria-label="Your name for the leaderboard" /><button type="submit">Save</button></form><small>Add a name to join the leaderboard</small></div></div>
+          <div class="why"><p class="cause"></p><p class="ctx"></p></div>
         </div>
-        <div class="acts">
+        <form class="on1" novalidate>
+          <div class="lab"><label for="dpname" role="status">Name for today's board</label><button type="button" class="clear">Not you?</button></div>
+          <div class="field"><input id="dpname" maxlength="14" placeholder="Type your name" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="send" /></div>
+          <p class="priv">Saved with your score: this name and a random player ID.</p>
+          <button type="submit" class="send"><b>Submit score</b><small></small></button>
+          <button type="button" class="decline">Don't submit</button>
+        </form>
+        <div class="status on2"><i aria-hidden="true"></i><div><b></b><span></span></div><button class="late" aria-label="Submit score">Submit</button></div>
+        <div class="acts on2">
           <button class="again">Play again</button>
-          <div class="row2"><button class="share"><span class="lbl">Share</span></button><button class="board">Leaderboard</button></div>
-          <div class="seg" role="group" aria-label="Game mode"><button data-mode="endless">Endless</button><button data-mode="daily">Daily</button></div>
+          <div class="row2"><button class="board">Leaderboard</button><button class="share"><span class="lbl">Share</span></button></div>
+          <div class="row3"><button class="other"><b></b></button></div>
         </div>
       </div>
     </div>
@@ -312,9 +347,7 @@
         <div class="tabnote"></div>
         <div class="tabs" role="group" aria-label="Board"><button data-tab="daily">Today</button><button data-tab="week">This week</button><button data-tab="all">All time</button></div>
         <div class="body"><div class="podium"></div><ol></ol></div>
-        <div class="foot"><div class="you" hidden></div>
-        <form class="namebox"><span class="nb-text"></span><input maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done" aria-label="Your name for the leaderboard" /><button type="submit">Add name</button></form></div>
-        <div class="hint"></div>
+        <div class="foot"><div class="you" hidden></div></div>
         <p class="notice">Anonymous play stats are sent to help improve the game</p>
       </div>
     </div>

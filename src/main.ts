@@ -1,6 +1,6 @@
 import './move'; // first: brings saved data from the old address before anything reads it
 import { setupHelp } from './help';
-import { t, translatePage } from './i18n';
+import { hm, t, translatePage } from './i18n';
 import { CFG } from './config';
 import { audioFrame, muted, sfx, toggleMute, unlockAudio } from './audio';
 import { distPS } from './cave';
@@ -8,9 +8,8 @@ import { PORTAL, adPlaying, initPortal, portalPause, portalRunEnd, portalRunStar
 import { setupDebug } from './debug';
 import { Game } from './game';
 import { Renderer } from './render';
-import { cleanOldDailyBests, copyResults } from './stats';
-import { API, flushPending, getName, prefetchTicket, useName } from './net';
-import { nameHelp } from './names';
+import { loadBest, cleanOldDailyBests, copyResults } from './stats';
+import { API, prefetchTicket } from './net';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
 import { telemetry, telemetryOn } from './telemetry';
@@ -38,7 +37,7 @@ game.onDeath = () => {
   portalRunEnd();
 };
 game.onRestart = () => {
-  saveName(); // retrying posts the run under the name in the field
+  lb.discard(); // no Save, no post: a retry never puts a run on the board (owner 2026-12-22)
   telemetry.onRestart();
 };
 void initPortal();
@@ -64,8 +63,7 @@ const setMuteLabel = () => {
 // SVG icons instead of emoji (docs/polish-review-2.md item 5); the buttons get the shared icon-button look.
 muteBtn.classList.add('ib');
 const lbBtn = document.getElementById('lbbtn') as HTMLButtonElement;
-lbBtn.innerHTML = ICON.trophy;
-lbBtn.classList.add('ib');
+lbBtn.insertAdjacentHTML('afterbegin', ICON.trophy);
 const lbClose = document.querySelector('#lb .close') as HTMLButtonElement | null;
 if (lbClose) {
   lbClose.innerHTML = ICON.close;
@@ -77,11 +75,22 @@ const modeBtns = Array.from(modeBox.querySelectorAll('button'));
 const notice = document.getElementById('notice') as HTMLParagraphElement; // detached in builds without stats
 if (!telemetryOn) document.querySelectorAll('.notice').forEach((p) => p.remove()); // only claim stats are sent when they are
 const shareBtn = document.getElementById('share') as HTMLButtonElement;
-const setModeLabel = () => modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === game.mode)));
+const playMode = document.querySelector('#play small') as HTMLElement;
+const dailyLeft = document.querySelector('#mode .left') as HTMLElement;
+const endlessBest = document.querySelector('#mode .best') as HTMLElement;
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) (document.querySelector('#play b') as HTMLElement).textContent = t('CLICK TO PLAY');
+const setModeLabel = () => {
+  modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === game.mode)));
+  playMode.textContent = t(game.mode === 'daily' ? 'Daily cave' : 'Endless');
+  const best = loadBest('endless').score;
+  endlessBest.textContent = best ? t('Best: {n}', { n: best }) : '';
+  dailyLeft.textContent = t('New cave: {t}', { t: hm(Math.ceil((864e5 - (Date.now() % 864e5)) / 60000)) });
+};
+setInterval(setModeLabel, 30000);
 setModeLabel();
-for (const b of [modeBox, shareBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
+modeBar.addEventListener('pointerdown', (e) => e.stopPropagation()); // its margin too: a near miss must not start a run
 function switchMode(m: Mode) {
-  saveName();
+  lb.discard();
   if (m === game.mode) return;
   void prefetchTicket(m).then(() => game.reseedIfIdle());
   game.setMode(m);
@@ -113,40 +122,6 @@ const layerExits = [layerExit(document.getElementById('lb')), layerExit(document
 // Canvas text uses the display font: once it has loaded, redraw the cached title with it.
 void document.fonts?.load('700 16px "Chakra Petch"').then(() => renderer.resize(), () => {});
 
-// Optional name (owner 2026-12-22: more runs reach the board). Not on the title (polish review 2, item 3: no form before
-// the first run): it shows after a run of 100+ while no name is saved, "Put 312 on today's board?". The same shared
-// name rules as the leaderboard panel; runs already played are sent once a name is set.
-const startName = document.getElementById('startname') as HTMLDivElement;
-const startForm = startName.querySelector('form') as HTMLFormElement;
-const startInput = startName.querySelector('input') as HTMLInputElement;
-const startHint = startName.querySelector('small') as HTMLElement;
-startName.querySelector('.priv')!.textContent = t('Saved with your score: this name and a random player ID.');
-let askedFor = -1; // the death the field was filled for
-let nameFocused = false;
-startName.addEventListener('pointerdown', (e) => e.stopPropagation());
-startInput.addEventListener('focus', () => (nameFocused = true));
-startInput.addEventListener('blur', () => setTimeout(() => (nameFocused = false), 150));
-startForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  if (!saveName(true)) {
-    startHint.textContent = t(nameHelp);
-    startHint.classList.add('msg');
-    return;
-  }
-  startInput.blur();
-  nameFocused = false;
-});
-/** Take the name in the field and post the waiting run. An unusable name is refused (strict) or the last one kept. */
-function saveName(strict = false): boolean {
-  if (!lb.asking()) return true;
-  const typed = startInput.value.trim();
-  const ok = !!typed && !!useName(typed);
-  if (strict && !ok) return false;
-  if (!getName()) return true; // no name yet: the run stays on the device until there is one
-  void lb.commit().then(() => flushPending());
-  return true;
-}
-
 // --- Input: pointerdown covers mouse, touch and pen without double-firing ---
 // Resume after a pause: a tap starts a 3-2-1 (display only); the game stays paused, so physics and replays don't change.
 const RESUME_MS = 1200;
@@ -158,6 +133,7 @@ function act(type: string) {
     if (!resumeAt) resumeAt = performance.now() + RESUME_MS;
     return;
   }
+  if (deathPanel.blocks()) return; // Submit or Don't submit first
   game.inputType = type;
   game.input();
   if (game.phase === 'run') portalRunStart();
@@ -175,6 +151,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter') {
     e.preventDefault();
+    if (!e.repeat && e.code === 'Enter') deathPanel.enter();
     if (!e.repeat) act('keyboard');
   } else if (debugAllowed && (e.code === 'KeyD' || e.code === 'Backquote')) {
     debug.toggle();
@@ -201,17 +178,10 @@ window.addEventListener('blur', pause);
 
 // Death panel 2.0 (HTML, src/deathpanel.ts): Play again, Share, Leaderboard and the mode switch. Retrying from it takes
 // the same path as a tap; a tap anywhere outside the card and Space / Enter still retry.
-const deathPanel = setupDeathPanel(game, renderer, {
+const deathPanel = setupDeathPanel(game, renderer, lb, {
   retry: (type) => act(type),
-  share: (b) => {
-    saveName();
-    void lb.commit().then(() => shareRun(b));
-  }, // src/groups.ts: best of today, challenge link
-  board: () => {
-    saveName();
-    void lb.commit().then(() => lbBtn.click());
-  },
-  boardOn: () => API !== null,
+  share: (b) => void lb.settled().then(() => shareRun(b)), // src/groups.ts: best of today, challenge link
+  board: () => void lb.settled().then(() => lbBtn.click()),
   setMode: switchMode,
   covered: () => lb.isOpen() || groupsOpen(),
 });
@@ -283,17 +253,8 @@ function frame(now: number) {
   const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   fadeShow(copyBtn, showCopy);
   // Bottom row: only on the ready screen (the death panel has its own buttons); it fades out as a run starts.
+  document.body.classList.toggle('ready', game.phase === 'ready' && !game.paused && !lb.isOpen() && !groupsOpen());
   fadeShow(modeBar, game.phase === 'ready' && !game.paused && !lb.isOpen(), 'flex');
-  // Name ask, inside the death panel: only after a run worth ranking, while no name is saved.
-  const runScore = Math.floor(game.score);
-  const askName = game.phase === 'dead' && lb.asking();
-  if (askName && askedFor !== game.deadAt) {
-    askedFor = game.deadAt;
-    startInput.value = getName();
-    startHint.textContent = t(game.mode === 'daily' ? "Put {n} on today's board?" : 'Put {n} on the board?', { n: runScore });
-    startHint.classList.remove('msg');
-  }
-  startName.style.display = askName ? 'flex' : 'none';
   muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'inline-flex'; // muting is allowed while paused
   const titleBtns = game.phase === 'ready' && !lb.isOpen() && !groupsOpen() ? 'inline-flex' : 'none';
   help.btn.style.display = titleBtns;

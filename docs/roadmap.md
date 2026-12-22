@@ -21,6 +21,12 @@ Go on when at least 60% of new players pass the first rock within 5 runs.
 - [ ] **Named depth marks (S):** First Rock, The Narrows, Deep Dark: "12 m from The Narrows", deepest place on the title. *Claude.*
 - [ ] **Personal records (S):** longest silence, best multiplier, days played this week (never a streak that resets). *Both.*
 
+- [ ] **Home-screen app, PWA (S):** installable from echopup.pages.dev, full screen, free. Web manifest + small service worker (our own site
+      only, not CrazyGames). Android can offer an install button; on iPhone people add it from the browser's Share menu, and it may start
+      with empty storage there (name and bests), so test that. Offline runs cannot be ranked. **The game suggests it itself:** a small "Add to home
+      screen" button on the result screen after a few runs, never on a first try. Android: opens the install prompt. iPhone: a short
+      picture guide (Share, then Add to Home Screen). Hidden once installed or dismissed. After the new screens. *Owner's idea.*
+
 ## 3. New mode: Levels
 - [ ] **Five test levels behind a private link (M).** 12-30 s each, start close to the action, one lesson each, generated and then
       hand-picked, finishing opens the next, offer to skip after 5 fails. *Both.*

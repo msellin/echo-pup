@@ -30,6 +30,7 @@ All px are logical (CSS) px; canvas backing = css × min(devicePixelRatio, 2). W
 - 0–60 ms: all on-screen walls snap to α 1; the struck segment (or whole rock) turns `#FF2D55`.
 - 50–350 ms: the bat breaks into shards and an expanding red ring (visual-review V10).
 - 0–230 ms: screen shake ±7 px decaying. No full-screen flash.
+- **Changed 2026-12-22: the start, submit and result screens follow docs/death-flow.md; it wins over older lines here.**
 - From 400 ms: the **death panel** (HTML, src/deathpanel.ts) over the revealed cave, then **one tap retries**: it
   resets and starts the run with its opening ping, the same as the first tap. (Until 2026-12-22 the restart tap only
   reset to a hover; reviews found that the extra stop breaks the retry loop.) Retry: the Play again button, a tap

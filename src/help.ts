@@ -1,5 +1,6 @@
 // "?" on the title: how to play in three pictures, big and plain enough for any age (owner 2026-12-22, after his mom
 // asked whether she has to press the lines). Markup and pictures are in index.html (#hp).
+import { t } from './i18n';
 import { ICON } from './icons';
 
 export function setupHelp() {
@@ -8,6 +9,9 @@ export function setupHelp() {
   const ok = root.querySelector('.ok') as HTMLButtonElement;
   const x = root.querySelector('.x') as HTMLButtonElement;
   x.innerHTML = ICON.close;
+  btn.setAttribute('aria-label', t('How to play'));
+  (btn.querySelector('.short') as HTMLElement).textContent = t('Help');
+  (btn.querySelector('.long') as HTMLElement).textContent = t('How to play');
   const isOpen = () => root.classList.contains('open');
   const close = () => {
     root.classList.remove('open');

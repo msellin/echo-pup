@@ -1,111 +1,183 @@
-// Death panel 2.0 (docs/polish-review-2.md item 1, docs/design.md §3): one HTML panel with the score, a cause chip,
-// a rank chip and real buttons. The canvas only decides where it goes (Renderer.drawDeathPanel keeps it off the fatal
-// rock and the bat). Display only: retry goes through the same Game.input() path as a tap.
-import { hm, t as tr } from './i18n';
+// After a run: two screens in one card (owner + UX review 2026-12-22, docs/death-flow.md).
+//   1 Submit: the score, the name, "Submit score as <name>" or "Don't submit". Opens by itself from ASK_FROM points.
+//   2 Result: whether the score was submitted, then Play again, Leaderboard, Share and the other mode.
+// The canvas only decides where the card goes (Renderer.drawDeathPanel keeps it off the fatal rock and the bat).
+// Display only: retry goes through the same Game.input() path as a tap.
+import { t as tr } from './i18n';
 import { CFG, clamp } from './config';
 import { Game } from './game';
 import { Mode } from './stats';
 import { Renderer } from './render';
 import { ICON } from './icons';
+import { cleanName, nameHelp } from './names';
+import { flushPending, getName, useName } from './net';
+import type { setupLeaderboard } from './leaderboard';
 
-const $ = <T extends HTMLElement>(root: HTMLElement, sel: string) => root.querySelector(sel) as T;
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-/** Time left until the next daily cave (UTC midnight). */
-function nextCave() {
-  const min = Math.ceil((864e5 - (Date.now() % 864e5)) / 60000);
-  return hm(min);
-}
+const ARM_S = 0.6; // after the death lock, the submit screen's buttons wait this long: late taps must not press them
+const CALM_MS = 300; // ...and this long after the last tap
 
 export interface DeathPanelHooks {
   retry: (inputType: string) => void;
   share: (btn: HTMLButtonElement) => void;
   board: () => void;
-  boardOn: () => boolean;
   setMode: (m: Mode) => void;
   /** Another overlay (leaderboard, group panel) is open on top: the panel stays, but keys belong to that overlay. */
   covered: () => boolean;
 }
 
-export function setupDeathPanel(game: Game, renderer: Renderer, hooks: DeathPanelHooks) {
+export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<typeof setupLeaderboard>, hooks: DeathPanelHooks) {
   const root = document.getElementById('dp') as HTMLDivElement;
-  const card = $<HTMLDivElement>(root, '.card');
-  const cause = $<HTMLSpanElement>(root, '.cause');
-  const bestChip = $<HTMLSpanElement>(root, '.newbest');
-  const scoreEl = $<HTMLDivElement>(root, '.score');
-  const silEl = $<HTMLElement>(root, '.sil');
-  const caveBox = $<HTMLDivElement>(root, '.cave');
-  const cdEl = $<HTMLElement>(root, '.cd');
-  const ctxEl = $<HTMLParagraphElement>(root, '.ctx');
-  const rankEl = $<HTMLDivElement>(root, '.rank');
-  const again = $<HTMLButtonElement>(root, '.again');
-  const shareBtn = $<HTMLButtonElement>(root, '.share');
-  const boardBtn = $<HTMLButtonElement>(root, '.board');
-  const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.seg button'));
+  const $ = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
+  const card = $<HTMLDivElement>('.card');
+  const bestChip = $('.newbest');
+  const statusEl = $('.status');
+  const statusHead = $('.status b');
+  const statusSub = $('.status span');
+  const statusIcon = $('.status i');
+  const late = $<HTMLButtonElement>('.late');
+  const scoreEl = $('.score');
+  const modeEl = $('.where');
+  const cause = $('.cause');
+  const label = $('label');
+  const ctxEl = $('.ctx');
+  const form = $<HTMLFormElement>('form');
+  const input = $<HTMLInputElement>('input');
+  const clear = $<HTMLButtonElement>('.clear');
+  const send = $<HTMLButtonElement>('.send');
+  const sendAs = $('.send small');
+  const no = $<HTMLButtonElement>('.decline');
+  const again = $<HTMLButtonElement>('.again');
+  const shareBtn = $<HTMLButtonElement>('.share');
+  const boardBtn = $<HTMLButtonElement>('.board');
+  const other = $<HTMLButtonElement>('.other');
+  const otherText = $('.other b');
 
-  // Icons (SVG, not emoji) in front of the labels.
   again.insertAdjacentHTML('afterbegin', ICON.replay);
   shareBtn.insertAdjacentHTML('afterbegin', ICON.share);
   boardBtn.insertAdjacentHTML('afterbegin', ICON.trophy);
-  for (const b of modeBtns) b.insertAdjacentHTML('afterbegin', b.dataset.mode === 'daily' ? ICON.calendar : ICON.infinity);
 
-  // The layer itself lets taps through (pointer-events: none), so a tap outside the card hits the canvas and retries.
+  const submitting = () => lb.screen() === 'submit' && lb.canSubmit();
+  // Late taps: a press counts only if the screen has been up for a moment and the tapping has stopped.
+  let lastPress = -1e9;
+  let pressOk = false;
+  const settledIn = () => game.time - game.deadAt >= CFG.deathLockS + ARM_S;
+  addEventListener(
+    'pointerdown',
+    () => {
+      const now = performance.now();
+      pressOk = settledIn() && now - lastPress > CALM_MS;
+      lastPress = now;
+    },
+    true,
+  );
+  const allowed = (e: MouseEvent) => (e.detail === 0 ? settledIn() : pressOk);
+
+  // The layer itself lets taps through (pointer-events: none), so a tap outside the card hits the canvas.
   card.addEventListener('pointerdown', (e) => e.stopPropagation());
   // Play again: on pointerdown, like a canvas tap (no click delay); keyboard activation comes as a click with detail 0.
   again.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     hooks.retry(e.pointerType || 'pointer');
   });
-  again.addEventListener('click', (e) => {
-    if (e.detail === 0) {
-      hooks.retry('keyboard');
+  again.addEventListener('click', (e) => e.detail === 0 && hooks.retry('keyboard'));
+  shareBtn.addEventListener('click', () => hooks.share(shareBtn));
+  boardBtn.addEventListener('click', () => hooks.board());
+  other.addEventListener('click', () => hooks.setMode(game.mode === 'daily' ? 'endless' : 'daily'));
+  no.addEventListener('click', (e) => {
+    if (!allowed(e)) return;
+    input.blur();
+    lb.decline();
+  });
+  late.addEventListener('click', () => lb.reopen());
+
+  const showErr = (s: string) => {
+    label.textContent = s || tr(game.mode === 'daily' ? "Name for today's board" : "Name for this week's board"); // same line, so nothing below it moves
+    form.classList.toggle('bad', !!s);
+  };
+  const nameChanged = () => {
+    const name = input.value.trim();
+    sendAs.textContent = name ? tr('{n} as {name}', { n: Math.floor(game.score), name }) : '';
+    sendAs.hidden = !name;
+    clear.hidden = !input.value;
+  };
+  input.addEventListener('input', () => {
+    showErr('');
+    nameChanged();
+  });
+  clear.addEventListener('click', () => {
+    input.value = '';
+    showErr('');
+    nameChanged();
+    input.focus();
+  });
+  // While typing, the link empties the field; otherwise it opens the field for another name.
+  const clearLabel = () => (clear.textContent = tr(document.activeElement === input ? 'Clear' : 'Not you?'));
+  input.addEventListener('focus', clearLabel);
+  input.addEventListener('blur', clearLabel);
+  let viaField = false;
+  input.addEventListener('keydown', (e) => (viaField = e.key === 'Enter'));
+  send.addEventListener('pointerdown', () => (viaField = false));
+  send.addEventListener('click', (e) => {
+    if (!viaField && !allowed(e)) e.preventDefault();
+    viaField = false;
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!submitting()) return;
+    const typed = input.value.trim();
+    if (!typed) {
+      showErr(`⚠ ${tr('Type your name first')}`);
+      return input.focus();
     }
+    if (!cleanName(typed) || !useName(typed)) {
+      showErr(tr(nameHelp));
+      return input.focus();
+    }
+    input.blur();
+    void lb.commit().then(() => flushPending());
   });
-  shareBtn.addEventListener('click', () => {
-    hooks.share(shareBtn);
-  });
-  boardBtn.addEventListener('click', () => {
-    hooks.board();
-  });
-  for (const b of modeBtns)
-    b.addEventListener('click', () => {
-      hooks.setMode(b.dataset.mode === 'daily' ? 'daily' : 'endless');
-    });
 
   let up = false;
   let shownFor = -1; // g.deadAt of the death the panel was filled for
-  let lastRank = '\0';
   let lastScore = -1;
+  let lastStatus = '';
+  let lastScreen = '';
   let popped = false;
+  let focused = false;
   let hideTimer = 0;
 
   function fill(score: number, isBest: boolean, prevBest: number) {
     const hit = game.hitSeg;
-    cause.textContent = tr(hit ? (hit.kind === 'spike' ? 'HIT A ROCK' : hit.kind === 'ceiling' ? 'TOO HIGH' : 'TOO LOW') : game.py < CFG.worldH / 2 ? 'TOO HIGH' : 'TOO LOW');
-    bestChip.textContent = isBest ? tr('NEW BEST +{n}', { n: score - prevBest }) : '';
+    cause.textContent = tr(hit?.kind === 'spike' ? 'You hit a rock' : (hit ? hit.kind === 'ceiling' : game.py < CFG.worldH / 2) ? 'You flew too high' : 'You flew too low');
+    bestChip.textContent = !isBest ? '' : prevBest ? tr('NEW BEST +{n}', { n: score - prevBest }) : tr('NEW BEST');
     bestChip.hidden = !isBest;
     card.classList.toggle('best', isBest);
-    // One context line: a friend's challenge, else how close to the best, else the best.
+    // A friend's challenge, if there is one for this cave.
     const target = game.mode === 'daily' ? renderer.challenge() : null;
-    const short = prevBest - score;
     let line = '';
-    let good = false;
     if (target) {
-      if (score > target.score) [line, good] = [tr("You beat {name}'s {n}", { name: target.name, n: target.score }), true];
-      else if (score === target.score) line = tr("Tied with {name}'s {n}", { name: target.name, n: target.score });
-      else line = tr("{d} short of {name}'s {n}", { d: target.score - score, name: target.name, n: target.score });
-    } else if (isBest) line = tr('Old best {n}', { n: prevBest });
-    else if (short > 0 && short <= prevBest * 0.25) line = tr('{n} short of your best', { n: short });
-    else if (prevBest > 0) line = tr('Best {n}', { n: game.best.score });
+      const v = { name: target.name, n: target.score, d: target.score - score };
+      line = tr(score > target.score ? "You beat {name}'s {n}" : score === target.score ? "Tied with {name}'s {n}" : "{d} short of {name}'s {n}", v);
+      ctxEl.classList.toggle('good', score > target.score);
+    } else {
+      ctxEl.classList.remove('good');
+      if (prevBest && !isBest) line = prevBest - score <= prevBest * 0.25 ? tr('{n} to beat your best', { n: prevBest - score + 1 }) : tr('Your best: {n}', { n: prevBest });
+    }
     ctxEl.textContent = line;
-    ctxEl.hidden = !line;
-    ctxEl.classList.toggle('good', good);
-    silEl.textContent = `${game.longestSilence.toFixed(1)}s`;
-    caveBox.hidden = game.mode !== 'daily';
-    modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === game.mode)));
-    lastRank = '\0';
+    const daily = game.mode === 'daily';
+    modeEl.textContent = tr(daily ? 'Daily cave' : 'Endless');
+    otherText.textContent = tr(daily ? 'Switch to Endless' : 'Try the daily cave');
+    other.querySelector('.ico')?.remove();
+    other.insertAdjacentHTML('afterbegin', daily ? ICON.infinity : ICON.calendar);
+    otherText.textContent += ' ›';
+    input.value = getName();
+    nameChanged();
+    showErr('');
     lastScore = -1;
+    lastStatus = '';
+    lastScreen = '';
     popped = false;
+    focused = false;
   }
 
   function setScore(n: number) {
@@ -119,14 +191,29 @@ export function setupDeathPanel(game: Game, renderer: Renderer, hooks: DeathPane
     scoreEl.setAttribute('aria-label', `Score ${n}`);
   }
 
-  function setRank(s: string) {
-    if (s === lastRank) return;
-    lastRank = s;
-    // A real rank ("#19 this week · #22 all time") is the cyan chip; any other note (offline, no name) is plain text.
-    const ranked = s.startsWith('#');
-    rankEl.className = `rank${ranked ? ' chip' : ''}`;
-    rankEl.hidden = !s;
-    rankEl.innerHTML = esc(s).replace(/🏆/g, `<span class="inl">${ICON.trophy}</span>`);
+  function setStatus() {
+    const s = lb.status();
+    const key = JSON.stringify(s) + lb.canSubmit();
+    if (key === lastStatus) return;
+    lastStatus = key;
+    if (s.kind === 'badname') showErr(tr('That name is not allowed. Try another.'));
+    const [cls, icon, head, sub]: string[] =
+      s.kind === 'sending'
+        ? ['wait', ICON.dots, tr('Sending score…'), tr('as {name}', { name: s.name })]
+        : s.kind === 'sent'
+          ? [s.best ? 'ok old' : 'ok', ICON.check, tr('{n} submitted as {name}', { n: Math.floor(game.score), name: s.name }), s.best ? tr('Still {rank} with {n}', { rank: s.ranks, n: s.best }) : s.ranks]
+          : s.kind === 'later'
+            ? ['later', ICON.dots, tr('Not sent yet'), tr("Sends when you're online")]
+            : s.kind === 'failed'
+              ? ['no', ICON.minus, tr('Not submitted'), s.reason]
+              : ['no', ICON.minus, tr('Not submitted'), ''];
+    statusEl.hidden = s.kind === 'off';
+    statusEl.className = `status on2 ${cls}`;
+    statusIcon.innerHTML = icon;
+    statusHead.textContent = head;
+    statusSub.textContent = sub;
+    statusSub.hidden = !sub;
+    late.hidden = !lb.canSubmit();
   }
 
   function show() {
@@ -138,6 +225,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, hooks: DeathPane
   function hide() {
     if (!up) return;
     up = false;
+    input.blur();
     root.classList.remove('open');
     root.classList.add('closing'); // 120 ms fade, then gone (index.html)
     hideTimer = window.setTimeout(() => root.classList.remove('closing'), 120);
@@ -145,6 +233,10 @@ export function setupDeathPanel(game: Game, renderer: Renderer, hooks: DeathPane
 
   return {
     isUp: () => up,
+    /** The submit screen is up: a tap beside the card, Space or a late tap must not start a run. */
+    blocks: () => (game.phase === 'dead' && submitting()) || lb.sinceResult() < 500,
+    /** Enter on the submit screen highlights the big button first; the next Enter presses it. */
+    enter: () => submitting() && send.focus(),
     /** Every frame, after the renderer drew (it has placed the panel). */
     tick() {
       const dead = game.phase === 'dead' && game.canRestart();
@@ -155,13 +247,24 @@ export function setupDeathPanel(game: Game, renderer: Renderer, hooks: DeathPane
       }
       const score = Math.floor(game.score);
       const prevBest = renderer.bestBefore;
-      const isBest = game.lastRunNewBest && prevBest > 0 && score >= 100;
+      const isBest = game.lastRunNewBest && score >= 100;
       if (shownFor !== game.deadAt) {
         shownFor = game.deadAt;
         fill(score, isBest, prevBest);
         setScore(0);
-        setRank(renderer.rankLine);
         show();
+      }
+      const screen = submitting() ? 'submit' : 'result';
+      if (screen !== lastScreen) {
+        card.dataset.screen = lastScreen = screen;
+        if (screen === 'submit') input.value ||= getName();
+        nameChanged();
+      }
+      setStatus();
+      // A keyboard and no name yet: the field is ready to type in. Never on touch, where it would cover the screen.
+      if (screen === 'submit' && !focused && settledIn()) {
+        focused = true;
+        if (!input.value && matchMedia('(hover: hover) and (pointer: fine)').matches) input.focus();
       }
       // Score counts up over 350 ms (ease-out), then a new best pops once (CSS, off with reduced motion).
       const u = clamp((game.time - game.deadAt - CFG.deathLockS) / 0.35, 0, 1);
@@ -173,19 +276,20 @@ export function setupDeathPanel(game: Game, renderer: Renderer, hooks: DeathPane
         scoreEl.classList.add('pop');
       }
       if (!isBest) scoreEl.classList.remove('pop');
-      setRank(renderer.rankLine);
-      if (!caveBox.hidden) cdEl.textContent = nextCave();
-      boardBtn.hidden = !hooks.boardOn();
       // Where to put it: the renderer keeps it off the fatal rock and the bat (one frame behind, the scene is frozen).
+      // With the on-screen keyboard open: at the top of what is left.
+      const vv = window.visualViewport;
+      const typing = !!vv && document.activeElement === input && vv.height < innerHeight - 100;
+      card.classList.toggle('typing', typing);
       renderer.deathBox = { w: card.offsetWidth, h: card.offsetHeight };
       const at = renderer.deathAt;
       card.style.visibility = at ? '' : 'hidden'; // the first frame, before it is placed
       if (at) {
         card.style.left = `${Math.round(at.x)}px`;
-        card.style.top = `${Math.round(at.y)}px`;
+        card.style.top = `${Math.round(typing ? vv!.offsetTop + 8 : at.y)}px`;
       }
     },
     /** Space / Enter while the panel is up: retry, unless a panel button has focus (it handles its own key). */
-    ownsKey: (e: KeyboardEvent) => up && !hooks.covered() && e.target instanceof HTMLElement && root.contains(e.target) && e.target.tagName === 'BUTTON',
+    ownsKey: (e: KeyboardEvent) => up && !hooks.covered() && e.target instanceof HTMLElement && root.contains(e.target) && e.target.tagName === 'BUTTON' && e.target.offsetParent !== null,
   };
 }

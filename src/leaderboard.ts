@@ -1,17 +1,22 @@
 // Leaderboard overlay (DOM, neon styled in index.html) + score submission after each death.
-import { hm, t } from './i18n';
+import { LANG, nth, hm, t } from './i18n';
 import { Game } from './game';
 import { Renderer } from './render';
-import { BoardTab, boardId } from './boards';
+import { BoardTab } from './boards';
 import type { RunRecord } from './game';
-import { API, Rank, SubmitResult, fetchBoard, flushPending, getName, keep, prefetchTicket, setName, setOnTicket, playerId, submit, takeTicket, ticketBusy } from './net';
-import { nameHelp } from './names';
-import { loadBest, todayUTC } from './stats';
+import { API, Rank, SubmitResult, fetchBoard, flushPending, getName, prefetchTicket, setOnTicket, submit, takeTicket, ticketBusy } from './net';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
-/** Runs from this score ask for a name on the death panel; shorter ones are posted under the current name. */
+/** From this score the submit screen opens by itself; shorter runs go straight to the result, with a Submit button. */
 export const ASK_FROM = 100;
+
+/** What happened to the run on the death panel. 'off' = no leaderboard in this build. */
+export type RunStatus =
+  | { kind: 'off' | 'not' | 'badname' }
+  | { kind: 'sending' | 'later'; name: string }
+  | { kind: 'sent'; name: string; ranks: string; best: number }
+  | { kind: 'failed'; reason: string };
 
 export function setupLeaderboard(game: Game, renderer: Renderer) {
   const root = $<HTMLDivElement>('#lb');
@@ -20,12 +25,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   const podium = root.querySelector('.podium') as HTMLDivElement;
   const list = root.querySelector('ol') as HTMLOListElement;
   const you = root.querySelector('.you') as HTMLDivElement;
-  const hint = root.querySelector('.hint') as HTMLDivElement;
   const tabNote = root.querySelector('.tabnote') as HTMLDivElement;
-  const form = root.querySelector('form') as HTMLFormElement;
-  const nbText = form.querySelector('.nb-text') as HTMLSpanElement;
-  const input = form.querySelector('input') as HTMLInputElement;
-  const nbBtn = form.querySelector('button') as HTMLButtonElement;
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tabs button'));
   let tab: BoardTab = game.mode === 'daily' ? 'daily' : 'week';
   let open = false;
@@ -37,15 +37,11 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   root.addEventListener('keydown', (e) => e.stopPropagation());
 
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const rankText = (ranks: Record<string, Rank | null> | undefined) => {
+  const rankText = (ranks: Record<string, Rank | null> | undefined, place: boolean) => {
     if (!ranks) return '';
-    const parts: string[] = [];
-    for (const [b, r] of Object.entries(ranks)) {
-      if (!r) continue;
-      const label = b.startsWith('daily') ? 'today' : b.startsWith('week') ? 'this week' : 'all time';
-      parts.push(`#${r.rank} ${t(label)}`);
-    }
-    return parts.join(' · ');
+    // The first board only (today, or this week for Endless): all time is on the leaderboard itself.
+    for (const [b, r] of Object.entries(ranks)) if (r) return `${nth(r.rank)}${place ? ` ${t('place')}` : ''} ${t(b.startsWith('daily') ? 'today' : b.startsWith('week') ? 'this week' : 'all time')}`;
+    return '';
   };
   // Time to the next UTC midnight, when the daily cave changes.
   const untilNewCave = () => {
@@ -58,18 +54,6 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     tabNote.textContent = tab === 'daily' ? t("Today's cave · new cave in {t}", { t: untilNewCave() }) : t(tab === 'week' ? 'Endless · best run this week' : 'Endless · best run ever');
   };
   const BAT = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><path fill="#FFF04D" transform="translate(60 60) scale(1.5) translate(-60 -60)" d="M56 55l-2-7 5 5h2l5-5-2 7c2 1 2 3 2 5 6-6 14-8 22-4-6 2-8 6-8 10-4-3-9-3-12 0-2-3-5-4-8-4s-6 1-8 4c-3-3-8-3-12 0 0-4-2-8-8-10 8-4 16-2 22 4 0-2 0-4 2-5z"/></svg>`;
-
-  function nameRow(mine: number) {
-    const name = getName();
-    form.classList.remove('edit');
-    form.hidden = !!name; // names change after a run, on the death panel (each name is its own row)
-    input.value = '';
-    nbBtn.textContent = t('Add name');
-    nbText.innerHTML =
-      mine > 0
-        ? t(tab === 'daily' ? 'Your best today: {n} — add a name to rank' : 'Your best: {n} — add a name to rank', { n: `<b>${mine}</b>` })
-        : t('Add a name to put your runs on the board');
-  }
 
   async function render() {
     seen?.disconnect();
@@ -87,9 +71,6 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     tabs.forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
     subLine();
     const name = getName();
-    // No name yet: the player's own local best (not ranked) goes in the name row, so naming has a visible payoff.
-    const mine = name ? 0 : shown === 'daily' ? loadBest('daily', todayUTC()).score : shown === 'all' ? loadBest('endless').score : 0;
-    nameRow(mine);
     podium.innerHTML = '';
     list.innerHTML = '<li class="gap">' + t('loading…') + '</li>';
     const data = await fetchBoard(shown);
@@ -102,7 +83,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     if (!data.top.length) {
       const msg =
         shown === 'daily' ? "No one has flown today's cave yet." : shown === 'week' ? 'No Endless runs this week yet.' : 'No Endless runs yet.';
-      const first = mine > 0 ? t('Add a name and your {n} takes #1.', { n: mine }) : t('Your first run takes #1.');
+      const first = t('Your first run takes #1.');
       const play = shown === 'daily' ? "Play today's cave" : 'Play Endless';
       list.innerHTML = `<div class="empty">${BAT}<div><p>${t(msg)}<br>${first}</p><button class="play">${t(play)}</button></div></div>`;
       list.querySelector('.play')!.addEventListener('click', () => {
@@ -147,7 +128,6 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     pickTab = !t;
     if (t) tab = t;
     open = true;
-    hint.textContent = '';
     root.classList.add('open');
     void render();
   }
@@ -155,7 +135,6 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     open = false;
     seen?.disconnect();
     root.classList.remove('open');
-    input.blur();
   }
 
   btn.addEventListener('click', () => show(game.mode === 'daily' ? 'daily' : undefined));
@@ -163,31 +142,6 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   root.addEventListener('click', (e) => e.target === root && close());
   tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab as BoardTab)));
   setInterval(() => open && !pickTab && subLine(), 30000);
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!form.classList.contains('edit')) {
-      // First tap opens the field in place of the text.
-      form.classList.add('edit');
-      nbBtn.textContent = t('Save');
-      input.focus();
-      input.select();
-      return;
-    }
-    if (!setName(input.value)) {
-      hint.textContent = t(nameHelp); // checked here with the server's own rules, nothing is lost
-      return;
-    }
-    hint.textContent = t('Saved.');
-    input.blur();
-    const r = await flushPending();
-    if (r && !r.ok && r.error === 'name') {
-      hint.textContent = t('That name is not allowed. Try another.');
-      return;
-    }
-    if (r?.ok) renderer.rankLine = rankText(r.ranks);
-    void render();
-  });
-
   if (enabled) {
     game.ticketFor = takeTicket;
     setOnTicket(() => game.reseedIfIdle());
@@ -196,75 +150,84 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     void flushPending();
   }
   let deaths = 0;
-  let waiting: RunRecord | null = null; // a finished run whose name is still open on the death panel
+  let waiting: RunRecord | null = null; // the run on the death panel, while it is not submitted
   let sending: Promise<SubmitResult> | null = null;
-  /** Where this run would land, before it is posted: counted from the public top list. */
-  async function preview(rec: RunRecord, id: number) {
-    const tabs: BoardTab[] = rec.mode === 'daily' ? ['daily'] : ['week', 'all'];
-    const boards = await Promise.all(tabs.map(fetchBoard));
-    if (id !== deaths || waiting !== rec) return;
-    const ranks: Record<string, Rank> = {};
-    boards.forEach((b, i) => {
-      if (!b) return;
-      const rank = b.top.filter((r) => r.score >= rec.score && !r.me).length + 1;
-      if (rank <= b.top.length || b.top.length < 10) ranks[boardId(tabs[i])] = { rank, score: rec.score, total: b.top.length };
-    });
-    renderer.rankLine = rankText(ranks);
-  }
-  const messages: Record<string, string> = {
-    noname: t('Add a name in 🏆 today to get ranked'),
-    unranked: t('Not ranked: no leaderboard connection at start'),
-    tuned: t('Tuned with ?debug, not ranked'),
-    offline: t('Offline: score will be sent later'),
-    'slow down': t('Busy: score will be sent later'),
-    expired: t('Ticket expired: run not ranked'),
-    'ticket used': t('Already ranked from another tab'),
-    'old version': t('New version out: refresh to rank'),
-    name: t('Name not allowed: pick another in 🏆'),
+  let screen: 'submit' | 'result' = 'result';
+  let status: RunStatus = { kind: 'off' };
+  let movedAt = -1e9; // when the submit screen gave way to the result (a double tap must not start a run)
+  const toResult = (st: RunStatus) => {
+    screen = 'result';
+    status = st;
+    movedAt = performance.now();
   };
+  const reasons: Record<string, string> = {
+    unranked: t('no connection when the run started'),
+    tuned: t('?debug was on'),
+    expired: t('it waited too long'),
+    'ticket used': t('already sent from another tab'),
+    'old version': t('a new version is out, refresh the page'),
+  };
+  const failed = (e: string): RunStatus => ({ kind: 'failed', reason: reasons[e] ?? t('the server refused it') });
 
   return {
     isOpen: () => open,
     close,
-    async onDeath() {
-      renderer.rankLine = '';
-      const id = ++deaths;
-      const rec = game.lastRecord;
-      if (!enabled || !rec || rec.score <= 0) return;
-      if (game.tuned) {
-        renderer.rankLine = messages.tuned;
-        return;
-      }
+    onDeath() {
+      deaths++;
+      sending = null;
       waiting = null;
-      if (rec.ticket && rec.score >= ASK_FROM) {
-        // Arcade style: the name is asked (last one filled in) before the score is posted. Kept on the device meanwhile,
-        // so closing the page loses nothing: it is sent under the current name next time.
-        keep(getName() ? { ...rec, who: { id: playerId, name: getName() } } : rec);
-        waiting = rec;
-        return void preview(rec, id);
-      }
-      const r = await submit(rec);
-      if (id !== deaths || game.phase === 'run') return; // a newer run already started: don't show a stale rank
-      if (r.ok) renderer.rankLine = rankText(r.ranks);
-      else renderer.rankLine = messages[r.error ?? ''] ?? '';
+      screen = 'result';
+      status = { kind: 'off' };
+      movedAt = -1e9;
+      const rec = game.lastRecord;
+      if (!enabled || !rec) return;
+      if (game.tuned || !rec.ticket) return void (status = failed(game.tuned ? 'tuned' : 'unranked'));
+      status = { kind: 'not' };
+      if (rec.score <= 0) return;
+      waiting = rec; // nothing is stored or posted until Submit, so a run can never land under someone else's name
+      if (rec.score >= ASK_FROM) screen = 'submit';
     },
-    /** The name is still open for the run on the death panel. */
-    asking: () => waiting !== null,
-    /** Post the waiting run under the current name (Save, retry, Share, leaderboard, mode switch). */
+    screen: () => screen,
+    status: () => status,
+    canSubmit: () => waiting !== null,
+    /** Milliseconds since the submit screen was left. */
+    sinceResult: () => performance.now() - movedAt,
+    decline: () => toResult({ kind: 'not' }),
+    /** "Submit score" on the result screen: a short run, or a change of mind. */
+    reopen() {
+      if (waiting) screen = 'submit';
+    },
+    /** A new run or another mode: a run that was not submitted is gone. */
+    discard() {
+      waiting = null;
+    },
+    /** Resolves when a submitted run has reached the server (Share and the leaderboard need it there). */
+    settled: (): Promise<unknown> => sending ?? Promise.resolve(),
+    /** Post the run under the current name (only the Submit button gets here). */
     commit(): Promise<unknown> {
       const rec = waiting;
-      if (!rec || !getName()) return sending ?? Promise.resolve();
+      const name = getName();
+      if (!rec || !name) return sending ?? Promise.resolve();
       waiting = null;
       const id = deaths;
+      toResult({ kind: 'sending', name });
       sending = submit(rec);
       return sending.then((r) => {
         if (id !== deaths || game.phase === 'run') return;
-        renderer.rankLine = r.ok ? rankText(r.ranks) : messages[r.error ?? ''] ?? '';
+        if (r.error === 'name') {
+          waiting = rec; // refused by the server: ask again
+          screen = 'submit';
+          status = { kind: 'badname' };
+        } else if (r.ok) {
+          const rows = Object.values(r.ranks ?? {}).filter((x): x is Rank => !!x);
+          const best = Math.min(...rows.map((x) => x.score)); // the lowest board best: above this run = nothing changed
+          status = { kind: 'sent', name, ranks: rankText(r.ranks, LANG === 'et' || !(rows.length && best > rec.score)), best: rows.length && best > rec.score ? best : 0 };
+        } else if (r.error === 'offline' || r.error === 'slow down' || /^5/.test(r.error ?? '')) status = { kind: 'later', name };
+        else status = failed(r.error ?? '');
       });
     },
     tick() {
       btn.style.display = enabled ? 'inline-flex' : 'none';
-      if (game.phase === 'run') renderer.rankLine = '';
     },
   };
 }

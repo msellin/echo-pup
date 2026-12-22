@@ -1,6 +1,9 @@
 # Echo Pup: handover (updated 2026-12-22 evening, before the Claude account switch)
 
 ## START HERE
+**New start, submit and result screens are live (2026-12-22), see `docs/death-flow.md`.** Next: soft walls in the opening (docs/roadmap.md §1),
+start approved by the owner. Not tried yet on a real phone with the keyboard open.
+
 Nothing is half-built: all work is committed, pushed and live at https://echopup.pages.dev. No session needs to continue.
 
 **The owner shared the link with some people on 2026-12-22 in the evening.** So first look at how they got on: `npm run results`

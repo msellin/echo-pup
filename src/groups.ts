@@ -223,7 +223,7 @@ function takeName(): string | null {
 /** Save a name typed in a group form, only once the server accepted the action. */
 function keepName(name: string) {
   if (getName()) return;
-  if (setName(name)) void flushPending(); // runs played before the name was set go to the boards now
+  setName(name);
 }
 
 // --- Views ------------------------------------------------------------------------------------------------------

@@ -84,7 +84,7 @@ export function useName(n: string): string | null {
   write('ping.player.v1', playerId);
   return setName(c);
 }
-export const clearName = () => write('ping.name.v1', null);
+const clearName = () => write('ping.name.v1', null);
 
 // --- Seed tickets: the server picks each ranked run's seed. One is fetched ahead, so restarts stay instant. ---
 interface Held {
@@ -169,9 +169,9 @@ export interface SubmitResult {
   ranks?: Record<string, Rank | null>;
 }
 
-// Runs not on the board yet (no name, offline, rate-limited). Sent when possible; never dropped for a name problem.
+// Runs saved with a name but not on the board yet (offline, rate-limited). Sent when possible, always under that name.
 const PENDING = 'ping.pending.v2';
-/** `who`: the player a waiting run belongs to, once a name was set; without it the run goes to the next name. */
+/** `who`: the player a run belongs to, fixed when Save was pressed. */
 type Kept = RunRecord & { who?: { id: string; name: string } };
 const me = () => (getName() ? { id: playerId, name: getName() } : undefined);
 /** The player a ticket was issued to (its first part is readable; only the server can sign it). */
@@ -185,7 +185,7 @@ const ticketOwner = (ticket: string): string | undefined => {
 const getPending = (): Kept[] => {
   try {
     const v = JSON.parse(read(PENDING) ?? '[]');
-    return Array.isArray(v) ? v.filter((r) => r && r.build === BUILD_ID && r.ticket) : [];
+    return Array.isArray(v) ? v.filter((r) => r && r.build === BUILD_ID && r.ticket && r.who) : [];
   } catch {
     return [];
   }
@@ -193,7 +193,7 @@ const getPending = (): Kept[] => {
 const same = (a: RunRecord, b: RunRecord) => a.ticket === b.ticket;
 // Which boards a run counts for: each daily is its own board; endless runs share week + all-time.
 const slot = (r: Kept) => (r.mode === 'daily' ? `daily:${r.day}` : 'endless') + (r.who ? `:${r.who.id}` : '');
-export function keep(rec: Kept) {
+function keep(rec: Kept) {
   const list = getPending().filter((r) => !same(r, rec));
   list.push(rec);
   // Keep the best unsent run per board (a lower one can never change it), and at most 12 boards (newest days).
@@ -215,10 +215,8 @@ export async function submit(kept: Kept): Promise<SubmitResult> {
   if (outdated) return { ok: false, error: 'old version' };
   if (!rec.ticket || rec.score <= 0) return { ok: false, error: 'unranked' };
   const mine: Kept = { ...rec, who };
-  if (!who) {
-    keep(rec);
-    return { ok: false, error: 'noname' };
-  }
+  if (!who) return { ok: false, error: 'noname' };
+  keep(mine); // stored first, so closing the page while it is sent loses nothing
   try {
     const res = await fetch(`${API}/api/score`, {
       method: 'POST',
@@ -237,8 +235,8 @@ export async function submit(kept: Kept): Promise<SubmitResult> {
     }
     const err = j.error ?? String(res.status);
     if (err === 'name') {
-      if (who.id === playerId) clearName(); // the server refused it: ask again, keep the run
-      keep(rec);
+      if (who.id === playerId) clearName(); // the server refused it: the death panel asks again
+      drop(rec);
     } else if (err === 'old version') {
       outdated = true;
       drop(rec);
@@ -251,7 +249,7 @@ export async function submit(kept: Kept): Promise<SubmitResult> {
   }
 }
 
-/** Retry runs that could not be sent before (on load and after a name is set). Returns the best result. */
+/** Retry saved runs that could not be sent before (on load and after a Save). Returns the best result. */
 export async function flushPending(): Promise<SubmitResult | null> {
   let best: SubmitResult | null = null;
   for (const r of getPending()) {

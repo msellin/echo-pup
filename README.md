@@ -25,7 +25,7 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
 | src/audio.ts | procedural Web Audio sounds |
 | src/stats.ts | localStorage run log + "Copy my results" |
 | src/groups.ts | group boards, challenge links, Share (all DOM built there, same neon panel look as the leaderboard) |
-| src/deathpanel.ts | the HTML death panel (score, cause and rank chips, Play again, Share, Leaderboard, mode) |
+| src/deathpanel.ts | the submit and result screens after a run (docs/death-flow.md) |
 | src/icons.ts | the SVG icon set (no emoji in the UI) |
 | src/ui.ts | shared overlay motion (exit fades, bottom-row fades) and the UI click-sound hook |
 | art/fonts/ | Chakra Petch 600/700, subset woff2, inlined by build.mjs (licence: art/fonts/OFL.txt) |
@@ -285,12 +285,12 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
 - New player-facing text: write it as `t('English text')` and add the Estonian line to the table.
 
 ## Names, arcade style (owner 2026-12-22)
-- After a run of 100+ the death panel asks for a name with the last one filled in; Save, Play again, Share, Leaderboard
-  or a mode switch posts the run under the name in the field. Shorter runs post under the current name at once.
+- After a run of 100+ a submit screen asks for a name with the last one filled in. Only "Submit score" posts a run; the result
+  screen then says whether it was submitted. Shorter runs go to the result, with a small Submit button. See docs/death-flow.md.
 - Every name typed on a device is its own player id (`ping.ids.v1`, `useName` in src/net.ts), so friends can take turns
   and each name keeps one row per board with its best score. Typing a name used before on that device returns to its row.
 - `/api/score` takes `by`: the player the ticket was issued to, when the score goes to another name on the same device.
-- Until the run is posted the rank chip is a preview counted from the public top list. There is no Rename any more.
+- There is no rank preview and no Rename.
 
 ## Address: echopup.pages.dev (2026-12-22)
 - A Pages project (`edge/pages`) that forwards every request to the game Worker `ping`, as `edge/echopup` did before.
