@@ -22,3 +22,18 @@ function pickTagline(): number {
 }
 export const TAGLINE = pickTagline();
 export const ARROW = params.has('arrow');
+
+/** Touch phone/tablet held upright: suggest landscape (shows more cave ahead). Shown for the first 5 visits only.
+ *  Uses the pointer media query, not touch events (CrazyGames asks games not to sniff ontouchstart/maxTouchPoints). */
+export const ROTATE_HINT = (() => {
+  const mm = (globalThis as { matchMedia?: (q: string) => { matches: boolean } }).matchMedia;
+  if (!loc || !mm) return false;
+  try {
+    if (!mm.call(globalThis, '(pointer: coarse)').matches) return false;
+    const n = Number(localStorage.getItem('ping.rotateHint') ?? 0);
+    localStorage.setItem('ping.rotateHint', String(n + 1));
+    return n < 5;
+  } catch {
+    return false;
+  }
+})();

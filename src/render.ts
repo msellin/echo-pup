@@ -1,7 +1,7 @@
 import { CFG, clamp } from './config';
 import { Seg, distPS } from './cave';
 import { Game } from './game';
-import { ARROW, TAGLINE, TAGLINES } from './variant';
+import { ARROW, ROTATE_HINT, TAGLINE, TAGLINES } from './variant';
 
 // Palette and timings: docs/design.md, upgraded per docs/visual-review.md (items noted as V1..V13).
 const COL = {
@@ -592,6 +592,7 @@ export class Renderer {
         const th = (this.title.height / this.dpr) * fit;
         ctx.drawImage(this.title, W / 2 - tw / 2, H * (portrait ? 0.2 : 0.32) - th / 2, tw, th);
         this.text(TAGLINES[TAGLINE], W / 2, H * (portrait ? 0.2 : 0.32) + th / 2 + 6, portrait ? 15 : 17, COL.hud, 'center', 0.85);
+        if (ROTATE_HINT && portrait) this.text('↻ Turn your screen sideways to see further ahead', W / 2, H * 0.2 + th / 2 + 30, 13, COL.hud2, 'center', 0.9);
         const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
         this.text('TAP TO PING', W / 2, H * 0.68, 18, COL.hud, 'center', a);
         if (this.statsNotice) this.text('Anonymous play stats are sent to help improve the game', W / 2, H - 92 - this.safeTop, 11, COL.hud2, 'center', 0.8);

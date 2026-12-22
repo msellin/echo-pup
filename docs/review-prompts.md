@@ -121,6 +121,22 @@ WHAT I WANT FROM YOU
 5. What to measure to know it worked (with numbers that would count as success for a group this size).
 6. What NOT to do: things that would feel spammy, unfair, childish, or would make the game worse.
 
+7. Seasons, holiday themes and choosing your bat: do these make people play longer, and how would you do them here?
+   Ideas to evaluate (add your own; use real examples such as Angry Birds' seasonal episodes, Fortnite/Clash
+   seasons, Pokémon GO events, Wordle-style daily rituals, and say what is known to have worked):
+   - Seasons: a 4–8 week season with its own leaderboard and a reset, a season "Open" event at the end.
+   - Holiday caves: Christmas, Halloween, New Year, summer: a themed look and maybe a themed daily cave.
+   - Choosing a bat: colours, ears, small hats or patterns; unlocked by playing (streaks, PRs, season rank) or
+     simply picked. Would CrossFitters care? Would box colours/team bats help the group feel?
+   Hard rules any proposal must keep (these are what make the game fair and readable):
+   - Looks only: a skin or theme never changes the hit size, physics or score.
+   - Cyan means wall, magenta means rock, red means crash, green means multiplier: skins and themes must not use
+     those colours, and must not hide or blur them.
+   - The cave stays dark until you ping and fades back: no theme may light the cave permanently.
+   - No paid items or ads tied to skins for now; no accounts (unlocks would live on the device).
+   For each idea: expected effect on returning players, build cost for a solo developer (small/medium/large),
+   risks, and whether to do it now, after the first month, or never.
+
 FORMAT
 - Start with a 5-line recommendation: the first 3 things to build, in order, and the first post.
 - Then sections 1–6. Be specific (numbers, wording, screens). Mark guesses as guesses.

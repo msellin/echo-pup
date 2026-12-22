@@ -178,3 +178,6 @@ title screen says so. Leaderboard names show up in the report if the player set 
   letter there). Tapping anywhere else starts the game as before, so the one-tap start is unchanged.
 - `docs/review-prompts.md` Prompt 4: research prompt for making the game more challenging and a community thing in a
   CrossFit Facebook group.
+- Touch screens held upright show "↻ Turn your screen sideways to see further ahead" under the tagline for the first
+  5 visits (landscape shows more cave ahead). Detected with the `(pointer: coarse)` media query, as CrazyGames asks.
+  Checked by eye: phone 375x812 upright, tablet 768x1024 upright (title + mid-run), 1024x768 sideways.
