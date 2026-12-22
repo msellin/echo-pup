@@ -1,7 +1,7 @@
 # A mode with power-ups and curses: replies to Prompt 6 (docs/review-prompts.md)
 
 Full replies: `docs/replies/2026-12-22-power-ups-chatgpt.md` and `docs/replies/2026-12-22-power-ups-claude.md`.
-Tasks: `docs/roadmap.md`, section 4. ChatGPT could not play the game; Claude did a few slow and scripted runs.
+Tasks: `docs/roadmap.md`, section 6. ChatGPT could not play the game; Claude did a few slow and scripted runs.
 
 ## Where the two agree
 1. **Test small, don't build the mode yet.** Order: fix the first seconds, then five Levels, then this.
@@ -51,6 +51,7 @@ silence, -1 per tap. The figures below are calculated for perfectly steady taps;
 Not checked by us: the links in both replies, names against other games, how any of this feels.
 Claude's run in the live stats: Endless, 22 Dec, score 61. Leave it out.
 
-## Our recommendation
-Moths only, first: 10 x multiplier, seen when pinged, behind a hidden link with no leaderboard. The same moths go into Levels, so the
-work is used either way. Add Hush and one-tap Soft Wings only if friends choose the moth version on their own.
+## Outcome
+**Owner (2026-12-22): add nothing to the game for now; keep people engaged with different levels and caves.** Both replies also put Levels
+before pickups, so this mode is parked. If it comes back: moths only first (10 x multiplier, seen when pinged, hidden link, no
+leaderboard), then Hush and one-tap Soft Wings only if friends choose the moth version on their own.

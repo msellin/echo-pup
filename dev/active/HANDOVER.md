@@ -16,7 +16,8 @@ Owner has two "Margus" rows again on today, week and all time (his phone is a se
 `docs/roadmap.md` (first section). Owner: "store it all in the roadmap, then we see what to develop further". Nothing approved yet.
 Our recommendation is the first task: soft walls in the opening. It replaces the older "gentler start" (slower clock) idea.
 **Power-up mode (owner's idea): both Prompt 6 replies are in (2026-12-22).** Compared in `docs/power-ups-review.md`, tasks in
-`docs/roadmap.md` section 4. Both say: soft start, then Levels, then test this small. Our pick: moths only first. Not approved.
+`docs/roadmap.md` section 6. **Owner's direction: keep the game simple, no pickups now, engage people with levels and different caves.**
+Order: soft walls, then five Levels that differ only by cave shape. Building either still needs the owner's OK.
 **Real people so far, without the owner and test runs:** 8 phone players. 4 never lasted 4 seconds (one of them tried 27 times), 4 did
 well (290, 1002, 1738, 2284).
 **CrazyGames kit is final for this version** (privacy line in, six statements listed in `docs/crazygames.md`, two not true or not checked
