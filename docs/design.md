@@ -107,3 +107,17 @@ A brand-new player's first run: if the bat, left alone, would hit the floor with
 clock slows to 30% and "TAP TO FLY UP" pulses above the bat until they tap. Once per run, never for a player with a
 best. Clock only; physics, scores and replays unchanged. Numbers: docs/sim-opening-rescue.md.
 
+
+## Leaderboard panel (2026-12-22, polish review 2 item 9)
+`#lb` in index.html, logic in src/leaderboard.ts. Top to bottom: title, one sub-line per tab ("Today's cave · new cave
+in 9h 34m", counted to the next UTC midnight; "Endless · best run this week / ever"), a 40 px segmented control
+(Today / This week / All time), then one scroll area: a podium of the top three as cards (order 2 · 1 · 3, 1st raised
+12 px; gold `#FFF04D`, cyan, magenta edges and score) and ranks 4+ as rows. Player tags (`#xxxxxx`, 11 px, 50 %
+opacity) show only when two shown names are equal (case-insensitive). Under the scroll area one line holds the pinned
+"You · #23 of 30 · score" row (green outline; hidden while your own row or card is in view, via IntersectionObserver)
+and the name row: unnamed it reads "Your best today: 312 — add a name to rank" (or "Add a name to put your runs on the
+board") with a 44 px yellow "Add name" button that opens the field in place; named it is a "Rename" button. Empty board:
+a 120 px SVG bat with three pulsing sonar rings, "No one has flown today's cave yet. Your first run takes #1." and a
+cyan "Play today's cave" / "Play Endless" button that switches mode and closes the panel. Height ≤ 640 px: compact
+group button, no stats notice; ≤ 520 px (landscape phones): 560 px wide panel, single-line podium cards, empty state
+side by side. The group-board entry (`#glb`) is still inserted by src/groups.ts above the notice.

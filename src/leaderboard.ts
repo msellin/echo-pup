@@ -11,15 +11,21 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 export function setupLeaderboard(game: Game, renderer: Renderer) {
   const root = $<HTMLDivElement>('#lb');
   const btn = $<HTMLButtonElement>('#lbbtn');
+  const body = root.querySelector('.body') as HTMLDivElement;
+  const podium = root.querySelector('.podium') as HTMLDivElement;
   const list = root.querySelector('ol') as HTMLOListElement;
+  const you = root.querySelector('.you') as HTMLDivElement;
   const hint = root.querySelector('.hint') as HTMLDivElement;
-  const tabNote = root.querySelector('.tabnote') as HTMLDivElement | null;
+  const tabNote = root.querySelector('.tabnote') as HTMLDivElement;
   const form = root.querySelector('form') as HTMLFormElement;
+  const nbText = form.querySelector('.nb-text') as HTMLSpanElement;
   const input = form.querySelector('input') as HTMLInputElement;
+  const nbBtn = form.querySelector('button') as HTMLButtonElement;
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tabs button'));
   let tab: BoardTab = game.mode === 'daily' ? 'daily' : 'week';
   let open = false;
   let pickTab = false; // endless opening: All time while this week's board is still thin (< 10 entries), else This week
+  let seen: IntersectionObserver | null = null; // hides the pinned "You" row while your own row is in view
 
   const enabled = API !== null;
   for (const el of [root, btn]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -36,10 +42,38 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     }
     return parts.join(' · ');
   };
+  // Time to the next UTC midnight, when the daily cave changes.
+  const untilNewCave = () => {
+    const now = new Date();
+    const m = Math.max(1, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime()) / 60000));
+    return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+  };
+  // Week and all time are Endless boards: say so, or a daily score above the all-time #1 looks like a bug.
+  const subLine = () => {
+    tabNote.textContent = tab === 'daily' ? `Today's cave · new cave in ${untilNewCave()}` : `Endless · ${tab === 'week' ? 'best run this week' : 'best run ever'}`;
+  };
+  const BAT = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><path fill="#FFF04D" transform="translate(60 60) scale(1.5) translate(-60 -60)" d="M56 55l-2-7 5 5h2l5-5-2 7c2 1 2 3 2 5 6-6 14-8 22-4-6 2-8 6-8 10-4-3-9-3-12 0-2-3-5-4-8-4s-6 1-8 4c-3-3-8-3-12 0 0-4-2-8-8-10 8-4 16-2 22 4 0-2 0-4 2-5z"/></svg>`;
+
+  function nameRow(mine: number) {
+    const name = getName();
+    form.classList.remove('edit');
+    form.classList.toggle('named', !!name);
+    input.value = name;
+    nbBtn.textContent = name ? 'Rename' : 'Add name';
+    const when = tab === 'daily' ? 'today' : 'run';
+    nbText.innerHTML = name
+      ? `Playing as <b>${esc(name)}</b>`
+      : mine > 0
+        ? `Your best ${when}: <b>${mine}</b> — add a name to rank`
+        : 'Add a name to put your runs on the board';
+  }
 
   async function render() {
+    seen?.disconnect();
+    you.hidden = true;
     if (pickTab) {
       tabs.forEach((t) => t.classList.remove('on'));
+      podium.innerHTML = '';
       list.innerHTML = '<li class="gap">loading…</li>';
       const week = await fetchBoard('week');
       if (!open || !pickTab) return; // closed, or a tab was chosen meanwhile
@@ -48,34 +82,61 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     }
     const shown = tab;
     tabs.forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
-    // Week and all time are Endless boards: say so, or a daily score above the all-time #1 looks like a bug.
-    if (tabNote) tabNote.textContent = tab === 'daily' ? 'Daily cave: the same cave for everyone today' : `Endless mode · ${tab === 'week' ? 'best run this week' : 'best run ever'}`;
+    subLine();
     const name = getName();
-    input.value = name;
-    form.querySelector('button')!.textContent = name ? 'Rename' : 'Save';
-    if (!name) hint.textContent = 'Pick a name to put your best runs on the world board.';
+    // No name yet: the player's own local best (not ranked) goes in the name row, so naming has a visible payoff.
+    const mine = name ? 0 : shown === 'daily' ? loadBest('daily', todayUTC()).score : shown === 'all' ? loadBest('endless').score : 0;
+    nameRow(mine);
+    podium.innerHTML = '';
     list.innerHTML = '<li class="gap">loading…</li>';
     const data = await fetchBoard(shown);
     if (!open || shown !== tab) return;
+    body.scrollTop = 0;
     if (!data) {
-      list.innerHTML = '<div class="empty">Leaderboard unreachable. Your runs are kept and sent later.</div>';
+      list.innerHTML = '<div class="empty err">Leaderboard unreachable. Your runs are kept and sent later.</div>';
       return;
     }
-    // No name yet: show the player's own local best (not ranked) as a dim row, so naming has a visible payoff.
-    const mine = name ? 0 : shown === 'daily' ? loadBest('daily', todayUTC()).score : shown === 'all' ? loadBest('endless').score : 0;
-    const unranked = mine > 0 ? `<li class="gap unranked">You: ${mine} · add a name above to rank</li>` : '';
     if (!data.top.length) {
-      list.innerHTML = '<div class="empty">No scores yet. Be the first.</div>' + unranked;
+      const msg =
+        shown === 'daily' ? "No one has flown today's cave yet." : shown === 'week' ? 'No Endless runs this week yet.' : 'No Endless runs yet.';
+      const first = mine > 0 ? `Add a name and your ${mine} takes #1.` : 'Your first run takes #1.';
+      const play = shown === 'daily' ? "Play today's cave" : 'Play Endless';
+      list.innerHTML = `<div class="empty">${BAT}<div><p>${msg}<br>${first}</p><button class="play">${play}</button></div></div>`;
+      list.querySelector('.play')!.addEventListener('click', () => {
+        const m = shown === 'daily' ? 'daily' : 'endless';
+        if (game.mode !== m) document.querySelector<HTMLButtonElement>(`#mode button[data-mode="${m}"]`)?.click();
+        close();
+      });
       return;
     }
-    const row = (i: number, r: { name: string; tag: string; score: number; me: boolean }) =>
-      `<li class="${i < 3 ? `p${i + 1}` : ''} ${r.me ? 'me' : ''}" style="animation-delay:${Math.min(i, 12) * 25}ms"><span class="r">${i + 1}</span><span class="n">${esc(r.name)} <small>#${esc(r.tag)}</small></span><span class="s">${r.score}</span></li>`;
-    let html = data.top.map((r, i) => row(i, r)).join('');
-    if (data.me && !data.top.some((r) => r.me)) {
-      html += `<li class="gap">⋯</li>` + row(data.me.rank - 1, { name: getName() || 'you', tag: data.me.tag, score: data.me.score, me: true }).replace(/class="p\d /, 'class="');
+    // Tags only where two shown names clash (case-insensitive): otherwise they are noise.
+    const meName = getName() || 'you';
+    const names = data.top.map((r) => r.name.trim().toLowerCase());
+    if (data.me && !data.top.some((r) => r.me)) names.push(meName.trim().toLowerCase());
+    const clash = new Set(names.filter((n, i) => names.indexOf(n) !== i));
+    const who = (r: { name: string; tag: string }) =>
+      `${esc(r.name)}${clash.has(r.name.trim().toLowerCase()) ? ` <small class="tag">#${esc(r.tag)}</small>` : ''}`;
+    podium.innerHTML = data.top
+      .slice(0, 3)
+      .map((r, i) => `<div class="pc p${i + 1}${r.me ? ' me' : ''}" style="animation-delay:${[60, 0, 120][i]}ms"><span class="r">${i + 1}</span><span class="n">${who(r)}</span><span class="s">${r.score}</span></div>`)
+      .join('');
+    list.innerHTML = data.top
+      .slice(3)
+      .map((r, j) => `<li class="${r.me ? 'me' : ''}" style="animation-delay:${Math.min(j + 3, 12) * 25}ms"><span class="r">${j + 4}</span><span class="n">${who(r)}</span><span class="s">${r.score}</span></li>`)
+      .join('');
+    // Your row: pinned under the list while it is out of view (or below the top list altogether).
+    if (data.me) {
+      const me = data.me;
+      you.innerHTML = `<span>You · <b>#${me.rank}</b> of ${me.total}</span><span class="s">${me.score}</span>`;
+      const el = root.querySelector('.pc.me, li.me');
+      if (el) {
+        seen = new IntersectionObserver(([e]) => (you.hidden = e.isIntersecting), { root: body, threshold: 0.6 });
+        seen.observe(el);
+      } else you.hidden = false;
+    } else if (name) {
+      you.innerHTML = '<span>You · no run on this board yet</span><span></span>';
+      you.hidden = false;
     }
-    list.innerHTML = html + unranked;
-    if (name) hint.textContent = data.me ? `You: #${data.me.rank} of ${data.me.total}` : 'No run on this board yet.';
   }
 
   function show(t?: BoardTab) {
@@ -83,11 +144,13 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     pickTab = !t;
     if (t) tab = t;
     open = true;
+    hint.textContent = '';
     root.classList.add('open');
     void render();
   }
   function close() {
     open = false;
+    seen?.disconnect();
     root.classList.remove('open');
     input.blur();
   }
@@ -96,8 +159,17 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   root.querySelector('.close')!.addEventListener('click', close);
   root.addEventListener('click', (e) => e.target === root && close());
   tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab as BoardTab)));
+  setInterval(() => open && !pickTab && subLine(), 30000);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!form.classList.contains('edit')) {
+      // First tap opens the field in place of the text.
+      form.classList.add('edit');
+      nbBtn.textContent = 'Save';
+      input.focus();
+      input.select();
+      return;
+    }
     if (!setName(input.value)) {
       hint.textContent = nameHelp; // checked here with the server's own rules, nothing is lost
       return;
