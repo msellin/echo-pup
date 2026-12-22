@@ -5,7 +5,7 @@ A new session needs nothing from the old conversation: everything that matters i
 
 ## Where things are
 - Code: `~/www/ping`, GitHub https://github.com/msellin/echo-pup (push directly to `main`).
-- Live: https://ping.sellinmargus.workers.dev (Cloudflare Worker + D1 database `ping`, Workers Paid plan).
+- Live: https://echopup.sellinmargus.workers.dev (Cloudflare Worker + D1 database `ping`, Workers Paid plan).
   Deploy: `npm run deploy` (needs `npx wrangler login` on the owner's Cloudflare account).
   Secret `TICKET_SECRET` is set on Cloudflare only (never print or commit it); local dev uses `.dev.vars`
   (`cp .dev.vars.example .dev.vars`). Don't touch the other D1 database `wod2-sync` (a different project).

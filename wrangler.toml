@@ -1,13 +1,13 @@
 # Game + leaderboard on one Cloudflare Worker. Local: npm run server (no account needed).
 # Deploy: wrangler login; wrangler d1 create ping; paste the id below; npm run deploy.
-name = "ping"
+name = "ping" # the game Worker; public address is the "echopup" Worker in edge/echopup, which forwards here
 main = "server/worker.ts"
 compatibility_date = "2026-05-01"
 
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/g/*", "/c/*"]
+run_worker_first = true # every request: the old ping.… host must redirect pages (server/worker.ts)
 
 [[d1_databases]]
 binding = "DB"

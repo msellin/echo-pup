@@ -24,7 +24,7 @@ Next steps: see ping-launch-tasks.md.
 - Next: owner runs `npx wrangler login` (their account), then D1 create + deploy. Then rebuild itch/CrazyGames zips with PING_API.
 
 ## 2026-12-22 deployed
-- Live: https://ping.sellinmargus.workers.dev (Worker `ping`, D1 `ping` id 2c35d0d7…, Workers Paid confirmed: cpu_ms accepted).
+- Live: https://echopup.sellinmargus.workers.dev (Worker `ping`, D1 `ping` id 2c35d0d7…, Workers Paid confirmed: cpu_ms accepted).
 - Live check: 9 bot scores accepted (0.3–0.6 s round trip, runs up to 331 s), inflated score 422; test rows deleted (board empty).
   First-ever write returned a Cloudflare error page once; client keeps + retries such runs.
 - proto-4 = ChatGPT audit fixes (its audit read a stale cached copy; real findings: pause exploit, death labels, generator-level fairness).

@@ -1,0 +1,9 @@
+# Public address echopup.sellinmargus.workers.dev: forwards every request to the game Worker "ping" (service binding),
+# so the game's secret, database and daily cave stay on one Worker. Deploy: cd edge/echopup && npx wrangler deploy
+name = "echopup"
+main = "worker.ts"
+compatibility_date = "2026-05-01"
+
+[[services]]
+binding = "GAME"
+service = "ping"

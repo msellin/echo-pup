@@ -13,9 +13,9 @@
     "server": "npm run build && npm run db:local && wrangler dev --port 8787",
     "deploy": "npm run build && wrangler d1 execute ping --remote --file=server/schema.sql && wrangler deploy",
     "test:api": "esbuild test/api.test.ts --bundle --platform=node --format=esm --outfile=test/.api.mjs --log-level=warning && node test/.api.mjs",
-    "build:itch": "PING_API=https://ping.sellinmargus.workers.dev node build.mjs && cd dist && rm -f ping-itch.zip && zip -q ping-itch.zip index.html && cd .. && node build.mjs",
+    "build:itch": "PING_API=https://echopup.sellinmargus.workers.dev node build.mjs && cd dist && rm -f ping-itch.zip && zip -q ping-itch.zip index.html && cd .. && node build.mjs",
     "results": "esbuild scripts/results.ts --bundle --platform=node --outfile=scripts/.results.cjs --log-level=warning && node scripts/.results.cjs",
-    "build:crazygames": "PING_PORTAL=crazygames PING_TELEMETRY=off PING_API=https://ping.sellinmargus.workers.dev node build.mjs && cd dist-crazygames && rm -f echo-pup-crazygames.zip && zip -q echo-pup-crazygames.zip index.html"
+    "build:crazygames": "PING_PORTAL=crazygames PING_TELEMETRY=off PING_API=https://echopup.sellinmargus.workers.dev node build.mjs && cd dist-crazygames && rm -f echo-pup-crazygames.zip && zip -q echo-pup-crazygames.zip index.html"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",

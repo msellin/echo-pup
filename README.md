@@ -54,7 +54,7 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
 - Daily cave: same cave for everyone per UTC date (mode button on the title/death screen), separate best per day, Share copies a result line.
 - Playtest summary compares the opening 10 s of runs (pings/sec), survival, longest silence and max multiplier, first 3 vs last 3 runs.
 
-## Live: https://ping.sellinmargus.workers.dev
+## Live: https://echopup.sellinmargus.workers.dev
 
 ## Global leaderboard (proto-3, live since proto-4)
 - Boards: today's daily cave, this week (endless), all time (endless). One best score per player per board.
@@ -156,7 +156,7 @@ title screen says so. Leaderboard names show up in the report if the player set 
   `icon-512.png` made from `art/*.svg` (`rsvg-convert`) and copied next to the page by `npm run build`.
 - Title screen: the bat hangs upside down under a small ledge and flips upright within 160 ms on the first tap.
 - Unchanged on purpose: the action is still "ping" ("TAP TO PING"), the repo, the Worker and its URL
-  (ping.sellinmargus.workers.dev), BUILD_ID and the leaderboard.
+  (echopup.sellinmargus.workers.dev), BUILD_ID and the leaderboard.
 - Name checks (exact "Echo Pup"/"EchoPup"): none found on Google Play, Apple search, Steam, CrazyGames; itch.io and
   Poki not properly checked; USPTO/EUIPO trademark search not done (forms don't load for automated checks).
   Similar: "Echo Puppy" (a virtual dog app on the App Store, unverified), "Echo Pup" creature in Slime RNG.
@@ -240,3 +240,15 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
 - Tests: `npm test` (week points, group names) and `npm run test:api` sections 11–14 (codes, joins, one group per
   player, admin secret, hide, tampered challenge, OG tags, create limit). Checked by eye at 375x812 and 1024x768:
   create → join from a second origin → board → challenge link (open and closed day) → admin hide.
+
+## Address: echopup.sellinmargus.workers.dev (2026-12-22)
+- Public address is the tiny `echopup` Worker (`edge/echopup/`), which forwards every request unchanged to the game
+  Worker `ping` (service binding). The game Worker keeps its secret (which seeds the daily cave), D1 and limits, so
+  nothing reset. Deploy order for a fresh setup: `npm run deploy` (game), then `cd edge/echopup && npx wrangler deploy`.
+- The old `ping.sellinmargus.workers.dev` 301-redirects every page (including `/g/…` and `/c/…` links) to the new
+  address; its `/api/*` keeps answering for open tabs and older builds. `run_worker_first = true` so the Worker sees
+  page requests too, and serves assets via `env.ASSETS`.
+- Player data in the browser (name, best, player id) is per address, so players who played on the old address start
+  fresh locally; their scores stay on the boards.
+- A custom domain later: attach it to the `echopup` Worker; nothing else changes.
+

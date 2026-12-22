@@ -11,7 +11,7 @@
 - [x] Leaderboard: deterministic replay + `npm test` (60 runs, tamper cases)
 - [x] Leaderboard: Worker + D1 API, local wrangler test (`npm run test:api` 0 failures)
 - [x] Leaderboard: client name prompt, overlay, rank on death panel (checked in Chrome + 3 phone sizes)
-- [x] Deploy: live at https://ping.sellinmargus.workers.dev
+- [x] Deploy: live at https://echopup.sellinmargus.workers.dev
 - [x] ChatGPT audit 2: generator-level fairness, pause exploit, death labels, build filter, docs
 - [ ] Friends playtest on live URL (8–10 people, no instructions)
 - [ ] CrazyGames SDK + requirements check
