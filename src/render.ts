@@ -235,6 +235,11 @@ export class Renderer {
     for (const kind of ['ceiling', 'floor'] as const) {
       let a = Infinity;
       let b = -Infinity;
+      const hitWall = g.hitSeg && g.hitSeg.kind === kind ? g.hitSeg : null;
+      if (hitWall) {
+        a = hitWall.minX;
+        b = hitWall.maxX;
+      }
       for (let lvl = 1; lvl <= LEVELS; lvl++)
         for (const s of this.walls[lvl])
           if (s.kind === kind) {
@@ -253,7 +258,8 @@ export class Renderer {
       for (let lvl = 1; lvl <= LEVELS; lvl++) {
         ctx.beginPath();
         let any = false;
-        for (const s of this.walls[lvl]) {
+        const extra = lvl === LEVELS && hitWall ? [hitWall] : [];
+        for (const s of [...this.walls[lvl], ...extra]) {
           if (s.kind !== kind) continue;
           any = true;
           ctx.moveTo(s.x1 - 0.5, s.y1);
@@ -269,19 +275,6 @@ export class Renderer {
     }
     ctx.fillStyle = COL.rock;
 
-    // The wall that killed you is drawn red later, but keep its rock fill (no black notch).
-    const hs = g.hitSeg;
-    if (hs && hs.kind !== 'spike') {
-      const e = hs.kind === 'ceiling' ? edgeTop : edgeBot;
-      ctx.globalAlpha = 0.9;
-      ctx.beginPath();
-      ctx.moveTo(hs.x1 - 0.5, hs.y1);
-      ctx.lineTo(hs.x2 + 0.5, hs.y2);
-      ctx.lineTo(hs.x2 + 0.5, e);
-      ctx.lineTo(hs.x1 - 0.5, e);
-      ctx.fill();
-    }
-
     // Filled rocks: each lit rock is a dark magenta shape with fine 45° hatching, so it reads as a solid thing and
     // colour-blind players can tell it from a wall by texture. The rock that killed you turns dark red.
     const feats = new Map<NonNullable<Seg['feat']>, number>();
@@ -289,7 +282,7 @@ export class Renderer {
       for (const s of this.spikes[lvl]) if (s.feat && (feats.get(s.feat) ?? 0) < lvl) feats.set(s.feat, lvl);
     const fatal = g.hitSeg?.feat;
     if (fatal) feats.set(fatal, LEVELS);
-    for (const [f, lvl] of feats) this.fillRock(f.parts, (lvl / LEVELS) * 0.85, f === fatal);
+    for (const [f, lvl] of feats) this.fillRock(g, f, (lvl / LEVELS) * 0.85, f === fatal);
 
     // Wall outlines: glow then core, colour shifting cyan -> deep blue as they fade (V3).
     for (let lvl = 1; lvl <= LEVELS; lvl++) {
@@ -375,23 +368,42 @@ export class Renderer {
     this.drawHud(g);
   }
 
-  private fillRock(parts: Seg[], alpha: number, fatal: boolean) {
+  /** Fill one rock exactly between its outline and the wall it stands on (the wall's own vertices, walked back), so the
+   *  fill never spills into the wall's rock mass or leaves a gap where the wall bends. */
+  private fillRock(g: Game, f: NonNullable<Seg['feat']>, alpha: number, fatal: boolean) {
     const ctx = this.ctx;
     const sc = this.scale;
+    const parts = f.parts;
+    const x0 = parts[0].x1;
+    const x1 = parts[parts.length - 1].x2;
     ctx.beginPath();
-    ctx.moveTo(parts[0].x1, parts[0].y1);
-    let minX = parts[0].x1;
-    let maxX = minX;
+    ctx.moveTo(x0, parts[0].y1);
     let minY = parts[0].y1;
     let maxY = minY;
     for (const p of parts) {
       ctx.lineTo(p.x2, p.y2);
-      minX = Math.min(minX, p.x2);
-      maxX = Math.max(maxX, p.x2);
       minY = Math.min(minY, p.y2);
       maxY = Math.max(maxY, p.y2);
     }
+    const kind = f.top ? 'ceiling' : 'floor';
+    const back: [number, number][] = [];
+    for (const w of g.cave.segs) {
+      if (w.kind !== kind || w.maxX <= x0 || w.minX >= x1) continue;
+      if (w.x1 > x0 && w.x1 < x1) back.push([w.x1, w.y1]);
+      if (w.x2 > x0 && w.x2 < x1) back.push([w.x2, w.y2]);
+    }
+    back.sort((a, b) => b[0] - a[0]);
+    let lastX = Infinity;
+    for (const [x, y] of back) {
+      if (x === lastX) continue;
+      lastX = x;
+      ctx.lineTo(x, y);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
     ctx.closePath();
+    const minX = x0;
+    const maxX = x1;
     ctx.fillStyle = fatal ? COL.rockFatal : COL.rockFill;
     ctx.globalAlpha = fatal ? 0.9 : alpha;
     ctx.fill();
