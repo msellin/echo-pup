@@ -34,11 +34,11 @@ A short recommendation first (keep the name or not, and the one visual change th
 ## 2. UX, onboarding and game feel
 
 ```text
-Review the user experience and game feel of PING, a one-button browser arcade game.
+Review the user experience and game feel of Echo Pup (formerly PING), a one-button browser arcade game.
 Play it on desktop and on a phone: https://ping.sellinmargus.workers.dev. Code: https://github.com/msellin/ping (src/render.ts, src/audio.ts, src/game.ts, src/leaderboard.ts; design intent in docs/design.md and docs/product.md).
 
 CONTEXT
-Each tap sends a sonar ping that lifts you and briefly lights the cave walls; the walls then fade. Silence raises a multiplier. The target audience is web-portal players (CrazyGames, Poki) who give a game about 10–30 seconds before leaving.
+You fly a small bat through a dark cave. Each tap sends a sonar ping (a short chirp) that lifts you and briefly lights the cave walls; the walls then fade back to dark. Silence raises a multiplier. The title screen shows one of three taglines (a playtest), an optional name field, and on upright phones a hint to turn sideways; the bat hangs upside down until the first tap. The target audience is web-portal players (CrazyGames, Poki) who give a game about 10–30 seconds before leaving.
 
 PLEASE PLAY IT FRESH AND REPORT
 1. First 30 seconds: what you understood, what confused you, when you first felt "I get it". Is there anything a new player can't figure out without being told?
