@@ -270,7 +270,7 @@ function frame(now: number) {
     startHint.classList.remove('msg');
   }
   startName.style.display = askName ? 'flex' : 'none';
-  muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'block'; // muting is allowed while paused
+  muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'inline-flex'; // muting is allowed while paused
   fadeShow(notice, game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen());
   lb.tick();
   renderer.bottomTop = game.phase === 'ready' ? bottomBar.getBoundingClientRect().top : 0;

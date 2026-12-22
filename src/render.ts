@@ -480,12 +480,24 @@ export class Renderer {
     const w = Math.min(100, (last.maxX - first.minX) / 2);
     ctx.fillStyle = this.endGrad!;
     for (const dir of [1, -1]) {
-      const x = dir > 0 ? last.x2 : first.x1;
-      const y = dir > 0 ? last.y2 : first.y1;
+      const x = dir > 0 ? last.maxX : first.minX;
+      // The wall simply runs off the screen here: nothing ends, so nothing to soften.
+      if (dir > 0 ? x >= this.camX + this.viewW : x <= this.camX) continue;
+      // Darken the fill's own shape (it follows the wall), not a rectangle, so no step shows on a slope.
+      ctx.beginPath();
+      for (let lvl = 1; lvl <= LEVELS; lvl++)
+        for (const s of this.walls[lvl]) {
+          if (s.kind !== kind || (dir > 0 ? s.maxX < x - w : s.minX > x + w)) continue;
+          ctx.moveTo(s.x1 - 1, s.y1);
+          ctx.lineTo(s.x2 + 1, s.y2);
+          ctx.lineTo(s.x2 + 1, edge);
+          ctx.lineTo(s.x1 - 1, edge);
+          ctx.closePath();
+        }
       ctx.save();
       ctx.translate(x - dir * w, 0);
       ctx.scale(dir * w, 1);
-      ctx.fillRect(0, Math.min(y, edge), 1 + 1 / w, Math.abs(y - edge));
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -1255,15 +1267,19 @@ export class Renderer {
       // Above or below the fatal thing, wherever there is more room.
       y = clampY(lowest - y1 > y0 - highest ? y1 + 8 : y0 - 8 - ph);
     } else {
-      // Landscape: the middle, then sideways off the rock, then above / below it; centred if nothing is clear.
+      // Landscape: the middle, then sideways off the rock, then above / below it.
       const ysTry = [y, clampY(y0 - 8 - ph), clampY(y1 + 8)];
       const cxTry = [W / 2, Math.max(W / 2, x1 + pw / 2), Math.min(W / 2, x0 - pw / 2)].filter((c) => c - pw / 2 >= 8 + this.safeLeft && c + pw / 2 <= W - 8 - this.safeRight);
+      let clear = false;
       search: for (const yy of ysTry)
         for (const c of cxTry)
           if (!covers(c, yy)) {
             [cx, y] = [c, yy];
+            clear = true;
             break search;
           }
+      // No clear spot: push it as far right as it goes, so as much of the rock as possible shows.
+      if (!clear) cx = Math.max(W / 2, W - 8 - this.safeRight - pw / 2);
     }
     this.deathAt = { x: cx - pw / 2, y };
   }

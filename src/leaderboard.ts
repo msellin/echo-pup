@@ -223,7 +223,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
       else renderer.rankLine = messages[r.error ?? ''] ?? '';
     },
     tick() {
-      btn.style.display = enabled ? 'block' : 'none';
+      btn.style.display = enabled ? 'inline-flex' : 'none';
       if (game.phase === 'run') renderer.rankLine = '';
     },
   };

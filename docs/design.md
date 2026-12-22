@@ -207,3 +207,9 @@ All display only: game state changes on the same tick as before, so physics, sco
   in with it); exit a 120 ms fade, input off at once (src/ui.ts `layerExit`, checked once per frame from the game loop).
 - Death panel: enter fade + rise 16 px over 220 ms; exit 120 ms fade.
 - UI sounds: every HTML button calls `uiClick()` (src/ui.ts), which plays `sfx.click` once src/audio.ts has one.
+
+## Merge notes, polish build (2026-12-22)
+- The name ask (`#startname`) sits inside the death panel (`#dp .extra`) and replaces the plain "add a name" note.
+- One click sound: the delegated listener in src/audio.ts covers every button (real clicks only).
+- Light ends (`softEnds`) darken the fill's own shape and only where the known wall really stops, not at the screen edge.
+- Short landscape: the death panel is 500 px wide; with no clear spot it moves as far right as it can.

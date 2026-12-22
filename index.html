@@ -220,7 +220,8 @@
       /* Short screens: tighter. Short landscape: info left, buttons right, so the card stays clear of the fatal rock. */
       @media (max-height: 640px) and (orientation: portrait) { #dp .card { gap: 10px; padding: 12px 14px 14px; } #dp .info { gap: 6px; } #dp .score { font-size: var(--fs-40); } }
       @media (max-height: 520px) and (orientation: landscape) {
-        #dp .card { width: min(560px, calc(100vw - 16px)); display: grid; grid-template-columns: 1fr 1fr; align-items: center; column-gap: 16px; padding: 12px 14px; }
+        #dp .card { width: min(500px, calc(100vw - 16px)); display: grid; grid-template-columns: 1fr 1fr; align-items: center; column-gap: 12px; padding: 12px; }
+        #dp .acts button { letter-spacing: .03em; }
         #dp .info { gap: 6px; }
         #dp .score { font-size: 52px; }
       }
