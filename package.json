@@ -7,6 +7,7 @@
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p server",
     "sim": "esbuild sim/humans.ts --bundle --platform=node --outfile=sim/.humans.cjs --log-level=warning && node sim/.humans.cjs",
+    "opening": "esbuild sim/opening.ts --bundle --platform=node --outfile=sim/.opening.cjs --log-level=warning && node sim/.opening.cjs",
     "fairness": "esbuild sim/fairness.ts --bundle --platform=node --outfile=sim/.fairness.cjs --log-level=warning && node sim/.fairness.cjs",
     "test": "esbuild test/unit.test.ts --bundle --platform=node --outfile=test/.unit.cjs --log-level=warning && node test/.unit.cjs && esbuild test/replay.test.ts --bundle --platform=node --outfile=test/.replay.cjs --log-level=warning && node test/.replay.cjs",
     "db:local": "wrangler d1 execute ping --local --file=server/schema.sql && wrangler d1 execute ping --local --file=server/migrations/0001_groups.sql",
