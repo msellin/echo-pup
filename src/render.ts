@@ -21,6 +21,7 @@ const COL = {
   green: '#39FF14',
 };
 const LEVELS = 10;
+const POOLS = 12; // pings whose light pool the renderer remembers (the game only keeps a ring while it travels)
 const FONT = (px: number, w = 700) => `${w} ${px}px system-ui, -apple-system, Segoe UI, sans-serif`;
 
 function hex(c: string): [number, number, number] {
@@ -61,6 +62,12 @@ export class Renderer {
   private wallColors: string[] = [];
   private vignette: HTMLCanvasElement | null = null;
   private title: HTMLCanvasElement | null = null;
+  // Light pools behind the walls: one per ping, oldest first. Objects and gradients are reused every frame.
+  private pools = Array.from({ length: POOLS }, () => ({ x: 0, y: 0, t0: -Infinity }));
+  private poolGrads: CanvasGradient[] = [];
+  private endGrad: CanvasGradient | null = null; // clear -> black over one unit, for where the lit wall stops
+  private poolsFor: unknown = null;
+  private lastPoolId = 0;
   private trail: [number, number][] = [];
   private motes: Mote[] = [];
   private motesFor: unknown = null;
@@ -115,6 +122,22 @@ export class Renderer {
       const a = l / LEVELS;
       this.wallColors.push(mix(COL.wallMemory, COL.wall, clamp((a - CFG.memory) / (1 - CFG.memory), 0, 1)));
     }
+    // One radial gradient per brightness level, on a unit circle: translate + scale places it at a ping. The colour is
+    // already dimmed (opaque at the centre), so overlapping pools blend into each other and never add up to brighter.
+    const rock = hex(COL.rock);
+    this.poolGrads = [];
+    for (let l = 0; l <= LEVELS; l++) {
+      const c = rock.map((v) => Math.round(v * 0.9 * (l / LEVELS))).join(',');
+      const gr = this.ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gr.addColorStop(0, `rgba(${c},1)`);
+      gr.addColorStop(0.7, `rgba(${c},1)`); // falloff over the last 30% of the ping radius
+      gr.addColorStop(0.85, `rgba(${c},0.6)`);
+      gr.addColorStop(1, `rgba(${c},0)`);
+      this.poolGrads.push(gr);
+    }
+    this.endGrad = this.ctx.createLinearGradient(0, 0, 1, 0);
+    this.endGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    this.endGrad.addColorStop(1, 'rgba(0,0,0,1)');
     // V9 vignette, pre-rendered once per resize.
     const W = Math.round(this.cssW * this.dpr);
     const H = Math.round(this.cssH * this.dpr);
@@ -227,53 +250,7 @@ export class Renderer {
       if (g.phase !== 'dead' && s.revealedAt >= 0 && g.time - s.revealedAt < 0.09) this.flashes.push(s);
     }
 
-    // V4 rock mass: fill from each revealed wall to the screen edge (spikes stay outline-only).
-    const edgeTop = -this.offY / sc - 10;
-    const edgeBot = CFG.worldH + this.offY / sc + 10;
-    // Soft light edge: the fill fades out over the last 100 world units at each end of the lit span, so the light no
-    // longer ends in a hard vertical edge. The outlines stay sharp, so no wall or rock is any harder to see.
-    for (const kind of ['ceiling', 'floor'] as const) {
-      let a = Infinity;
-      let b = -Infinity;
-      const hitWall = g.hitSeg && g.hitSeg.kind === kind ? g.hitSeg : null;
-      if (hitWall) {
-        a = hitWall.minX;
-        b = hitWall.maxX;
-      }
-      for (let lvl = 1; lvl <= LEVELS; lvl++)
-        for (const s of this.walls[lvl])
-          if (s.kind === kind) {
-            a = Math.min(a, s.minX);
-            b = Math.max(b, s.maxX);
-          }
-      if (!(b > a)) continue;
-      const f = Math.min(100, (b - a) / 2) / (b - a);
-      const gr = ctx.createLinearGradient(a, 0, b, 0);
-      gr.addColorStop(0, 'rgba(0,48,58,0)');
-      gr.addColorStop(f, 'rgba(0,48,58,1)');
-      gr.addColorStop(1 - f, 'rgba(0,48,58,1)');
-      gr.addColorStop(1, 'rgba(0,48,58,0)');
-      ctx.fillStyle = gr;
-      const e = kind === 'ceiling' ? edgeTop : edgeBot;
-      for (let lvl = 1; lvl <= LEVELS; lvl++) {
-        ctx.beginPath();
-        let any = false;
-        const extra = lvl === LEVELS && hitWall ? [hitWall] : [];
-        for (const s of [...this.walls[lvl], ...extra]) {
-          if (s.kind !== kind) continue;
-          any = true;
-          ctx.moveTo(s.x1 - 0.5, s.y1);
-          ctx.lineTo(s.x2 + 0.5, s.y2);
-          ctx.lineTo(s.x2 + 0.5, e);
-          ctx.lineTo(s.x1 - 0.5, e);
-          ctx.closePath();
-        }
-        if (!any) continue;
-        ctx.globalAlpha = 0.9 * (lvl / LEVELS);
-        ctx.fill();
-      }
-    }
-    ctx.fillStyle = COL.rock;
+    this.drawLight(g);
 
     // Filled rocks: each lit rock is a dark magenta shape with fine 45° hatching, so it reads as a solid thing and
     // colour-blind players can tell it from a wall by texture. The rock that killed you turns dark red.
@@ -366,6 +343,92 @@ export class Renderer {
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawHud(g);
+  }
+
+  /** V4 rock mass behind the revealed walls (spikes stay outline-only), lit in a round pool around each ping, so the
+   *  light ends in a soft circle. Only the fill fades: the outlines drawn afterwards are unaffected. */
+  private drawLight(g: Game) {
+    const ctx = this.ctx;
+    if (this.poolsFor !== g.cave) {
+      this.poolsFor = g.cave;
+      for (const p of this.pools) p.t0 = -Infinity;
+    }
+    for (const ring of g.rings) {
+      if (ring.id <= this.lastPoolId) continue;
+      this.lastPoolId = ring.id;
+      const p = this.pools.shift()!;
+      p.x = ring.cx;
+      // Halfway to mid-cave: pings are mostly fired low, and centred on the bat the ceiling rock would stay unlit.
+      p.y = (ring.cy + CFG.worldH / 2) / 2;
+      p.t0 = ring.t0;
+      this.pools.push(p);
+    }
+
+    // One path: every visible wall segment, filled out to the screen edge.
+    const edgeTop = -this.offY / this.scale - 10;
+    const edgeBot = CFG.worldH + this.offY / this.scale + 10;
+    const quad = (s: Seg) => {
+      const e = s.kind === 'ceiling' ? edgeTop : edgeBot;
+      ctx.moveTo(s.x1 - 0.5, s.y1);
+      ctx.lineTo(s.x2 + 0.5, s.y2);
+      ctx.lineTo(s.x2 + 0.5, e);
+      ctx.lineTo(s.x1 - 0.5, e);
+      ctx.closePath();
+    };
+    ctx.beginPath();
+    for (let lvl = 1; lvl <= LEVELS; lvl++) for (const s of this.walls[lvl]) quad(s);
+    if (g.hitSeg && g.hitSeg.kind !== 'spike') quad(g.hitSeg);
+
+    ctx.globalAlpha = 1;
+    for (const p of this.pools) {
+      const age = g.time - p.t0;
+      if (age === Infinity) continue;
+      const fade = Math.min(1, Math.max(0, age - CFG.fullBrightS) / CFG.fadeS);
+      // The pool opens with the ring.
+      const r = Math.min(CFG.pingRadius, 14 + CFG.ringSpeed * age);
+      this.fillPool(p.x, p.y, r, Math.ceil((1 - (1 - CFG.memory) * fade) * LEVELS));
+    }
+    // Death: one wide pool around the crash, so what killed you stands in full light.
+    if (g.phase === 'dead') this.fillPool(g.px, (g.py + CFG.worldH / 2) / 2, CFG.pingRadius * 1.5, LEVELS);
+    else {
+      this.softEnds('ceiling', edgeTop);
+      this.softEnds('floor', edgeBot);
+    }
+  }
+
+  /** Where the revealed wall stops, the pool would be cut off vertically: darken the last 100 world units of fill. */
+  private softEnds(kind: Seg['kind'], edge: number) {
+    let first: Seg | null = null;
+    let last: Seg | null = null;
+    for (let lvl = 1; lvl <= LEVELS; lvl++)
+      for (const s of this.walls[lvl]) {
+        if (s.kind !== kind) continue;
+        if (!first || s.minX < first.minX) first = s;
+        if (!last || s.maxX > last.maxX) last = s;
+      }
+    if (!first || !last) return;
+    const ctx = this.ctx;
+    const w = Math.min(100, (last.maxX - first.minX) / 2);
+    ctx.fillStyle = this.endGrad!;
+    for (const dir of [1, -1]) {
+      const x = dir > 0 ? last.x2 : first.x1;
+      const y = dir > 0 ? last.y2 : first.y1;
+      ctx.save();
+      ctx.translate(x - dir * w, 0);
+      ctx.scale(dir * w, 1);
+      ctx.fillRect(0, Math.min(y, edge), 1 + 1 / w, Math.abs(y - edge));
+      ctx.restore();
+    }
+  }
+
+  private fillPool(x: number, y: number, r: number, level: number) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(r, r);
+    ctx.fillStyle = this.poolGrads[level];
+    ctx.fill();
+    ctx.restore();
   }
 
   /** Fill one rock exactly between its outline and the wall it stands on (the wall's own vertices, walked back), so the
