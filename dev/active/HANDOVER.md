@@ -14,8 +14,8 @@
   No session is running. Not checked: sound by ear, a real phone, reduced motion by eye.
 - Next ideas the owner raised: smoother cave lines (round the drawn corners only; collision lines stay), more graphic
   detail (depth layers, bat detail). "Should"/"later" lists are in docs/polish-review-2.md.
-- Owner's duplicate "Margus" rows (new-address player tquqd6…) deleted 2026-12-22; the kept rows belong to the
-  old-address id xmw9ra…, so his next ranked run from the new address adds a second Margus again unless ids are merged.
+- Owner's duplicate "Margus" rows: fixed 2026-12-22. Weaker rows deleted, the 4 best rows moved to his current
+  player id (tquqd6…), so there is one "Margus" and new runs update it.
 - Owner's view: NOT production-ready yet, "feels raw". Next: owner picks polish items from that review -> build ->
   friends test round -> CrazyGames prep (videos, load recheck, store texts, covers, zip) -> owner submits Basic Launch.
 - CrazyGames: owner created the developer account. Owner still to do: profile + payout/tax, exclusivity decision
