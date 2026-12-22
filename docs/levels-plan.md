@@ -1,4 +1,7 @@
 # Weekly levels plan, version 1 (2026-12-22, a proposal: nothing here is built)
+**Reviews: 6.8 on average.** To change before building: open the levels through the week (1-2 Monday, 3 Wednesday, 4 Friday, 5 Saturday), because five at once last an
+evening or two; levels 1-2 must be finishable by the weakest simulated player and level 5 by the middle one; offer the skip after 3 fails; start with
+"finish" and "target score" only, no moths; no public list at first; check the simulator against real runs; robot rules before any list.
 Same game and players as docs/leaderboard-plan.md. Earlier decisions: keep the core game simple; Endless and Daily never get items.
 
 ## Goals (owner)

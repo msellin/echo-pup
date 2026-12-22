@@ -5,6 +5,14 @@ tested with real people before the next. Sizes: S = hours, M = a day or two, L =
 **Owner's direction (2026-12-22): keep the game simple.** Add nothing to the core game, no pickups for now. Keep people coming back with
 different levels and caves. The empty space on desktop screens is fine: the simplicity is part of the charm.
 
+## 0. Now (2026-12-22): a reason to play again. Waiting for the owner's go
+- [x] **Robots label themselves:** two rules at submit and every 5 minutes (server/bots.ts).
+- [ ] **Start screen (S-M):** two buttons that start the game, Daily first; no start by tapping the background. Only 2 of 44 players began with
+      the Daily. "Add to home screen" on the start screen after the first run. `docs/start-screen-plan.md`
+- [ ] **Leaderboard, small version (M):** reasons to submit, to play again and to come back (week race in the Daily), clean window, My stats page.
+      `docs/leaderboard-plan.md`; the larger version is parked in `docs/leaderboard-plan-full.md`.
+- [ ] **Then: one private set of five weekly levels (M).** `docs/levels-plan.md`, section 3 below.
+
 ## 1. First: beginners survive the start
 - [x] **Soft walls in the opening (proto-8, 2026-12-22).** docs/sim-soft-walls.md.
 - [x] **Shorter opening tested with them:** worse for slow learners, so it stays at 1600.
@@ -42,6 +50,11 @@ Go on when at least 60% of new players pass the first rock within 5 runs.
 - [ ] Cosmetic bats earned by playing (S-M), never with different physics.
 - [ ] Themes and seasons (S-M), best with a new cave rule. No Christmas this year.
 - [ ] Unlock systems, more than 15 levels, mobile apps.
+
+- [ ] **Easy / moderate / hard in Endless (owner's idea, not now):** all five reviewers said no: Endless already gets harder with distance, and three lists would
+      split about 20 players a day. Revisit as one "Hard" start if good players ask. `docs/difficulty-idea.md`
+- [ ] **Live counters on the start screen (owner's idea):** scored 4.6 of 10; low numbers can put people off. Perhaps "games in the last 24 hours" on a stats
+      page once there are 100 a day. `docs/counters-plan.md`
 
 ## 6. Maybe later: Moth Hunt (working name; the power-up idea)
 Parked by the owner's direction above. Look at it again only if Levels work and people ask for more.
