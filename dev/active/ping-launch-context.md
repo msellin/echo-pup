@@ -35,3 +35,12 @@ Next steps: see ping-launch-tasks.md.
 - Not applied: limited daily attempts/streaks/glide rewards (after playtest), keeping previous build's replay code
   (show 'refresh' instead), CrazyGames SDK (next phase). All-time board kept (tickets limit the damage).
 - Secret TICKET_SECRET set on Cloudflare (random, not stored anywhere else; rotating it voids unspent tickets only).
+
+## 2026-12-22 — proto-7 (fairness group C)
+- src/fairness.ts: escapeMask/escapeShare (bucket-array search per tap group; exact capsule free ranges per column);
+  isFair(parts, segs) = warning >= reactionS && escapeShare >= escapeMinShare. CFG: escapeS 0.45, escapeMinShare 0.8,
+  bendMax 0.65 (turnClearFrac 0.35 is the window). cave.ts: wTop/wBot lines, maxBend, noTurnUntil, refusedTurn.
+- sim/fairness.ts is independent (no src/fairness rule code); default 2,000 caves + escape on first 10 (~0.6 s/rock).
+- Two Echo Pup visual reviews in (2026-12-22). Both: keep the cave/colours, replace the arrow with a small side-on bat
+  (yellow body, one contrasting wing), chirp before the ping. Disagree on the name. Not yet acted on.
+- Next: name decision -> rename + meta/OG; friends playtest; CrazyGames SDK.

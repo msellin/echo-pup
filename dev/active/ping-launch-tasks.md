@@ -17,4 +17,6 @@
 - [ ] CrazyGames SDK + requirements check
 - [x] proto-5: both red-team reviews (tickets, rate limits, names, kick + turn fairness, client fixes, tests)
 - [x] automatic anonymous run stats + `npm run results` report (off for portal builds)
-- [x] proto-6: second red-team round, groups A + B (fairness group C next)
+- [x] proto-6: second red-team round, groups A + B
+- [x] proto-7: fairness group C (escape search, real-slope turn rule, independent fairness check)
+- [ ] Name decision (Echo Pup vs others; two visual reviews in) -> rename, meta/OG tags, favicon

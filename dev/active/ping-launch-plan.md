@@ -65,4 +65,7 @@ Two reviews of 223f3e0. Reviewer 2 ran real attacks; its claims spot-checked and
    30-day expiry; tags = HMAC(secret, player), 6 chars; `.dev.vars.example`.
 BUILD_ID -> proto-6 (protocol change; old pages get "refresh").
 **Accepted:** offline solving after waiting out a ticket stays possible; README no longer claims otherwise.
-**C (next):** fairness rule redesign (reachability search), real-slope turn check, independent sim check.
+**C (done as proto-7):** escape search (0.45 s late reaction, 30 start states, 80% must still pass) replaces the
+kick arc; turn rule on real wall slopes (bendMax 0.65) plus 140 units of straight course after a rock; independent
+`sim/fairness.ts`. Tuning notes: escape rule refuses ~0 rocks at current settings (it guards future tuning); bendMax
+0.5 thinned rocks 18%, 0.65 keeps density. Generation 13 -> ~70 ms per 20,000-unit cave.

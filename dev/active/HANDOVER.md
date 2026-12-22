@@ -1,0 +1,60 @@
+# PING — handover and roadmap (2026-12-22, written at end of the first Claude account's session)
+
+Read this first, then `ping-launch-context.md`, `ping-launch-tasks.md`, `ping-launch-plan.md` and the README.
+A new session needs nothing from the old conversation: everything that matters is in these files and in git.
+
+## Where things are
+- Code: `~/www/ping`, GitHub https://github.com/msellin/ping (push directly to `main`).
+- Live: https://ping.sellinmargus.workers.dev (Cloudflare Worker + D1 database `ping`, Workers Paid plan).
+  Deploy: `npm run deploy` (needs `npx wrangler login` on the owner's Cloudflare account).
+  Secret `TICKET_SECRET` is set on Cloudflare only (never print or commit it); local dev uses `.dev.vars`
+  (`cp .dev.vars.example .dev.vars`). Don't touch the other D1 database `wod2-sync` (a different project).
+- claude.ai artifact copy (offline build, `PING_API=off`): https://claude.ai/artifact/PKJu4jPc6RBPS4TP6sfpDZ
+  (owned by the old account; republish from the new one if still wanted).
+- Playtest stats: `npm run results` (live D1) or `npm run results -- --local`.
+- Live test rows: only ever delete rows you made yourself (player LIKE `livecheck%` or name `LiveCheck`).
+  Keep the owner's scores (name "Margus").
+
+## State at handover: proto-7
+- proto-3: core game. proto-4/5/6: global leaderboard, signed tickets, server replay of every score, four red-team
+  reviews applied. proto-7: fairness redesign (escape search, real-slope turn rule, independent fairness check).
+- Tests: `npm test` (unit + 60 replays + golden runs), `npm run typecheck`, `npm run server` then `npm run test:api`,
+  `npm run fairness`, `npm run sim`. All passed at handover (fairness numbers in README, proto-7 section).
+- Any change to physics or cave generation: bump `BUILD_ID` in `src/config.ts`, run `UPDATE_GOLDEN=1 npm test`.
+- Real players so far (live DB, 2026-12-22): the owner plus 3 anonymous touch players (36–57 s of play each).
+
+## Roadmap (in order)
+1. **Name decision (owner).** Candidates checked so far:
+   - Taken: Pingfall, Hushwing (a bat-echolocation cave game on trysomegames: very close, avoid), Echofall,
+     Sonarfall, Echo Cave, Echolume, Pingloom, Pingrift, Blinky Bat, Little Echo, Tiny Echo.
+   - Clean by exact search (Bing, itch.io, CrazyGames, Poki): **Echo Pup** (owner leaning), **Darkchirp**, Chirpfall.
+   - Risks raised by the reviews for Echo Pup: "pup" reads as a dog to many people; a Google Play game "Echo"
+     (Echo Escape) has a "Bat Pup" character; "Echo Pup" is also a creature name in Slime RNG. Not a store/trademark
+     clash, but check App Store, Google Play, Steam, trademarks and domain before committing.
+   - Cheap test from both reviews: show 5+ strangers the name only, ask "what kind of game is this?"
+2. **Bat character (both visual reviews agree; do it whatever the name):** replace the yellow arrow with a small
+   side-on bat. Use review 1's "Dart Pup" spec: body `#FFF04D`, one amber wing `#FF9F1C` (amber only on the bat;
+   do NOT use cyan for the wing — cyan means wall), ~31 units long, wing flap on tap (down 0–70 ms, up 70–180 ms),
+   wing flat on glide, 50 ms freeze then shards on death. Collision stays the circle of radius 5; ring still
+   emitted from the body centre; charge-ring base radius 16 -> 20. Draw it at real size (12–26 px) before judging.
+   Body points (facing right): (13,1) (7,-4) (2,-13) (0,-4) (-8,1) (0,5) (7,5); wing (5,-2) (-8,-9) (-18,-5)
+   curve to (-13,2) curve to (-5,4). Pure rendering change: no BUILD_ID bump needed.
+3. **Chirp sound:** add a short chirp before the existing ping (sine 2800->1100 Hz over 60 ms, peak 0.16), lower the
+   current ping body to peak 0.22, drop the 2400 Hz overtone, ±3% pitch per tap. No cute squeak, no death squeal.
+4. **Title roost:** bat hangs upside down on the title screen; first tap drops it into flight (<200 ms).
+5. **After the name:** rename title, meta + Open Graph/Twitter tags, 1200x630 share image (bat + ring left, title
+   right), favicon/icon (bat inside a broken ring), CrazyGames cover with title, Poki tile without text.
+6. **Friends playtest** (8–10 people, no instructions) on the live URL; read `npm run results`; A/B arrow vs bat if
+   possible (compare restarts and early deaths, not just preference).
+7. **CrazyGames SDK build** (`PING_TELEMETRY=off`), requirements check, upload. Poki later. Mobile after web traction.
+8. Deferred until playtest data: daily attempts limit, streaks, glide rewards, best-run marker, cave dust.
+   Avoid: collectibles, other bats in play, story, permanent light (both reviews: they break the core mechanic).
+
+## Review prompts
+`docs/review-prompts.md`: Echo Pup visuals, UX/game feel, engagement/portal readiness. Earlier red-team prompts and
+the reviews' outcomes are summarised in README (proto-4..proto-7 sections) and `ping-launch-plan.md`.
+
+## Owner's working rules (from ~/.claude/CLAUDE.md and this project)
+- Commit docs with code; commit and push to `main` when a task is done; never `--no-verify`.
+- Design changes come from expert/AI reviews and playtests, not from untested ideas (owner's correction).
+- Use cheaper models for search/mechanical work; keep agent briefs small.

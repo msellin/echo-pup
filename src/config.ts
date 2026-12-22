@@ -30,8 +30,10 @@ export const CFG = {
 
   reactionS: 0.7,
   enforceFairness: true,
-  sharpTurn: 160, // a new cave-centre target this far away counts as a sharp turn
-  turnClearFrac: 0.35, // no rock leading edge within this × pingRadius of a sharp turn // generator refuses any obstacle that cannot be revealed reactionS before contact (src/fairness.ts)
+  escapeS: 0.45, // escape rule: the player starts reacting this long before reaching a rock (src/fairness.ts)
+  escapeMinShare: 0.8, // ...and must still get past from this share of the states that could pass without the rock
+  bendMax: 0.65, // turn rule: no rock where a wall slope changes by more than this within 3 columns (max slope is 0.4)
+  turnClearFrac: 0.35, // turn rule window: this × pingRadius before a rock's start, and after its end
   silenceStepS: 0.7,
   maxMult: 5,
 
@@ -59,7 +61,7 @@ export const CFG = {
 };
 export type Cfg = typeof CFG;
 
-export const BUILD_ID = 'proto-6';
+export const BUILD_ID = 'proto-7';
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

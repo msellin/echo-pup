@@ -69,7 +69,11 @@ export class Cave {
   private gT = 380;
   private hold = 0;
   private lastSpikeX = 0;
-  private turns: [number, number][] = []; // recent sharp turns as [startX, endX]
+  private wTop: number[] = []; // ceiling and floor lines before jitter, per column (for the turn rule)
+  private wBot: number[] = [];
+  private noTurnUntil = -Infinity; // after a rock, the cave keeps its course for a while (turn rule)
+  /** Rocks refused by the turn rule (part of `refused`). */
+  refusedTurn = 0;
   /** Obstacles the fairness rule refused to place (should stay 0 with current tuning). */
   refused = 0;
 
@@ -87,6 +91,8 @@ export class Cave {
       this.xs.splice(0, cut);
       this.ceil.splice(0, cut);
       this.floor.splice(0, cut);
+      this.wTop.splice(0, cut);
+      this.wBot.splice(0, cut);
     }
   }
 
@@ -116,13 +122,9 @@ export class Cave {
       this.hold = this.rng.int(4, 12);
       this.gT = lerp(CFG.gapEasy, CFG.gapHard, t) + this.rng.range(-25, 25);
       const half = this.gT / 2 + 20;
-      this.cT = this.rng.range(half, H - half);
-      // Remember sharp turns: rocks must not arrive together with them (obstacle-review rule 5).
-      const d = Math.abs(this.cT - this.c);
-      if (d > CFG.sharpTurn) {
-        this.turns.push([x, x + d / CFG.maxSlope]);
-        if (this.turns.length > 8) this.turns.shift();
-      }
+      const target = this.rng.range(half, H - half);
+      // Turn rule (obstacle-review rule 5): just after a rock, the cave keeps its course instead of bending.
+      if (x >= this.noTurnUntil) this.cT = target;
     }
     this.g += clamp(this.gT - this.g, -10, 10);
     const m = CFG.maxSlope * DX;
@@ -141,8 +143,24 @@ export class Cave {
     this.xs.push(x);
     this.ceil.push(cy);
     this.floor.push(fy);
+    this.wTop.push(this.c - this.g / 2);
+    this.wBot.push(this.c + this.g / 2);
     this.maybeSpike(t);
     this.genX += DX;
+  }
+
+  /** Largest change of wall slope (per unit x) within 3 columns, over columns in [a, b]. */
+  private maxBend(a: number, b: number): number {
+    let worst = 0;
+    for (const w of [this.wTop, this.wBot]) {
+      const sl: number[] = [];
+      for (let i = 1; i < this.xs.length; i++) {
+        if (this.xs[i] < a || this.xs[i - 1] > b) continue;
+        sl.push((w[i] - w[i - 1]) / (this.xs[i] - this.xs[i - 1]));
+      }
+      for (let i = 0; i < sl.length; i++) for (let k = 1; k <= 3 && i + k < sl.length; k++) worst = Math.max(worst, Math.abs(sl[i + k] - sl[i]));
+    }
+    return worst;
   }
 
   // An obstacle grows from the ceiling or floor across the last `cols` columns, peak in the middle.
@@ -157,9 +175,14 @@ export class Cave {
     if (x0 < CFG.safeStartX + 120) return;
     if (x0 - this.lastSpikeX < lerp(CFG.spikeSpacingEasy, CFG.spikeSpacingHard, t) - 2 * DX) return;
     if (this.rng.next() > lerp(CFG.spikeChanceEasy, CFG.spikeChanceHard, t)) return;
+    // Turn rule: no rock where either wall bends sharply, from `near` before the rock to its end. (The stretch
+    // after the rock is kept straight by noTurnUntil.) Measured on the real wall lines, not on targets.
     const near = CFG.turnClearFrac * CFG.pingRadius;
-    // Near where a sharp turn starts or levels out (where the wall bends), not along the whole straight slope.
-    if (this.turns.some(([a, b]) => Math.abs(x0 - a) < near || Math.abs(x0 - b) < near)) return;
+    if (this.maxBend(x0 - near, x) > CFG.bendMax) {
+      this.refused++;
+      this.refusedTurn++;
+      return;
+    }
 
     const j = n - cols / 2;
     const gap = this.floor[j] - this.ceil[j];
@@ -188,11 +211,12 @@ export class Cave {
       px = X;
       py = Y;
     }
-    if (CFG.enforceFairness && !isFair(feat.parts, this.segs, top)) {
+    if (CFG.enforceFairness && !isFair(feat.parts, this.segs)) {
       this.refused++;
       return;
     }
     for (const p of feat.parts) this.segs.push(p);
     this.lastSpikeX = x;
+    this.noTurnUntil = x + near;
   }
 }

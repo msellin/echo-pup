@@ -8,7 +8,7 @@ npm install
 npm run dev     # http://localhost:5173 (add ?debug for tuning sliders; D toggles them)
 npm run build   # dist/index.html — one self-contained file to share (dist/ping-itch.zip for itch.io)
 npm run sim       # simulated playtest: 6 player types x 8 people x 10 runs (people=20, key=value to try settings)
-npm run fairness  # geometric check over 10,000 caves: every obstacle revealable >= 0.7 s before contact
+npm run fairness  # independent check, 2,000 caves: 0.7 s warning, escape search (first 10 caves), wall bends near rocks
 npm test          # name rules + ISO weeks, 60 bot replays, tamper cases, golden replays (physics change without BUILD_ID bump fails)
 cp .dev.vars.example .dev.vars   # once, on a fresh clone
 npm run server    # game + leaderboard API + local D1 database on http://localhost:8787 (no Cloudflare account needed)
@@ -86,7 +86,7 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
   alphabets and invisible characters refused, staff names reserved, short words matched whole (Dickens, Grape OK).
   A refused name never deletes a run; the game checks the name before saving it.
 - **Fairness:** a ping only counts if its upward kick still lets you pass a ceiling rock; no rock right where a sharp turn
-  bends. 10,000 caves: 0 violations of either rule.
+  bends. 10,000 caves: 0 violations of either rule. (Both rules replaced in proto-7.)
 - **Fixes:** ISO week labels (showed W51 for W52, "W00" on 1 Jan); daily best saved under the run's own day; old browsers
   (no `roundRect`) no longer freeze at the first death; render interpolation for 120/144 Hz screens; "TAP TO GO" on the
   retry screen; stale ranks never shown; ?debug-tuned runs not submitted; average multiplier logged (G4 now uses it).
@@ -119,3 +119,20 @@ title screen says so. Leaderboard names show up in the report if the player set 
   so Spicer, Nazia, Fukuda, Dev and "Rider 455" pass; Indian scripts allowed; common Estonian/European insults.
 - **Server:** leaderboard reads rate-limited (120/min/IP) and cached 15 s; player tags are 6 chars keyed with the secret;
   run stats moved to `runlog` (hashed IP, 400/IP/day, 30-day expiry).
+
+## proto-7 (fairness redesign, review group C)
+- **Escape rule** replaces the kick-arc rule, for ceiling and floor rocks alike. A player who only starts reacting
+  0.45 s before a rock may be anywhere in the gap, at any point of a ping cycle (30 start states). A search over every
+  tap/no-tap choice, 30 per second, with the game's own physics and collision (earlier rocks solid), finds which can
+  get past. A rock is placed only if at least 80% of the states that could pass without it still can. The old rule
+  refused ceiling rocks just for touching the floor afterwards: ceiling/floor went from 219/422 to 351/357 (20 caves).
+- **Turn rule** measured on the real wall lines: no rock where a wall's slope changes by more than 0.65 within 3
+  columns (max slope 0.4, so only near-reversals), from 140 units before the rock; after a rock the cave keeps its
+  course for 140 units. Replaces the target-based `turns[]` check.
+- **Independent check:** `npm run fairness` no longer calls the generator's rule. Its own tick-exact clock, the game's
+  `distPS` against every segment, a separate brute-force escape search, and wall bends on the real jittered walls.
+  It does catch broken caves: with the guard off and 25-40 unit openings it flags 7 unavoidable rocks.
+- **Effect** (simulated players): first-run survival 22.1 s -> 25.8 s, older players dying in under 8 s 17% -> 0%,
+  about 10% more rocks. Generation: about 3 ms per rock, 2 ms per frame at p99.9; a 427 s replay takes 0.44 s.
+- `npm run fairness` (2,000 caves, 69,308 rocks, 34,653 ceiling / 34,655 floor): 0 warning fails (worst 1.00 s),
+  escape search on 348 rocks: 0 below 0.8 (worst 0.92); wall bend near rocks p99 0.63, max 0.79.
