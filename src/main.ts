@@ -1,3 +1,4 @@
+import { t, translatePage } from './i18n';
 import { CFG } from './config';
 import { audioFrame, muted, sfx, toggleMute, unlockAudio } from './audio';
 import { distPS } from './cave';
@@ -46,11 +47,13 @@ const urlMode = new URLSearchParams(location.search).get('mode');
 if (urlMode === 'daily' || urlMode === 'endless') game.setMode(urlMode);
 
 // --- DOM buttons: mute (hidden during a run) and "Copy my results" (death screen) ---
+translatePage();
+const langBtn = document.getElementById('lang'); // null in portal builds
 const muteBtn = document.getElementById('mute') as HTMLButtonElement;
 const copyBtn = document.getElementById('copy') as HTMLButtonElement;
 const setMuteLabel = () => {
   muteBtn.innerHTML = muted ? ICON.speakerOff : ICON.speaker;
-  muteBtn.setAttribute('aria-label', muted ? 'Sound off (tap to turn on)' : 'Sound on (tap to mute)');
+  muteBtn.setAttribute('aria-label', t(muted ? 'Sound off (tap to turn on)' : 'Sound on (tap to mute)'));
 };
 // SVG icons instead of emoji (docs/polish-review-2.md item 5); the buttons get the shared icon-button look.
 muteBtn.classList.add('ib');
@@ -91,8 +94,8 @@ muteBtn.addEventListener('click', () => {
 });
 copyBtn.addEventListener('click', async () => {
   const ok = await copyResults();
-  copyBtn.textContent = ok ? 'Copied ✓' : 'Copy failed';
-  setTimeout(() => (copyBtn.textContent = 'Copy my results'), 1500);
+  copyBtn.textContent = t(ok ? 'Copied ✓' : 'Copy failed');
+  setTimeout(() => (copyBtn.textContent = t('Copy my results')), 1500);
 });
 
 const lb = setupLeaderboard(game, renderer);
@@ -119,11 +122,11 @@ startForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const saved = setName(startInput.value);
   if (!saved) {
-    startHint.textContent = nameHelp;
+    startHint.textContent = t(nameHelp);
     startHint.classList.add('msg');
     return;
   }
-  startHint.textContent = `Saved as ${saved}.`;
+  startHint.textContent = t('Saved as {name}.', { name: saved });
   startHint.classList.add('msg');
   startInput.blur();
   nameFocused = false;
@@ -266,11 +269,12 @@ function frame(now: number) {
   const askName = API !== null && game.phase === 'dead' && runScore >= 100 && (!getName() || nameFocused);
   if (askName && askedFor !== runScore && !nameFocused) {
     askedFor = runScore;
-    startHint.textContent = `Put ${runScore} on ${game.mode === 'daily' ? "today's" : 'the'} board?`;
+    startHint.textContent = t(game.mode === 'daily' ? "Put {n} on today's board?" : 'Put {n} on the board?', { n: runScore });
     startHint.classList.remove('msg');
   }
   startName.style.display = askName ? 'flex' : 'none';
   muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'inline-flex'; // muting is allowed while paused
+  if (langBtn) langBtn.style.display = game.phase === 'ready' && !lb.isOpen() && !groupsOpen() ? 'inline-flex' : 'none';
   fadeShow(notice, game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen());
   lb.tick();
   renderer.bottomTop = game.phase === 'ready' ? bottomBar.getBoundingClientRect().top : 0;

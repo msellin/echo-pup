@@ -13,7 +13,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.hostname === OLD_HOST && !url.pathname.startsWith('/api/')) return Response.redirect(PUBLIC_ORIGIN + url.pathname + url.search, 301);
-    if (/^\/(api|g|c)\//.test(url.pathname)) return (await linkPage(req, env)) ?? handle(req, env);
+    if (/^\/(api|g|c)\//.test(url.pathname) || (url.pathname === '/' && url.searchParams.get('lang') === 'et')) return (await linkPage(req, env)) ?? handle(req, env);
     return env.ASSETS ? env.ASSETS.fetch(req) : new Response('not found', { status: 404 });
   },
 };

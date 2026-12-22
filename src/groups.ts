@@ -3,6 +3,7 @@
 //
 // Links and groups only on our own site and itch (PORTAL === ''): portals forbid links off their site and Poki blocks
 // external requests, so there Share copies text without our URL and no group UI is shown.
+import { LOCALE, t, withLang } from './i18n';
 import { ICON } from './icons';
 import { Game } from './game';
 import { PORTAL } from './portal';
@@ -111,7 +112,7 @@ const fetchGroup = (code: string) => {
   return call<GroupBoard>('GET', `/api/group/${code}`, undefined, secret ? { 'x-admin': secret } : {});
 };
 const errText = (e: string | undefined) =>
-  e === 'offline' ? 'No connection. Try again in a moment.' : e === 'slow down' ? 'Too many tries. Wait a bit and try again.' : e === 'full' ? 'This group is full.' : 'Something went wrong. Try again.';
+  t(e === 'offline' ? 'No connection. Try again in a moment.' : e === 'slow down' ? 'Too many tries. Wait a bit and try again.' : e === 'full' ? 'This group is full.' : 'Something went wrong. Try again.');
 
 // --- DOM --------------------------------------------------------------------------------------------------------
 const CSS = `
@@ -157,7 +158,7 @@ const CSS = `
 `;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = (n: number) => Math.floor(n).toLocaleString('en-US');
-const dayText = (day: string) => new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dayText = (day: string) => new Date(day + 'T00:00:00Z').toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 let panel: HTMLDivElement;
 let box: HTMLDivElement;
@@ -168,7 +169,7 @@ const isOpen = () => panel?.classList.contains('open');
 export const groupsOpen = () => !!isOpen();
 
 function openPanel(html: string) {
-  box.innerHTML = `<button class="x ib" aria-label="Close">${ICON.close}</button>${html}`;
+  box.innerHTML = `<button class="x ib" aria-label="${t('Close')}">${ICON.close}</button>${html}`;
   box.querySelector('.x')!.addEventListener('click', closePanel);
   panel.classList.add('open');
 }
@@ -196,27 +197,27 @@ async function copy(text: string) {
   }
 }
 function linkRow(label: string, url: string, note = '') {
-  return `<label>${esc(label)}</label><div class="link"><input readonly value="${esc(url)}"><button data-copy="${esc(url)}">Copy</button></div>${note ? `<div class="note">${esc(note)}</div>` : ''}`;
+  return `<label>${esc(label)}</label><div class="link"><input readonly value="${esc(url)}"><button data-copy="${esc(url)}">${t('Copy')}</button></div>${note ? `<div class="note">${esc(note)}</div>` : ''}`;
 }
 function wireCopy() {
   box.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
     b.addEventListener('click', async () => {
       const ok = await copy(b.dataset.copy!);
       if (!ok) (b.previousElementSibling as HTMLInputElement).select();
-      b.textContent = ok ? 'Copied ✓' : 'Select + copy';
-      setTimeout(() => (b.textContent = 'Copy'), 1500);
+      b.textContent = t(ok ? 'Copied ✓' : 'Select + copy');
+      setTimeout(() => (b.textContent = t('Copy')), 1500);
     }),
   );
 }
 /** A name field only when no name is saved; returns the saved name or null (with the reason shown). */
 function nameField() {
-  return getName() ? '' : `<label>Your name on the board</label><input class="pname" maxlength="14" autocomplete="nickname" placeholder="Your name">`;
+  return getName() ? '' : `<label>${t('Your name on the board')}</label><input class="pname" maxlength="14" autocomplete="nickname" placeholder="${t('Your name')}">`;
 }
 function takeName(): string | null {
   const saved = getName();
   if (saved) return saved;
   const v = cleanName($in<HTMLInputElement>('.pname')?.value ?? '');
-  if (!v) $in<HTMLElement>('.err').textContent = nameHelp;
+  if (!v) $in<HTMLElement>('.err').textContent = t(nameHelp);
   return v;
 }
 /** Save a name typed in a group form, only once the server accepted the action. */
@@ -248,7 +249,7 @@ async function join(code: string, groupName: string) {
   if (!name) return;
   const r = await call<{ name: string }>('POST', `/api/group/${code}/join`, { name });
   if (!r.ok) {
-    $in<HTMLElement>('.err').textContent = r.data.error === 'name' ? nameHelp : r.data.error === 'not found' ? 'This group no longer exists.' : errText(r.data.error);
+    $in<HTMLElement>('.err').textContent = r.data.error === 'name' ? t(nameHelp) : r.data.error === 'not found' ? t('This group no longer exists.') : errText(r.data.error);
     return;
   }
   keepName(name);
@@ -259,11 +260,11 @@ async function join(code: string, groupName: string) {
 
 function showJoin(b: GroupBoard) {
   const cur = myGroup();
-  openPanel(`<h2>Join ${esc(b.name)}?</h2>
-    <p class="sub">A private board for today's cave. ${b.members} ${b.members === 1 ? 'player' : 'players'} · ${b.played} played today.</p>
-    ${cur && cur.code !== b.code ? `<p class="sub">You'll leave ${esc(cur.name)}.</p>` : ''}
+  openPanel(`<h2>${t('Join {name}?', { name: esc(b.name) })}</h2>
+    <p class="sub">${t("A private board for today's cave. Players: {n} · played today: {p}.", { n: b.members, p: b.played })}</p>
+    ${cur && cur.code !== b.code ? `<p class="sub">${t("You'll leave {name}.", { name: esc(cur.name) })}</p>` : ''}
     ${nameField()}<div class="err"></div>
-    <div class="row"><button class="go">Join</button><button class="no">Not now</button></div>`);
+    <div class="row"><button class="go">${t('Join')}</button><button class="no">${t('Not now')}</button></div>`);
   $in('.go').addEventListener('click', () => void join(b.code, b.name));
   $in('.no').addEventListener('click', () => {
     write(PENDING_KEY, JSON.stringify({ code: b.code, name: b.name, until: Date.now() + 7 * 864e5 }));
@@ -273,33 +274,33 @@ function showJoin(b: GroupBoard) {
 }
 
 function boardHtml(b: GroupBoard) {
-  const hideBtn = (tag: string, hidden: boolean) => (b.admin ? `<button data-hide="${esc(tag)}" data-h="${hidden ? 0 : 1}">${hidden ? 'Show' : 'Hide'}</button>` : '');
+  const hideBtn = (tag: string, hidden: boolean) => (b.admin ? `<button data-hide="${esc(tag)}" data-h="${hidden ? 0 : 1}">${t(hidden ? 'Show' : 'Hide')}</button>` : '');
   const today = b.today.length
     ? `<ol>${b.today
-        .map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="r">${i + 1}</span><span class="n">${esc(r.name)}</span><span class="s">${fmt(r.score)}</span><span class="t">${r.tries > 1 ? `try ${r.tries}` : ''}${hideBtn(r.tag, false)}</span></li>`)
+        .map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="r">${i + 1}</span><span class="n">${esc(r.name)}</span><span class="s">${fmt(r.score)}</span><span class="t">${r.tries > 1 ? t('try {n}', { n: r.tries }) : ''}${hideBtn(r.tag, false)}</span></li>`)
         .join('')}</ol>`
-    : `<div class="empty">Nobody has flown today's cave yet. Be first.</div>`;
+    : `<div class="empty">${t("Nobody has flown today's cave yet. Be first.")}</div>`;
   const week = b.points.length
     ? `<ol>${b.points
-        .map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="r">${i + 1}</span><span class="n">${esc(r.name)}</span><span class="s">${r.points}</span><span class="t">${r.days} ${r.days === 1 ? 'day' : 'days'}</span></li>`)
+        .map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="r">${i + 1}</span><span class="n">${esc(r.name)}</span><span class="s">${r.points}</span><span class="t">${r.days === 1 ? t('1 day') : t('{n} days', { n: r.days })}</span></li>`)
         .join('')}</ol>`
-    : `<div class="empty">No points yet this week.</div>`;
+    : `<div class="empty">${t('No points yet this week.')}</div>`;
   const hidden = b.admin && b.hidden?.length
-    ? `<h3>HIDDEN</h3><ol>${b.hidden.map((r) => `<li class="h"><span class="r">–</span><span class="n">${esc(r.name)}</span><span class="s"></span><span class="t">${hideBtn(r.tag, true)}</span></li>`).join('')}</ol>`
+    ? `<h3>${t('HIDDEN')}</h3><ol>${b.hidden.map((r) => `<li class="h"><span class="r">–</span><span class="n">${esc(r.name)}</span><span class="s"></span><span class="t">${hideBtn(r.tag, true)}</span></li>`).join('')}</ol>`
     : '';
   const admin = b.admin
-    ? `<h3>ADMIN</h3><label>Group name</label><div class="link"><input class="gname" maxlength="${GROUP_NAME_MAX}" value="${esc(b.name)}"><button class="ren">Rename</button></div>
-       <div class="note">Only people with the admin link can do this. Hide removes someone from this board.</div>`
+    ? `<h3>${t('ADMIN')}</h3><label>${t('Group name')}</label><div class="link"><input class="gname" maxlength="${GROUP_NAME_MAX}" value="${esc(b.name)}"><button class="ren">${t('Rename')}</button></div>
+       <div class="note">${t('Only people with the admin link can do this. Hide removes someone from this board.')}</div>`
     : '';
   return `<h2>${esc(b.name)}</h2>
-    <p class="sub">${esc(dayText(b.day))} · today's cave</p>
-    <p class="big"><b>${b.played} of ${b.members}</b> ${b.played === 1 && b.members !== 1 ? 'has' : 'have'} played today</p>
-    ${b.member ? '' : '<p class="sub">You are not on this board.</p>'}
+    <p class="sub">${esc(dayText(b.day))} · ${t("today's cave")}</p>
+    <p class="big">${t('{a} of {b} played today', { a: `<b>${b.played}`, b: `${b.members}</b>` })}</p>
+    ${b.member ? '' : `<p class="sub">${t('You are not on this board.')}</p>`}
     <div class="err"></div>
-    <div class="row">${b.member ? '<button class="go play">Play today\'s cave</button><button class="inv">Invite</button><button class="leave">Leave group</button>' : '<button class="go join">Join</button>'}</div>
-    <h3>TODAY</h3>${today}
-    <h3>THIS WEEK · POINTS</h3>${week}
-    <div class="note">1 point for each day you play, +3 / +2 / +1 for the day's top three.</div>
+    <div class="row">${b.member ? `<button class="go play">${t("Play today's cave")}</button><button class="inv">${t('Invite')}</button><button class="leave">${t('Leave group')}</button>` : `<button class="go join">${t('Join')}</button>`}</div>
+    <h3>${t('TODAY')}</h3>${today}
+    <h3>${t('THIS WEEK · POINTS')}</h3>${week}
+    <div class="note">${t("1 point for each day you play, +3 / +2 / +1 for the day's top three.")}</div>
     ${hidden}
     ${admin}`;
 }
@@ -309,8 +310,8 @@ async function showBoard(code: string) {
   if (!r.ok) {
     if (r.status === 404) {
       if (myGroup()?.code === code) setMyGroup(null);
-      openPanel(`<h2>Group not found</h2><p class="sub">This group link doesn't work any more.</p>`);
-    } else openPanel(`<h2>Group board</h2><p class="err">${esc(errText(r.data.error))}</p>`);
+      openPanel(`<h2>${t('Group not found')}</h2><p class="sub">${t("This group link doesn't work any more.")}</p>`);
+    } else openPanel(`<h2>${t('Group board')}</h2><p class="err">${esc(errText(r.data.error))}</p>`);
     return;
   }
   const b = r.data;
@@ -322,17 +323,17 @@ async function showBoard(code: string) {
   $in('.join')?.addEventListener('click', () => showJoin(b));
   $in('.inv')?.addEventListener('click', () => showInvite(b.code, b.name));
   $in('.leave')?.addEventListener('click', async () => {
-    if (!confirm(`Leave ${b.name}?`)) return;
+    if (!confirm(t('Leave {name}?', { name: b.name }))) return;
     const res = await call('POST', '/api/group/leave', {});
     if (!res.ok) return void ($in<HTMLElement>('.err').textContent = errText(res.data.error));
     setMyGroup(null);
     closePanel();
-    info(`You left ${b.name}.`);
+    info(t('You left {name}.', { name: b.name }));
   });
   const secret = read(adminKey(code));
   const admin = async (body: Record<string, unknown>) => {
     const res = await call('POST', `/api/group/${code}/admin`, { secret, ...body });
-    if (!res.ok) return void ($in<HTMLElement>('.err').textContent = res.data.error === 'name' ? groupNameHelp : res.data.error === 'admin' ? 'Admin link not valid.' : errText(res.data.error));
+    if (!res.ok) return void ($in<HTMLElement>('.err').textContent = res.data.error === 'name' ? t(groupNameHelp) : res.data.error === 'admin' ? t('Admin link not valid.') : errText(res.data.error));
     await showBoard(code);
   };
   $in('.ren')?.addEventListener('click', () => void admin({ name: $in<HTMLInputElement>('.gname').value }));
@@ -340,31 +341,31 @@ async function showBoard(code: string) {
 }
 
 function showInvite(code: string, name: string, secret?: string) {
-  const invite = `${base()}/g/${code}`;
+  const invite = withLang(`${base()}/g/${code}`);
   openPanel(`<h2>${esc(name)}</h2>
-    ${secret ? '<p class="sub">Your group board is ready. Share the invite link with your group.</p>' : ''}
-    ${linkRow('Invite link (anyone with it can join)', invite)}
-    ${secret ? linkRow('Admin link: keep it to yourself', `${invite}#admin=${secret}`, 'Lets you rename the group and hide entries. Save it somewhere: it is shown only now.') : ''}
-    <div class="row"><button class="go open">Open board</button>${typeof navigator.share === 'function' ? '<button class="sh">Share invite</button>' : ''}</div>`);
+    ${secret ? `<p class="sub">${t('Your group board is ready. Share the invite link with your group.')}</p>` : ''}
+    ${linkRow(t('Invite link (anyone with it can join)'), invite)}
+    ${secret ? linkRow(t('Admin link: keep it to yourself'), `${invite}#admin=${secret}`, t('Lets you rename the group and hide entries. Save it somewhere: it is shown only now.')) : ''}
+    <div class="row"><button class="go open">${t('Open board')}</button>${typeof navigator.share === 'function' ? `<button class="sh">${t('Share invite')}</button>` : ''}</div>`);
   wireCopy();
   $in('.open').addEventListener('click', () => void showBoard(code));
-  $in('.sh')?.addEventListener('click', () => void navigator.share({ text: `Join ${name} on Echo Pup: same cave for everyone today, one button, no sign-up.`, url: invite }).catch(() => {}));
+  $in('.sh')?.addEventListener('click', () => void navigator.share({ text: t('Join {name} on Echo Pup: same cave for everyone today, one button, no sign-up.', { name }), url: invite }).catch(() => {}));
 }
 
 function showCreate() {
-  openPanel(`<h2>Make a group board</h2>
-    <p class="sub">A private board for your gym, office, class or friends: today's cave ranked within the group, plus points for the week. Anyone with the invite link can join. No sign-up.</p>
-    <label>Group name</label><input class="gname" maxlength="${GROUP_NAME_MAX}" placeholder="e.g. Night Owls">
+  openPanel(`<h2>${t('Make a group board')}</h2>
+    <p class="sub">${t("A private board for your gym, office, class or friends: today's cave ranked within the group, plus points for the week. Anyone with the invite link can join. No sign-up.")}</p>
+    <label>${t('Group name')}</label><input class="gname" maxlength="${GROUP_NAME_MAX}" placeholder="${t('e.g. Night Owls')}">
     ${nameField()}<div class="err"></div>
-    <div class="row"><button class="go">Create</button></div>`);
+    <div class="row"><button class="go">${t('Create')}</button></div>`);
   const go = async () => {
     const err = $in<HTMLElement>('.err');
     const gname = cleanGroupName($in<HTMLInputElement>('.gname').value);
-    if (!gname) return void (err.textContent = groupNameHelp);
+    if (!gname) return void (err.textContent = t(groupNameHelp));
     const name = takeName();
     if (!name) return;
     const r = await call<{ code: string; admin: string; name: string }>('POST', '/api/group', { name: gname });
-    if (!r.ok) return void (err.textContent = r.data.error === 'name' ? groupNameHelp : errText(r.data.error));
+    if (!r.ok) return void (err.textContent = r.data.error === 'name' ? t(groupNameHelp) : errText(r.data.error));
     keepName(name);
     write(adminKey(r.data.code), r.data.admin);
     const j = await call('POST', `/api/group/${r.data.code}/join`, { name });
@@ -387,13 +388,13 @@ export function openGroups() {
 async function loadChallenge(id: string) {
   const r = await call<Target & { open: boolean }>('GET', `/api/challenge/${encodeURIComponent(id)}`);
   if (!r.ok) {
-    info(r.status === 404 ? 'That challenge link is broken. Here is today\'s cave.' : 'Could not load the challenge. Here is today\'s cave.', 6000);
+    info(r.status === 404 ? t("That challenge link is broken. Here is today's cave.") : t("Could not load the challenge. Here is today's cave."), 6000);
     return;
   }
   const c = r.data;
   if (!c.open) {
     write(TARGET_KEY, null);
-    info(`${c.name}'s ${dayText(c.day)} cave has closed. Try today's.`, 8000);
+    info(t("{name}'s {day} cave has closed. Try today's.", { name: c.name, day: dayText(c.day) }), 8000);
     return;
   }
   write(TARGET_KEY, JSON.stringify({ name: c.name, score: c.score, day: c.day }));
@@ -403,24 +404,24 @@ function tickBanner() {
     banner.style.display = game.phase === 'run' || isOpen() ? 'none' : 'block';
     return;
   }
-  const t = readJson<Target>(TARGET_KEY);
-  if (!t || t.day !== todayUTC()) {
-    if (t) write(TARGET_KEY, null);
+  const tg = readJson<Target>(TARGET_KEY);
+  if (!tg || tg.day !== todayUTC()) {
+    if (tg) write(TARGET_KEY, null);
     banner.style.display = 'none';
     return;
   }
   const show = game.mode === 'daily' && game.phase !== 'run' && !isOpen();
   banner.style.display = show ? 'block' : 'none';
   if (!show) return;
-  const beat = loadBest('daily', t.day).score > t.score;
+  const beat = loadBest('daily', tg.day).score > tg.score;
   banner.className = beat ? 'done' : '';
-  banner.textContent = beat ? `You beat ${t.name}'s ${fmt(t.score)} ✓` : `Beat ${t.name}'s ${fmt(t.score)}`;
+  banner.textContent = beat ? t("You beat {name}'s {n} ✓", { name: tg.name, n: fmt(tg.score) }) : t("Beat {name}'s {n}", { name: tg.name, n: fmt(tg.score) });
 }
 
 /** Today's challenge target from a friend's link, for the daily death panel (null when none or another day). */
 export function challengeTarget(): { name: string; score: number } | null {
-  const t = readJson<Target>(TARGET_KEY);
-  return t && t.day === todayUTC() ? { name: t.name, score: t.score } : null;
+  const tg = readJson<Target>(TARGET_KEY);
+  return tg && tg.day === todayUTC() ? { name: tg.name, score: tg.score } : null;
 }
 
 // --- Share --------------------------------------------------------------------------------------------------------
@@ -428,8 +429,8 @@ async function shareText(): Promise<string> {
   const mode = game.mode;
   const day = todayUTC();
   const best = bestToday(mode);
-  let line = mode === 'daily' ? `Today's cave: ${fmt(best)}` : `Endless: ${fmt(best)}`;
-  if (!linksOn) return `🦇 Echo Pup · ${dayText(day)}\n${line}\nCan you beat it?`;
+  let line = t(mode === 'daily' ? "Today's cave: {n}" : 'Endless: {n}', { n: fmt(best) });
+  if (!linksOn) return `🦇 Echo Pup · ${dayText(day)}\n${line}\n${t('Can you beat it?')}`;
   let link = `${base()}/`;
   if (mode === 'daily' && getName()) {
     await flushPending(); // the best run may still be waiting to be sent
@@ -437,13 +438,13 @@ async function shareText(): Promise<string> {
     const [ch, gb] = await Promise.all([call<{ id: string }>('POST', '/api/challenge', {}), g ? fetchGroup(g.code) : Promise.resolve(null)]);
     if (ch.ok && ch.data.id) link = `${base()}/c/${ch.data.id}`;
     const i = gb?.ok ? gb.data.today.findIndex((r) => r.me) : -1;
-    if (gb?.ok && i >= 0) line += ` (#${i + 1} of ${gb.data.played} in ${gb.data.name})`;
+    if (gb?.ok && i >= 0) line += t(' (#{i} of {n} in {name})', { i: i + 1, n: gb.data.played, name: gb.data.name });
   }
-  return `🦇 Echo Pup · ${dayText(day)}\n${line}\nBeat me: ${link}`;
+  return `🦇 Echo Pup · ${dayText(day)}\n${line}\n${t('Beat me: {link}', { link: withLang(link) })}`;
 }
 function showText(text: string) {
-  openPanel(`<h2>Share</h2><p class="sub">Copy this and send it to a friend:</p><textarea readonly rows="${text.split('\n').length + 2}">${esc(text)}</textarea>
-    <div class="row"><button class="go cp">Copy</button></div>`);
+  openPanel(`<h2>${t('Share')}</h2><p class="sub">${t('Copy this and send it to a friend:')}</p><textarea readonly rows="${text.split('\n').length + 2}">${esc(text)}</textarea>
+    <div class="row"><button class="go cp">${t('Copy')}</button></div>`);
   const ta = $in<HTMLTextAreaElement>('textarea');
   ta.style.height = `${ta.scrollHeight + 4}px`; // wrapped lines (a long link) fit without scrolling
   ta.focus();
@@ -460,8 +461,8 @@ function showText(text: string) {
         ok = false;
       }
     }
-    cp.textContent = ok ? 'Copied ✓' : 'Select all + copy';
-    setTimeout(() => (cp.textContent = 'Copy'), 1500);
+    cp.textContent = t(ok ? 'Copied ✓' : 'Select all + copy');
+    setTimeout(() => (cp.textContent = t('Copy')), 1500);
   });
 }
 /** The Share button (death screen, every mode): native share sheet, else clipboard, else a text box to copy from. */
@@ -470,8 +471,8 @@ export async function shareRun(btn: HTMLButtonElement) {
   const label = el.textContent;
   el.textContent = '…';
   const text = await shareText();
-  const done = (t: string) => {
-    el.textContent = t;
+  const done = (s: string) => {
+    el.textContent = s;
     setTimeout(() => (el.textContent = label), 1500);
   };
   if (linksOn && typeof navigator.share === 'function') {
@@ -482,7 +483,7 @@ export async function shareRun(btn: HTMLButtonElement) {
       if ((e as Error)?.name === 'AbortError') return done(label ?? 'Share');
     }
   }
-  if (await copy(text)) return done('Copied ✓');
+  if (await copy(text)) return done(t('Copied ✓'));
   done(label ?? 'Share');
   showText(text);
 }
@@ -535,7 +536,7 @@ export function setupGroups(g: Game) {
     const label = () => {
       const mine = myGroup();
       const p = pendingInvite();
-      const text = mine ? `${mine.name}: group board` : p ? `Join ${p.name}` : 'Make a group board (gym, office, friends)';
+      const text = mine ? t('{name}: group board', { name: mine.name }) : p ? t('Join {name}', { name: p.name }) : t('Make a group board (gym, office, friends)');
       if (b.dataset.text !== text) {
         b.dataset.text = text;
         b.innerHTML = `${ICON.group}<span>${esc(text)}</span>`;
@@ -553,7 +554,7 @@ export function setupGroups(g: Game) {
   if (linkGroup) {
     if (linkAdmin) write(adminKey(linkGroup), linkAdmin);
     void fetchGroup(linkGroup).then((r) => {
-      if (!r.ok) return void info(r.status === 404 ? 'That group link does not work.' : errText(r.data.error), 6000);
+      if (!r.ok) return void info(r.status === 404 ? t('That group link does not work.') : errText(r.data.error), 6000);
       if (r.data.member || r.data.admin) void showBoard(linkGroup);
       else showJoin(r.data);
     });

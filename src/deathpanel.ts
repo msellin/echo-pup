@@ -1,6 +1,7 @@
 // Death panel 2.0 (docs/polish-review-2.md item 1, docs/design.md §3): one HTML panel with the score, a cause chip,
 // a rank chip and real buttons. The canvas only decides where it goes (Renderer.drawDeathPanel keeps it off the fatal
 // rock and the bat). Display only: retry goes through the same Game.input() path as a tap.
+import { hm, t as tr } from './i18n';
 import { CFG, clamp } from './config';
 import { Game } from './game';
 import { Mode } from './stats';
@@ -13,7 +14,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /** Time left until the next daily cave (UTC midnight). */
 function nextCave() {
   const min = Math.ceil((864e5 - (Date.now() % 864e5)) / 60000);
-  return `${Math.floor(min / 60)}h ${min % 60}m`;
+  return hm(min);
 }
 
 export interface DeathPanelHooks {
@@ -80,8 +81,8 @@ export function setupDeathPanel(game: Game, renderer: Renderer, hooks: DeathPane
 
   function fill(score: number, isBest: boolean, prevBest: number) {
     const hit = game.hitSeg;
-    cause.textContent = hit ? (hit.kind === 'spike' ? 'HIT A ROCK' : hit.kind === 'ceiling' ? 'TOO HIGH' : 'TOO LOW') : game.py < CFG.worldH / 2 ? 'TOO HIGH' : 'TOO LOW';
-    bestChip.textContent = isBest ? `NEW BEST +${score - prevBest}` : '';
+    cause.textContent = tr(hit ? (hit.kind === 'spike' ? 'HIT A ROCK' : hit.kind === 'ceiling' ? 'TOO HIGH' : 'TOO LOW') : game.py < CFG.worldH / 2 ? 'TOO HIGH' : 'TOO LOW');
+    bestChip.textContent = isBest ? tr('NEW BEST +{n}', { n: score - prevBest }) : '';
     bestChip.hidden = !isBest;
     card.classList.toggle('best', isBest);
     // One context line: a friend's challenge, else how close to the best, else the best.
@@ -90,12 +91,12 @@ export function setupDeathPanel(game: Game, renderer: Renderer, hooks: DeathPane
     let line = '';
     let good = false;
     if (target) {
-      if (score > target.score) [line, good] = [`You beat ${target.name}'s ${target.score}`, true];
-      else if (score === target.score) line = `Tied with ${target.name}'s ${target.score}`;
-      else line = `${target.score - score} short of ${target.name}'s ${target.score}`;
-    } else if (isBest) line = `Old best ${prevBest}`;
-    else if (short > 0 && short <= prevBest * 0.25) line = `${short} short of your best`;
-    else if (prevBest > 0) line = `Best ${game.best.score}`;
+      if (score > target.score) [line, good] = [tr("You beat {name}'s {n}", { name: target.name, n: target.score }), true];
+      else if (score === target.score) line = tr("Tied with {name}'s {n}", { name: target.name, n: target.score });
+      else line = tr("{d} short of {name}'s {n}", { d: target.score - score, name: target.name, n: target.score });
+    } else if (isBest) line = tr('Old best {n}', { n: prevBest });
+    else if (short > 0 && short <= prevBest * 0.25) line = tr('{n} short of your best', { n: short });
+    else if (prevBest > 0) line = tr('Best {n}', { n: game.best.score });
     ctxEl.textContent = line;
     ctxEl.hidden = !line;
     ctxEl.classList.toggle('good', good);

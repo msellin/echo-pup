@@ -5,26 +5,31 @@ import { Env, utcDay } from './api';
 import { CODE_RE, groupName, readChallenge } from './groups';
 
 const TAGLINE = 'Same cave for everyone today. One button. No sign-up.';
+// Links shared from an Estonian game carry ?lang=et (src/i18n.ts withLang): their preview is in Estonian too.
+const TAGLINE_ET = 'Täna on kõigil sama koobas. Üks nupp, kontot pole vaja.';
+const HOME_ET = 'Ühe nupuga koopalend. Iga puudutus on nahkhiire hüüd, mis valgustab hetkeks koobast, siis on jälle pime. Mida vähem puudutad, seda rohkem punkte.';
 
 export async function linkPage(req: Request, env: Env, now = Date.now()): Promise<Response | null> {
   const url = new URL(req.url);
   const g = /^\/g\/([^/]+)\/?$/.exec(url.pathname);
   const c = /^\/c\/([^/]+)\/?$/.exec(url.pathname);
-  if ((!g && !c) || (req.method !== 'GET' && req.method !== 'HEAD') || !env.ASSETS) return null;
-  let title: string | null = null;
-  let desc = TAGLINE;
+  const et = url.searchParams.get('lang') === 'et';
+  const home = et && url.pathname === '/';
+  if ((!g && !c && !home) || (req.method !== 'GET' && req.method !== 'HEAD') || !env.ASSETS) return null;
+  let title: string | null = home ? 'Echo Pup' : null;
+  let desc = home ? HOME_ET : et ? TAGLINE_ET : TAGLINE;
   try {
     if (g && CODE_RE.test(g[1])) {
       const name = await groupName(env.DB, g[1]);
       if (name) {
-        title = `${name}: today's Echo Pup board`;
-        desc = `Join ${name} on Echo Pup. ${TAGLINE}`;
+        title = et ? `${name}: tänane Echo Pupi tabel` : `${name}: today's Echo Pup board`;
+        desc = et ? `Tule Echo Pupis gruppi ${name}. ${TAGLINE_ET}` : `Join ${name} on Echo Pup. ${TAGLINE}`;
       }
     } else if (c) {
       const ch = await readChallenge(c[1], env.TICKET_SECRET);
       if (ch) {
-        title = `${ch.name} flew ${ch.score.toLocaleString('en-US')}. Beat that.`;
-        if (ch.day !== utcDay(now)) desc = `That cave has closed, but today's is open. One button. No sign-up.`;
+        title = et ? `${ch.name} sai ${ch.score.toLocaleString('en-US')} punkti. Löö see üle!` : `${ch.name} flew ${ch.score.toLocaleString('en-US')}. Beat that.`;
+        if (ch.day !== utcDay(now)) desc = et ? 'See koobas on suletud, aga tänane on avatud. Üks nupp, kontot pole vaja.' : `That cave has closed, but today's is open. One button. No sign-up.`;
       }
     }
   } catch {
@@ -40,7 +45,8 @@ export async function linkPage(req: Request, env: Env, now = Date.now()): Promis
     .on('meta[property="og:description"]', set(desc))
     .on('meta[name="twitter:description"]', set(desc))
     .on('meta[name="description"]', set(desc))
-    .on('meta[property="og:url"]', set(url.origin + url.pathname))
+    .on('meta[property="og:url"]', set(url.origin + url.pathname + (et ? '?lang=et' : '')))
+    .on('meta[property="og:locale"]', set(et ? 'et_EE' : 'en_GB'))
     .transform(page);
   const res = new Response(out.body, out);
   res.headers.delete('etag'); // the body differs from the asset's

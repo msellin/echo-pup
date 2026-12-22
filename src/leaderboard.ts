@@ -1,4 +1,5 @@
 // Leaderboard overlay (DOM, neon styled in index.html) + score submission after each death.
+import { hm, t } from './i18n';
 import { Game } from './game';
 import { Renderer } from './render';
 import { BoardTab } from './boards';
@@ -38,7 +39,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     for (const [b, r] of Object.entries(ranks)) {
       if (!r) continue;
       const label = b.startsWith('daily') ? 'today' : b.startsWith('week') ? 'this week' : 'all time';
-      parts.push(`#${r.rank} ${label}`);
+      parts.push(`#${r.rank} ${t(label)}`);
     }
     return parts.join(' · ');
   };
@@ -46,11 +47,11 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   const untilNewCave = () => {
     const now = new Date();
     const m = Math.max(1, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime()) / 60000));
-    return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+    return hm(m, true);
   };
   // Week and all time are Endless boards: say so, or a daily score above the all-time #1 looks like a bug.
   const subLine = () => {
-    tabNote.textContent = tab === 'daily' ? `Today's cave · new cave in ${untilNewCave()}` : `Endless · ${tab === 'week' ? 'best run this week' : 'best run ever'}`;
+    tabNote.textContent = tab === 'daily' ? t("Today's cave · new cave in {t}", { t: untilNewCave() }) : t(tab === 'week' ? 'Endless · best run this week' : 'Endless · best run ever');
   };
   const BAT = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><path fill="#FFF04D" transform="translate(60 60) scale(1.5) translate(-60 -60)" d="M56 55l-2-7 5 5h2l5-5-2 7c2 1 2 3 2 5 6-6 14-8 22-4-6 2-8 6-8 10-4-3-9-3-12 0-2-3-5-4-8-4s-6 1-8 4c-3-3-8-3-12 0 0-4-2-8-8-10 8-4 16-2 22 4 0-2 0-4 2-5z"/></svg>`;
 
@@ -59,13 +60,12 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     form.classList.remove('edit');
     form.classList.toggle('named', !!name);
     input.value = name;
-    nbBtn.textContent = name ? 'Rename' : 'Add name';
-    const when = tab === 'daily' ? 'today' : 'run';
+    nbBtn.textContent = t(name ? 'Rename' : 'Add name');
     nbText.innerHTML = name
-      ? `Playing as <b>${esc(name)}</b>`
+      ? t('Playing as {name}', { name: `<b>${esc(name)}</b>` })
       : mine > 0
-        ? `Your best ${when}: <b>${mine}</b> — add a name to rank`
-        : 'Add a name to put your runs on the board';
+        ? t(tab === 'daily' ? 'Your best today: {n} — add a name to rank' : 'Your best: {n} — add a name to rank', { n: `<b>${mine}</b>` })
+        : t('Add a name to put your runs on the board');
   }
 
   async function render() {
@@ -74,7 +74,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     if (pickTab) {
       tabs.forEach((t) => t.classList.remove('on'));
       podium.innerHTML = '';
-      list.innerHTML = '<li class="gap">loading…</li>';
+      list.innerHTML = '<li class="gap">' + t('loading…') + '</li>';
       const week = await fetchBoard('week');
       if (!open || !pickTab) return; // closed, or a tab was chosen meanwhile
       pickTab = false;
@@ -88,20 +88,20 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     const mine = name ? 0 : shown === 'daily' ? loadBest('daily', todayUTC()).score : shown === 'all' ? loadBest('endless').score : 0;
     nameRow(mine);
     podium.innerHTML = '';
-    list.innerHTML = '<li class="gap">loading…</li>';
+    list.innerHTML = '<li class="gap">' + t('loading…') + '</li>';
     const data = await fetchBoard(shown);
     if (!open || shown !== tab) return;
     body.scrollTop = 0;
     if (!data) {
-      list.innerHTML = '<div class="empty err">Leaderboard unreachable. Your runs are kept and sent later.</div>';
+      list.innerHTML = `<div class="empty err">${t('Leaderboard unreachable. Your runs are kept and sent later.')}</div>`;
       return;
     }
     if (!data.top.length) {
       const msg =
         shown === 'daily' ? "No one has flown today's cave yet." : shown === 'week' ? 'No Endless runs this week yet.' : 'No Endless runs yet.';
-      const first = mine > 0 ? `Add a name and your ${mine} takes #1.` : 'Your first run takes #1.';
+      const first = mine > 0 ? t('Add a name and your {n} takes #1.', { n: mine }) : t('Your first run takes #1.');
       const play = shown === 'daily' ? "Play today's cave" : 'Play Endless';
-      list.innerHTML = `<div class="empty">${BAT}<div><p>${msg}<br>${first}</p><button class="play">${play}</button></div></div>`;
+      list.innerHTML = `<div class="empty">${BAT}<div><p>${t(msg)}<br>${first}</p><button class="play">${t(play)}</button></div></div>`;
       list.querySelector('.play')!.addEventListener('click', () => {
         const m = shown === 'daily' ? 'daily' : 'endless';
         if (game.mode !== m) document.querySelector<HTMLButtonElement>(`#mode button[data-mode="${m}"]`)?.click();
@@ -127,14 +127,14 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     // Your row: pinned under the list while it is out of view (or below the top list altogether).
     if (data.me) {
       const me = data.me;
-      you.innerHTML = `<span>You · <b>#${me.rank}</b> of ${me.total}</span><span class="s">${me.score}</span>`;
+      you.innerHTML = `<span>${t('You · {rank} of {total}', { rank: `<b>#${me.rank}</b>`, total: me.total })}</span><span class="s">${me.score}</span>`;
       const el = root.querySelector('.pc.me, li.me');
       if (el) {
         seen = new IntersectionObserver(([e]) => (you.hidden = e.isIntersecting), { root: body, threshold: 0.6 });
         seen.observe(el);
       } else you.hidden = false;
     } else if (name) {
-      you.innerHTML = '<span>You · no run on this board yet</span><span></span>';
+      you.innerHTML = `<span>${t('You · no run on this board yet')}</span><span></span>`;
       you.hidden = false;
     }
   }
@@ -165,20 +165,20 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     if (!form.classList.contains('edit')) {
       // First tap opens the field in place of the text.
       form.classList.add('edit');
-      nbBtn.textContent = 'Save';
+      nbBtn.textContent = t('Save');
       input.focus();
       input.select();
       return;
     }
     if (!setName(input.value)) {
-      hint.textContent = nameHelp; // checked here with the server's own rules, nothing is lost
+      hint.textContent = t(nameHelp); // checked here with the server's own rules, nothing is lost
       return;
     }
-    hint.textContent = 'Saved.';
+    hint.textContent = t('Saved.');
     input.blur();
     const r = await flushPending();
     if (r && !r.ok && r.error === 'name') {
-      hint.textContent = 'That name is not allowed. Try another.';
+      hint.textContent = t('That name is not allowed. Try another.');
       return;
     }
     if (r?.ok) renderer.rankLine = rankText(r.ranks);
@@ -194,15 +194,15 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   }
   let deaths = 0;
   const messages: Record<string, string> = {
-    noname: 'Add a name in 🏆 today to get ranked',
-    unranked: 'Not ranked: no leaderboard connection at start',
-    tuned: 'Tuned with ?debug, not ranked',
-    offline: 'Offline: score will be sent later',
-    'slow down': 'Busy: score will be sent later',
-    expired: 'Ticket expired: run not ranked',
-    'ticket used': 'Already ranked from another tab',
-    'old version': 'New version out: refresh to rank',
-    name: 'Name not allowed: pick another in 🏆',
+    noname: t('Add a name in 🏆 today to get ranked'),
+    unranked: t('Not ranked: no leaderboard connection at start'),
+    tuned: t('Tuned with ?debug, not ranked'),
+    offline: t('Offline: score will be sent later'),
+    'slow down': t('Busy: score will be sent later'),
+    expired: t('Ticket expired: run not ranked'),
+    'ticket used': t('Already ranked from another tab'),
+    'old version': t('New version out: refresh to rank'),
+    name: t('Name not allowed: pick another in 🏆'),
   };
 
   return {

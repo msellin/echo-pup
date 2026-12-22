@@ -10,6 +10,7 @@
     <meta name="claude:search" content="Echo Pup, a one-button arcade game in a dark cave. You fly a small bat; each tap sends a sonar chirp that briefly lights the cave walls as neon outlines and also lifts you upward, so you choose between seeing and keeping your line. Black screen, cyan vector lines, synth sounds." />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,ICONSVG" />
     <link rel="apple-touch-icon" href="https://echopup.sellinmargus.workers.dev/icon-180.png" />
+    <meta property="og:locale" content="en_GB" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Echo Pup" />
     <meta property="og:title" content="Echo Pup" />
@@ -40,6 +41,7 @@
       body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
       canvas { display: block; touch-action: none; }
       button { font: 600 var(--fs-14) var(--font-display); letter-spacing: .02em; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; touch-action: manipulation; cursor: pointer; }
+      #lang.ib { position: fixed; z-index: 2; display: none; left: calc(64px + var(--sal)); top: calc(12px + var(--sat)); opacity: .8; font: 700 14px var(--font-display); pointer-events: auto; }
       #mute { position: fixed; z-index: 2; left: calc(12px + var(--sal)); top: calc(12px + var(--sat)); width: 44px; height: 44px; opacity: .8; }
       /* Bottom of the screen: one column (copy, mode bar, stats notice) so nothing can overlap. Only its children take taps. */
       #bottom { position: fixed; left: 0; right: 0; bottom: calc(10px + var(--sab)); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 calc(8px + var(--sar)) 0 calc(8px + var(--sal)); pointer-events: none; }
@@ -253,6 +255,7 @@
     <canvas id="c"></canvas>
     <button id="mute" aria-label="Mute"></button>
     <div id="bottom">
+      <button id="lang" class="ib"></button>
       <button id="copy">Copy my results</button>
       <div id="row">
         <div id="modebar"><div id="mode" role="group" aria-label="Game mode"><button data-mode="endless">Endless</button><button data-mode="daily">Daily</button></div><button id="lbbtn" aria-label="Leaderboard" title="Leaderboard">🏆</button><button id="share">Share</button></div>

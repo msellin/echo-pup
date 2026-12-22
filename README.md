@@ -272,3 +272,10 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
   build.mjs, so the single-file and CrazyGames builds load nothing from another origin. The "Chakra Petch" name is not
   a Reserved Font Name, so the subset may keep it.
 - Death panel, type scale, transitions and icons: docs/design.md §3, §4b, §7.
+
+## Languages (2026-12-22)
+- Our own site has English and Estonian (`src/i18n.ts`, keyed by the English text; a missing entry falls back to English).
+  Order: the player's own choice (ET/EN button on the title) > `?lang=et|en` in the link > the browser's language.
+- Links shared from an Estonian game carry `?lang=et`, which also gives an Estonian preview (`server/pages.ts`).
+- Portal builds (`PING_PORTAL=...`) are English only: the table is removed at build time and there is no switch.
+- New player-facing text: write it as `t('English text')` and add the Estonian line to the table.

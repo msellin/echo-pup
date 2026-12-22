@@ -1,3 +1,4 @@
+import { hm, t as tr } from './i18n';
 import { CFG, clamp } from './config';
 import { Seg, distPS } from './cave';
 import { Game } from './game';
@@ -849,7 +850,7 @@ export class Renderer {
   /** Time left until the next daily cave (UTC midnight). */
   private nextCave() {
     const min = Math.ceil((864e5 - (Date.now() % 864e5)) / 60000);
-    return `New cave in ${Math.floor(min / 60)}h ${min % 60}m`;
+    return tr('New cave in {t}', { t: hm(min) });
   }
 
   private drawHud(g: Game) {
@@ -863,16 +864,16 @@ export class Renderer {
 
     // Daily mode: a small chip top right (not magenta: that is the rock colour). Under BEST when that shows there.
     const bestTopRight = g.phase !== 'run' && g.best.score > 0;
-    if (g.mode === 'daily') this.chip(`DAILY ${g.day.slice(5)}`, right, bestTopRight ? top + 22 : top);
+    if (g.mode === 'daily') this.chip(tr('DAILY {d}', { d: g.day.slice(5) }), right, bestTopRight ? top + 22 : top);
 
     if (g.phase === 'ready') {
       if (this.attract && this.wordmark) this.drawTitle(g, top);
       else if (!g.paused) {
-        this.text('TAP TO GO', W / 2, H / 2 + 60, 16, COL.hud, 'center', this.pulse(g.time) * 0.9);
+        this.text(tr('TAP TO GO'), W / 2, H / 2 + 60, 16, COL.hud, 'center', this.pulse(g.time) * 0.9);
         if (g.mode === 'daily') this.text(this.nextCave(), W / 2, H / 2 - 64, 14, COL.hud2);
-        if (this.ticketWait()) this.text('GETTING RANKED CAVE…', W / 2, H / 2 + 84, 14, COL.hud2, 'center', 0.8);
+        if (this.ticketWait()) this.text(tr('GETTING RANKED CAVE…'), W / 2, H / 2 + 84, 14, COL.hud2, 'center', 0.8);
       }
-      if (g.best.score > 0) this.text(`BEST ${g.best.score}`, right, top, 14, COL.hud2, 'right');
+      if (g.best.score > 0) this.text(tr('BEST {n}', { n: g.best.score }), right, top, 14, COL.hud2, 'right');
       if (g.paused) this.drawPaused();
       return;
     }
@@ -891,9 +892,9 @@ export class Renderer {
       let label = '';
       let col = '#B8C2CA';
       if (beating) {
-        label = 'NEW BEST';
+        label = tr('NEW BEST');
         col = COL.green;
-      } else if (this.prevBest > 0 && score >= this.prevBest * 0.75) label = `BEST ${this.prevBest} · ${this.prevBest - score} TO GO`;
+      } else if (this.prevBest > 0 && score >= this.prevBest * 0.75) label = tr('BEST {n} · {d} TO GO', { n: this.prevBest, d: this.prevBest - score });
       if (label) {
         this.label(label, W / 2, hudBottom + 6, col);
         hudBottom += 24;
@@ -904,12 +905,12 @@ export class Renderer {
         const bx = this.viewW * this.fracNow * this.scale;
         this.text(`x${g.mult}`, bx + 22, this.offY + this.iy * this.scale - 30, 18, COL.green, 'left');
       }
-    } else if (g.best.score > 0) this.text(`BEST ${Math.max(g.best.score, score)}`, right, top, 14, beating ? COL.green : COL.hud2, 'right');
+    } else if (g.best.score > 0) this.text(tr('BEST {n}', { n: Math.max(g.best.score, score) }), right, top, 14, beating ? COL.green : COL.hud2, 'right');
 
     if (g.phase === 'run' && !g.paused) this.drawCeilingHint(g, hudBottom);
     if (this.rescue && g.phase === 'run') {
       const by = this.offY + this.iy * this.scale;
-      this.text('TAP TO FLY UP', W / 2, Math.max(hudBottom + 16, by - 70), 22, COL.hud, 'center', this.pulse(g.time * 2));
+      this.text(tr('TAP TO FLY UP'), W / 2, Math.max(hudBottom + 16, by - 70), 22, COL.hud, 'center', this.pulse(g.time * 2));
     }
     if (g.phase === 'dead') this.drawDeathPanel(g, score, top, portrait);
     if (g.paused) this.drawPaused();
@@ -1062,7 +1063,7 @@ export class Renderer {
 
     // Upper block: wordmark, then the tagline.
     const tagPx = portrait ? 15 : 17;
-    const tag = this.wrap(TAGLINES[TAGLINE], W - 40, tagPx);
+    const tag = this.wrap(tr(TAGLINES[TAGLINE]), W - 40, tagPx);
     const pad = this.wordPad;
     const wmW = wm.width / this.dpr - 2 * pad;
     const wmH = wm.height / this.dpr - 2 * pad;
@@ -1102,8 +1103,8 @@ export class Renderer {
     // Lower block: the pill, then the daily countdown or the ranked-cave wait.
     const extra: string[] = [];
     if (g.mode === 'daily') extra.push(this.nextCave());
-    if (this.ticketWait()) extra.push('GETTING RANKED CAVE…');
-    const rotate = ROTATE_HINT && portrait ? this.wrap('↻ Turn your screen sideways to see further ahead', W - 40, 14) : [];
+    if (this.ticketWait()) extra.push(tr('GETTING RANKED CAVE…'));
+    const rotate = ROTATE_HINT && portrait ? this.wrap(tr('↻ Turn your screen sideways to see further ahead'), W - 40, 14) : [];
     const pillH = 56;
     const lowH = pillH + extra.length * 20;
     const corridorDown: [number, number] = [batY + batR + K, floor - K];
@@ -1135,7 +1136,7 @@ export class Renderer {
       this.text(line, W / 2, y, tagPx, COL.hud, 'center', 0.9);
       y += tagPx + 4;
     }
-    this.ctaPill('TAP TO PLAY', W / 2, lBox.y, g.time);
+    this.ctaPill(tr('TAP TO PLAY'), W / 2, lBox.y, g.time);
     y = lBox.y + pillH + 6;
     for (const line of extra) {
       this.text(line, W / 2, y, 14, COL.hud2, 'center', 0.9);
@@ -1217,8 +1218,8 @@ export class Renderer {
     const above = by - clear - 20;
     const y = above >= Math.max(ceilY + 12, hudBottom + 8) ? above : by + clear;
     ctx.font = FONT(20);
-    const half = ctx.measureText('EASY — LET IT FALL').width / 2 + 12;
-    this.text('EASY — LET IT FALL', clamp(bx, half, this.cssW - half), y, 20, COL.hud, 'center', a);
+    const half = ctx.measureText(tr('EASY — LET IT FALL')).width / 2 + 12;
+    this.text(tr('EASY — LET IT FALL'), clamp(bx, half, this.cssW - half), y, 20, COL.hud, 'center', a);
   }
 
   /** Paused: dim the frozen frame; after a tap, a 3-2-1 (display only: the game stays paused until it ends). */
@@ -1230,7 +1231,7 @@ export class Renderer {
     ctx.globalAlpha = 1;
     const n = Math.ceil(this.resumeIn / 0.4);
     if (n > 0) this.text(String(n), this.cssW / 2, this.cssH / 2 - 110, 48, COL.hud);
-    else this.text('PAUSED · TAP TO RESUME', this.cssW / 2, this.cssH / 2 - 90, 18, COL.hud);
+    else this.text(tr('PAUSED · TAP TO RESUME'), this.cssW / 2, this.cssH / 2 - 90, 18, COL.hud);
   }
 
 
