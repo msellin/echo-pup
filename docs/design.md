@@ -102,3 +102,8 @@ over the last 100 world units of the lit span instead of ending in a hard edge; 
 hit-stop, 28 shards, red + white rings, the bat tumbles 540°, 9 px shake, red vignette. New best: 1.35× pop and green
 sparks. All render-only: physics, scoring and replays are unchanged. Details: docs/ux-review-merged.md.
 
+## First-run rescue (2026-12-22)
+A brand-new player's first run: if the bat, left alone, would hit the floor within 0.5 s before their second tap, the
+clock slows to 30% and "TAP TO FLY UP" pulses above the bat until they tap. Once per run, never for a player with a
+best. Clock only; physics, scores and replays unchanged. Numbers: docs/sim-opening-rescue.md.
+

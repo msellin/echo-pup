@@ -157,13 +157,26 @@ window.addEventListener('blur', pause);
 
 // --- Fixed-step loop: identical physics at 60 and 120 Hz ---
 const STEP = 1 / 120;
+let rescue = false;
+let rescueUsed = false;
 let acc = 0;
 let last = performance.now();
 function frame(now: number) {
   requestAnimationFrame(frame); // first, so one drawing error can never stop the loop
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  acc += dt;
+  // First-run rescue (docs/sim-opening-rescue.md): a brand-new player's first run, before their second tap, slows the
+  // clock to 30% when the bat is 0.5 s from the floor, until they tap. Only the clock: each physics tick is unchanged,
+  // so replays and the server check stay valid (a slower run only takes longer in real time).
+  if (rescue) {
+    if (game.phase !== 'run' || game.pings >= 2) rescue = false;
+  } else if (game.phase === 'run' && !game.paused && game.firstRunOfSession && game.best.score === 0 && game.pings < 2 && !rescueUsed && game.floorWithin(0.5)) {
+    rescue = true;
+    rescueUsed = true;
+  }
+  if (game.phase !== 'run') rescueUsed = false;
+  renderer.rescue = rescue;
+  acc += rescue ? dt * 0.3 : dt;
   if (resumeAt && now >= resumeAt) {
     resumeAt = 0;
     game.input(); // unpauses (and logs the unpause tick for the replay)

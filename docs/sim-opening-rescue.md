@@ -103,3 +103,10 @@ Keeping the prompt on every approach (not only the first) holds such a player up
 
 - A new `safeStartX` changes every cave (and starts the difficulty ramp earlier): bump `BUILD_ID`, make new golden replays.
 - The rescue changes only the clock, so tap ticks and replays stay valid. Check that nothing on the server limits wall-clock run time, and decide whether a rescued run may be ranked.
+
+## Decision (owner, 2026-12-22)
+- `safeStartX` stays 1600: the gym crowd includes older and non-gamer players, the group that shorter openings hurt
+  most. Revisit with real friend data.
+- Rescue built as "until the second tap" (`src/main.ts`, `Game.floorWithin`): only on the first run of a session, only
+  for a player with no best in that mode, at most once per run, 30% clock with a "TAP TO FLY UP" prompt until they tap.
+  The clock alone slows; each physics tick is unchanged, so replays and the server's "too fast" check stay valid.

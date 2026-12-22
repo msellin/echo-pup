@@ -72,6 +72,8 @@ export class Renderer {
   resumeIn = 0;
   /** Today's challenge target from a friend's link (set by main from groups.ts), shown on the daily death panel. */
   challenge: () => { name: string; score: number } | null = () => null;
+  /** First-run rescue is slowing the clock (set by main): show the prompt. */
+  rescue = false;
   statsNotice = false; // set by main.ts; the notice itself is in the HTML now
   ticketWait: () => boolean = () => false; // a ranked cave is being fetched
   // Player position interpolated between the last two physics steps (smooth on 144 Hz screens).
@@ -801,6 +803,10 @@ export class Renderer {
       }
     }
 
+    if (this.rescue && g.phase === 'run') {
+      const by = this.offY + this.iy * this.scale;
+      this.text('TAP TO FLY UP', W / 2, Math.max(top + 40, by - 70), 22, COL.hud, 'center', this.pulse(g.time * 2));
+    }
     if (g.phase === 'dead') this.drawDeathPanel(g, score, top, portrait);
     if (g.paused) this.drawPaused();
   }

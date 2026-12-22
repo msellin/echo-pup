@@ -159,6 +159,24 @@ export class Game {
     if (this.phase === 'ready' && !this.ticket && this.fixedSeed === null) this.reset();
   }
 
+  /** Would the bat, left alone, hit the floor within `lead` seconds? Read-only (the first-run rescue in main.ts uses it;
+   *  same rule as sim/players.ts floorWithin). */
+  floorWithin(lead: number): boolean {
+    const r = CFG.hitR - CFG.wallInset;
+    const dt = 1 / 120;
+    let x = this.px;
+    let y = this.py;
+    let vy = this.vy;
+    const floor = this.cave.segs.filter((s) => s.kind === 'floor' && s.maxX >= x - r && s.minX <= x + this.speed * lead + 40);
+    for (let t = 0; t < lead; t += dt) {
+      x += this.speed * dt;
+      vy = Math.min(vy + CFG.gravity * dt, CFG.maxFall);
+      y += vy * dt;
+      for (const s of floor) if (s.minX <= x + r && s.maxX >= x - r && distPS(x, y, s) < r) return true;
+    }
+    return false;
+  }
+
   canRestart() {
     return this.phase === 'dead' && this.time - this.deadAt >= CFG.deathLockS;
   }
