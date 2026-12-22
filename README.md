@@ -171,6 +171,8 @@ title screen says so. Leaderboard names show up in the report if the player set 
   only: physics, cave generation and BUILD_ID are unchanged.
 
 ## CrazyGames build and portal covers (2026-12-22)
+- Privacy: while the death panel asks for a name, a line under the field says what is saved (both builds, EN/ET). Full
+  text in `docs/crazygames.md`.
 - Submission kit (their requirements, checks, store texts, upload steps): `docs/crazygames.md`. Preview videos:
   `art/video/` (frame-by-frame renders of real play, tapped by an autopilot; no leaderboard traffic).
 - `npm run build:crazygames` -> `dist-crazygames/index.html` + `echo-pup-crazygames.zip` (upload this). Our play stats

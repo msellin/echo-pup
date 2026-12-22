@@ -22,9 +22,12 @@ well (290, 1002, 1738, 2284).
 **Waiting for the owner's decision (asked, not answered; do not build without an OK):**
 - Gentler start: slower clock until a new player survives ~10 s once, plus slow-down and a hint near the ceiling. Clock only,
   so caves, physics, scores and replays stay valid. Superseded by soft walls, see NEW MODES above.
-- Short privacy line under the name field, and a public contact address for the privacy text (`docs/crazygames.md`).
 - Poki or CrazyGames exclusivity.
 - Levels, insects to eat, seasons: ideas only. Prompt 5 in `docs/review-prompts.md` is for ChatGPT; wait for the reply.
+
+**Done 2026-12-22 (approved):** privacy text in `docs/crazygames.md` (contact: GitHub issues) and one line under the name
+field on the death panel. Known older flaw: in Estonian at 844x390 and 907x510 the death panel buttons stick out 19 px on
+the right.
 
 **Dates:** CrazyGames takes new submissions again from 10 Jan (drafts are possible now);
 nothing is submitted. The kit is ready: `docs/crazygames.md`. If the game changes, rebuild the zip.
@@ -34,7 +37,7 @@ nothing is submitted. The kit is ready: `docs/crazygames.md`. If the game change
 Test helpers: `dev/tools/README.md`. Older notes follow; where they disagree with this section, this section is right.
 
 ## CrazyGames package READY (2026-12-22)
-`docs/crazygames.md` has everything. Waiting on the owner: privacy text + contact address, Poki/exclusivity, sound
+`docs/crazygames.md` has everything. Waiting on the owner: Poki/exclusivity, sound
 check on a phone, the upload. Re-record videos if the game's look changes.
 
 ## Earlier: next-session note (2026-12-22 evening)

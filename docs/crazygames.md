@@ -51,17 +51,25 @@ The twist: the less you ping, the more you score. Stay quiet and your multiplier
 **Tags** (pick the closest ones they offer): flying, one button, endless, skill, reflex, 2D, neon, bat, high score.
 **Orientation:** landscape and portrait both work (landscape shows more cave ahead). **Mobile:** yes.
 
-## Privacy text (OWNER TO APPROVE; add a contact address)
+## Privacy text (approved 2026-12-22)
 > **Echo Pup privacy.** There is no account and no ads or tracking from us. To run the leaderboard, our server stores the
 > nickname you choose (optional), a random player ID kept in your browser, your scores and a record of your taps in
 > those runs (to check that scores are real), and the time. To limit abuse it also keeps a scrambled (hashed) form of
 > your IP address for a few days, never the address itself. Nicknames and scores on the leaderboard are public. To have
-> your data removed, write to: [contact address]. CrazyGames has its own privacy policy for its site and SDK.
+> your data removed, open an issue at https://github.com/msellin/echo-pup/issues. CrazyGames has its own privacy policy for its site and SDK.
 
-Note: scores are kept until removed. The game does not show this notice yet. If CrazyGames asks for it, or you want to be
-safe, a short line such as "Leaderboard stores your nickname, a random ID and your scores" can go under the name field.
+Note: scores are kept until removed. In the game, one line under the name field on the death screen says "Saved with your
+score: this name and a random player ID." (only while the name is asked). Issues on GitHub are public.
 
 ## What you upload and where (developer.crazygames.com)
+
+**Dates (portal checked 2026-12-22):** new submissions from new developers are paused from 21 Dec to 10 Jan. You can
+prepare a draft now and submit from 10 Jan. One game in review at a time; 3 rejections in a row mean a 14-day wait.
+
+**Before you start:** their /submit page asks you to confirm six statements first. Read all six there; only one was written
+down here: "the first minute makes it clear what to do". It was not true on 2026-12-22 (33 of 36 phone runs ended in under
+5 s, mostly on the ceiling; see `dev/active/HANDOVER.md`). Don't tick it until you believe it.
+
 1. Sign in, complete the profile and payout details, then choose "Submit a game". (The form's exact step names were not
    checked: match by what each field asks for.)
 2. **Game files:** upload `dist-crazygames/echo-pup-crazygames.zip` (if the form wants loose files, upload
@@ -71,6 +79,7 @@ safe, a short line such as "Leaderboard stores your nickname, a random ID and yo
    `art/video/echo-pup-preview-portrait-1080x1620.mp4`.
 5. **Texts:** title, descriptions, controls, category and tags from above.
 6. **Launch type:** Basic Launch.
-7. In their preview tool: start a run, die, retry, check mute, and check that the leaderboard loads. Then submit.
+7. In their preview tool: start a run, die, retry, check mute, and check that the leaderboard loads. Save as a draft;
+   submit from 10 Jan.
 
 To rebuild the zip: `npm run build:crazygames`.

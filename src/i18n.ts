@@ -83,6 +83,7 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   Rename: 'Muuda nime',
   'Add name': 'Lisa nimi',
   Save: 'Salvesta',
+  'Saved with your score: this name and a random player ID.': 'Koos tulemusega salvestatakse see nimi ja juhuslik mängija ID.',
   'Saved.': 'Salvestatud.',
   'Your best today: {n} — add a name to rank': 'Sinu tänane parim: {n}. Lisa nimi, et tabelisse pääseda',
   'Your best: {n} — add a name to rank': 'Sinu parim: {n}. Lisa nimi, et tabelisse pääseda',

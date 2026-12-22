@@ -203,6 +203,7 @@
       #dp #startname { flex-direction: column-reverse; gap: 6px; }
       #dp #startname input, #dp #startname button { height: 40px; box-sizing: border-box; font-family: var(--font-display); }
       #dp #startname small { font-family: var(--font-display); white-space: normal; }
+      #dp #startname .priv { font: 12px/1.3 var(--font-display); color: #9AA4AD; text-align: center; }
       #dp .card:has(#startname[style*="flex"]) .rank:not(.chip) { display: none; }
       #dp .acts { display: flex; flex-direction: column; gap: 8px; }
       #dp .acts button { display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 var(--fs-14) var(--font-display); letter-spacing: .08em; text-transform: uppercase; }
@@ -290,7 +291,7 @@
           <div class="stats"><div>LONGEST SILENCE<b class="sil"></b></div><div class="cave">NEW CAVE IN<b class="cd"></b></div></div>
           <p class="ctx"></p>
           <div class="rank" hidden></div>
-          <div class="extra"><div id="startname"><form><input maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done" aria-label="Your name for the leaderboard" /><button type="submit">Save</button></form><small>Add a name to join the leaderboard</small></div></div>
+          <div class="extra"><div id="startname"><span class="priv"></span><form><input maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done" aria-label="Your name for the leaderboard" /><button type="submit">Save</button></form><small>Add a name to join the leaderboard</small></div></div>
         </div>
         <div class="acts">
           <button class="again">Play again</button>

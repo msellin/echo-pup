@@ -120,6 +120,7 @@ const startName = document.getElementById('startname') as HTMLDivElement;
 const startForm = startName.querySelector('form') as HTMLFormElement;
 const startInput = startName.querySelector('input') as HTMLInputElement;
 const startHint = startName.querySelector('small') as HTMLElement;
+startName.querySelector('.priv')!.textContent = t('Saved with your score: this name and a random player ID.');
 let askedFor = -1; // the death the field was filled for
 let nameFocused = false;
 startName.addEventListener('pointerdown', (e) => e.stopPropagation());
