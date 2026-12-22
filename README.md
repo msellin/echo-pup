@@ -303,3 +303,4 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
 - Result screen: multiplier reached and one next goal (src/places.ts). Records: `ping.records.v1`, shown in the leaderboard panel.
 - Home-screen app, own site only: art/manifest.webmanifest, art/sw.js (network first, never /api), src/install.ts. The play stats get
   `home: open | added` (started from the icon | installed, played in the browser).
+- Post pictures with the current top three (ET, EN): `node scripts/post.cjs all` -> art/post-et.png, art/post-en.png.
