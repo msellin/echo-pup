@@ -105,8 +105,7 @@ label turns green, "NEW BEST" 14 px under score for 900 ms, two-note chime. On d
   `never`: never lit. The log also stores the actual brightness at impact (0–1) and ms since the wall was last lit.
 
 ## Polish pass (2026-12-22)
-Rocks are filled (`#3A0A2E`, 45° magenta hatching for colour-blind players; fatal rock `#4A0A18`). The wall fill fades
-over the last 100 world units of the lit span instead of ending in a hard edge; outlines stay sharp. Death: 80 ms
+Rocks are filled (`#3A0A2E`, 45° magenta hatching for colour-blind players; fatal rock `#4A0A18`). Death: 80 ms
 hit-stop, 28 shards, red + white rings, the bat tumbles 540°, 9 px shake, red vignette. New best: 1.35× pop and green
 sparks. All render-only: physics, scoring and replays are unchanged. Details: docs/ux-review-merged.md.
 
@@ -129,3 +128,12 @@ a 120 px SVG bat with three pulsing sonar rings, "No one has flown today's cave 
 cyan "Play today's cave" / "Play Endless" button that switches mode and closes the panel. Height ≤ 640 px: compact
 group button, no stats notice; ≤ 520 px (landscape phones): 560 px wide panel, single-line podium cards, empty state
 side by side. The group-board entry (`#glb`) is still inserted by src/groups.ts above the notice.
+
+## Light pool (review 2, item 7)
+The rock fill behind the walls is lit by a round pool per ping (last 12 pings), radius = ping radius, full to 70% and
+fading to nothing at the edge; it opens with the ring and dims with the same curve as wall memory. Pool centre height is
+halfway between the ping and mid-cave, so the ceiling rock is lit even though most pings are fired low. Overlapping
+pools blend and never get brighter than one. Where the revealed wall stops, the last 100 world units of fill darken.
+Death adds one full pool of 1.5 × ping radius around the crash. Only the fill fades: wall and rock outlines, rock
+fills and hatching are as before, and so is the V9 vignette (clear to 55% of the half diagonal, black 0.55 in the
+corners). Render-only.
