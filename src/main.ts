@@ -160,7 +160,7 @@ function frame(now: number) {
   const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   copyBtn.style.display = showCopy ? 'block' : 'none';
   const between = game.phase === 'ready' || (game.phase === 'dead' && game.time - game.deadAt >= 0.8);
-  startName.style.display = API && game.phase === 'ready' && !game.paused && !lb.isOpen() && (!getName() || nameFocused) ? 'flex' : 'none';
+  startName.style.display = API !== null && game.phase === 'ready' && !game.paused && !lb.isOpen() && (!getName() || nameFocused) ? 'flex' : 'none';
   modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';
   shareBtn.style.display = game.phase === 'dead' && game.mode === 'daily' ? 'block' : 'none';
   lb.tick();

@@ -20,6 +20,7 @@ type Sdk = {
 };
 let sdk: Sdk | null = null;
 let adOn = false;
+let adReq = 0; // which ad request a failsafe timer belongs to
 let adPending = false; // requested, not yet finished: input stays blocked so a run can't start under an incoming ad
 let wantPlaying = false; // the game's own state, kept even before the SDK is ready
 let portalMute = false;
@@ -83,8 +84,9 @@ export function portalRunEnd() {
     applyMute();
   };
   adPending = true;
+  const req = ++adReq;
   setTimeout(() => {
-    if (!adOn) adPending = false; // failsafe: the SDK never answered, so don't leave the game locked
+    if (req === adReq && !adOn) adPending = false; // failsafe for THIS request only: the SDK never answered
   }, 15000);
   try {
     sdk.ad.requestAd('midgame', {

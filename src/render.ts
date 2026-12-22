@@ -46,6 +46,7 @@ export class Renderer {
   offY = 0;
   frac = CFG.playerScreenFrac;
   safeTop = 0;
+  safeBottom = 0;
   safeRight = 0;
   private walls: Seg[][] = Array.from({ length: LEVELS + 1 }, () => []);
   private spikes: Seg[][] = Array.from({ length: LEVELS + 1 }, () => []);
@@ -88,6 +89,7 @@ export class Renderer {
     const cs = getComputedStyle(document.documentElement);
     this.safeTop = parseFloat(cs.getPropertyValue('--sat')) || 0;
     this.safeRight = parseFloat(cs.getPropertyValue('--sar')) || 0;
+    this.safeBottom = parseFloat(cs.getPropertyValue('--sab')) || 0;
     this.buildCaches();
   }
 
@@ -595,7 +597,7 @@ export class Renderer {
         if (ROTATE_HINT && portrait) this.text('↻ Turn your screen sideways to see further ahead', W / 2, H * 0.2 + th / 2 + 30, 13, COL.hud2, 'center', 0.9);
         const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
         this.text('TAP TO PING', W / 2, H * 0.68, 18, COL.hud, 'center', a);
-        if (this.statsNotice) this.text('Anonymous play stats are sent to help improve the game', W / 2, H - 92 - this.safeTop, 11, COL.hud2, 'center', 0.8);
+        if (this.statsNotice) this.text('Anonymous play stats are sent to help improve the game', W / 2, H - 92 - this.safeBottom, 11, COL.hud2, 'center', 0.8);
       } else if (!g.paused) {
         const a = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
         this.text('TAP TO GO', W / 2, H / 2 + 60, 16, COL.hud, 'center', a);
