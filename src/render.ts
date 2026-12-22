@@ -1,6 +1,7 @@
 import { CFG, clamp } from './config';
 import { Seg, distPS } from './cave';
 import { Game } from './game';
+import { controls, curveBack, curveTo, linkSegs } from './smooth';
 import { ARROW, ROTATE_HINT, TAGLINE, TAGLINES } from './variant';
 
 // Palette and timings: docs/design.md, upgraded per docs/visual-review.md (items noted as V1..V13).
@@ -304,6 +305,7 @@ export class Renderer {
 
     this.drawDust(g, camX);
 
+    linkSegs(g.cave.segs);
     // Sort visible segments into brightness buckets.
     for (const b of this.walls) b.length = 0;
     for (const b of this.spikes) b.length = 0;
@@ -371,7 +373,7 @@ export class Renderer {
       ctx.globalAlpha = (this.calm ? 0.3 : 1) * (1 - u) * (1 - u);
       ctx.beginPath();
       ctx.moveTo(s.x1, s.y1);
-      ctx.lineTo(s.x2, s.y2);
+      curveTo(ctx, s);
       ctx.stroke();
     }
 
@@ -439,6 +441,8 @@ export class Renderer {
     const quad = (s: Seg) => {
       const e = s.kind === 'ceiling' ? edgeTop : edgeBot;
       ctx.moveTo(s.x1 - 0.5, s.y1);
+      ctx.lineTo(s.x1, s.y1);
+      curveTo(ctx, s);
       ctx.lineTo(s.x2 + 0.5, s.y2);
       ctx.lineTo(s.x2 + 0.5, e);
       ctx.lineTo(s.x1 - 0.5, e);
@@ -489,6 +493,8 @@ export class Renderer {
         for (const s of this.walls[lvl]) {
           if (s.kind !== kind || (dir > 0 ? s.maxX < x - w : s.minX > x + w)) continue;
           ctx.moveTo(s.x1 - 1, s.y1);
+          ctx.lineTo(s.x1, s.y1);
+          curveTo(ctx, s);
           ctx.lineTo(s.x2 + 1, s.y2);
           ctx.lineTo(s.x2 + 1, edge);
           ctx.lineTo(s.x1 - 1, edge);
@@ -525,25 +531,18 @@ export class Renderer {
     let minY = parts[0].y1;
     let maxY = minY;
     for (const p of parts) {
-      ctx.lineTo(p.x2, p.y2);
+      curveTo(ctx, p);
       minY = Math.min(minY, p.y2);
       maxY = Math.max(maxY, p.y2);
     }
     const kind = f.top ? 'ceiling' : 'floor';
-    const back: [number, number][] = [];
-    for (const w of g.cave.segs) {
-      if (w.kind !== kind || w.maxX <= x0 || w.minX >= x1) continue;
-      if (w.x1 > x0 && w.x1 < x1) back.push([w.x1, w.y1]);
-      if (w.x2 > x0 && w.x2 < x1) back.push([w.x2, w.y2]);
-    }
-    back.sort((a, b) => b[0] - a[0]);
-    let lastX = Infinity;
-    for (const [x, y] of back) {
-      if (x === lastX) continue;
-      lastX = x;
-      ctx.lineTo(x, y);
-      minY = Math.min(minY, y);
-      maxY = Math.max(maxY, y);
+    // Rocks start and end on wall vertices, so the wall pieces under one fit exactly.
+    const back = g.cave.segs.filter((w) => w.kind === kind && w.x1 >= x0 - 0.01 && w.x2 <= x1 + 0.01).sort((a, b) => b.x1 - a.x1);
+    for (const w of back) {
+      ctx.lineTo(w.x2, w.y2);
+      curveBack(ctx, w);
+      minY = Math.min(minY, w.y1);
+      maxY = Math.max(maxY, w.y1);
     }
     ctx.closePath();
     const minX = x0;
@@ -572,7 +571,7 @@ export class Renderer {
     ctx.beginPath();
     for (const s of list) {
       ctx.moveTo(s.x1, s.y1);
-      ctx.lineTo(s.x2, s.y2);
+      curveTo(ctx, s);
     }
   }
 
@@ -1205,7 +1204,8 @@ export class Renderer {
     for (const s of g.cave.segs) {
       if (s.kind !== 'ceiling' || s.revealedAt < 0 || s.maxX < this.ix - 60 || s.minX > this.ix + 320) continue;
       ctx.moveTo(sx(s.x1), sy(s.y1));
-      ctx.lineTo(sx(s.x2), sy(s.y2));
+      const c = controls(s);
+      ctx.bezierCurveTo(sx(c[0]), sy(c[1]), sx(c[2]), sy(c[3]), sx(s.x2), sy(s.y2));
       if (s.minX <= this.ix + 40 && s.maxX >= this.ix - 40) ceilY = Math.max(ceilY, sy(Math.max(s.y1, s.y2)));
     }
     ctx.stroke();

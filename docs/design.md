@@ -213,3 +213,8 @@ All display only: game state changes on the same tick as before, so physics, sco
 - One click sound: the delegated listener in src/audio.ts covers every button (real clicks only).
 - Light ends (`softEnds`) darken the fill's own shape and only where the known wall really stops, not at the screen edge.
 - Short landscape: the death panel is 500 px wide; with no clear spot it moves as far right as it can.
+
+## Smooth cave lines (2026-12-22)
+Walls and rocks are drawn as curves through the collision vertices (`src/smooth.ts`): neighbours share a tangent and the
+handles are capped, so the drawn line stays within 1.69 units of the collision line (500 caves, `npm run smooth`), under
+the 2-unit `wallInset` leeway. Drawing only: collisions, caves, scores and replays are unchanged.
