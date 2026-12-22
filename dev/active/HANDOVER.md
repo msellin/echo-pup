@@ -7,6 +7,11 @@ Nothing is half-built: all work is committed, pushed and live at https://echopup
 (or query `runlog` in the D1 database `ping`). Compare with the 24 h before sharing: 7 touch players, 36 runs, 33 of them under
 5 s; deaths 22 ceiling, 11 floor, 3 rock; first runs 1.8, 1.9, 2.3, 3.7, 41, 94 and 119 s. One player: 27 runs, never past 3 s.
 
+**Checked 18:05, first minutes after sharing:** naming works on real phones ("Leiff" 1002 at 18:02, "Martin" 2284 earlier). A friend
+said he played all day without appearing: no player in the stats has that much play. Unnamed good runs exist (hh4z 1738 at
+12:20, elku 290 at 18:03), so people do skip the name. Owner asked to find out the friend's score, device and link.
+Owner has two "Margus" rows again on today, week and all time (his phone is a separate player; tquqd6 posted 4103 on the daily).
+
 **Waiting for the owner's decision (asked, not answered; do not build without an OK):**
 - Gentler start: slower clock until a new player survives ~10 s once, plus slow-down and a hint near the ceiling. Clock only,
   so caves, physics, scores and replays stay valid. This is the main recommendation before the gym post and CrazyGames.
