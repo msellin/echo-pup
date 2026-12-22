@@ -4,7 +4,7 @@ Read this first, then `ping-launch-context.md`, `ping-launch-tasks.md`, `ping-la
 A new session needs nothing from the old conversation: everything that matters is in these files and in git.
 
 ## Where things are
-- Code: `~/www/ping`, GitHub https://github.com/msellin/ping (push directly to `main`).
+- Code: `~/www/ping`, GitHub https://github.com/msellin/echo-pup (push directly to `main`).
 - Live: https://ping.sellinmargus.workers.dev (Cloudflare Worker + D1 database `ping`, Workers Paid plan).
   Deploy: `npm run deploy` (needs `npx wrangler login` on the owner's Cloudflare account).
   Secret `TICKET_SECRET` is set on Cloudflare only (never print or commit it); local dev uses `.dev.vars`
