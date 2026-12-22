@@ -43,3 +43,26 @@ Apply:
 - Tests: golden replays (physics change without BUILD_ID bump fails), real tamper test, API attack cases.
 Skip / defer (with reason): limited daily attempts + streaks + glide rewards (design, after playtest); keep previous build's
 replay code (too heavy, show refresh instead); CrazyGames SDK (next phase); all-time board kept (tickets limit the damage).
+
+## Phase 2c — proto-6: second red-team round (2026-12-22)
+Two reviews of 223f3e0. Reviewer 2 ran real attacks; its claims spot-checked and confirmed.
+**A (before friends playtest — these lose real runs):**
+1. Server: replay before spending the ticket; spend ticket + write scores in one batch; 409 only when another
+   player used it; same player retrying gets the stored result back; DB errors are 503 (client keeps the run).
+2. Client: retry ticket fetch with backoff; reseed when any ticket arrives; "GETTING RANKED CAVE" on ready;
+   honest "unranked" message.
+3. Same-step double taps collapse to one in the game.
+4. Ticket age checked at first tap; 24 h limit explained.
+5. Pending runs: best per board (daily vs endless), up to 12.
+6. Best re-read before saving (two tabs); world-anchored debug checkbox marks run tuned.
+**B (before promoting the leaderboard):**
+7. Names: map/refuse unmappable letters, any-script mixing, split on _ . - digits CamelCase, plurals, KKK,
+   reserved words per word (Dev allowed), short slurs whole-word only, Indic marks allowed, Estonian/common
+   foreign insults; digit-only tokens never become letters.
+8. Tickets bound to player and stored at issue; newest 2 open per player and 6 per IP stay valid; 300 scores/IP/day;
+   daily seed = HMAC(secret, day); daily board closes at midnight (+run length).
+9. Board: rate limit + 15 s cache of top 50 and total; run stats: new `runlog` table with hashed IP, 400 rows/IP/day,
+   30-day expiry; tags = HMAC(secret, player), 6 chars; `.dev.vars.example`.
+BUILD_ID -> proto-6 (protocol change; old pages get "refresh").
+**Accepted:** offline solving after waiting out a ticket stays possible; README no longer claims otherwise.
+**C (next):** fairness rule redesign (reachability search), real-slope turn check, independent sim check.

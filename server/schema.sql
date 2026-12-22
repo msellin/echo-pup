@@ -32,3 +32,31 @@ CREATE TABLE IF NOT EXISTS runs (
   PRIMARY KEY (player, session, run)
 );
 CREATE INDEX IF NOT EXISTS runs_build ON runs (build, at);
+-- proto-6: every ticket is recorded at issue, bound to a player; spent atomically with the score write.
+CREATE TABLE IF NOT EXISTS issued (
+  nonce   TEXT    PRIMARY KEY,
+  player  TEXT    NOT NULL,
+  ip      TEXT    NOT NULL, -- HMAC of the IP, never the IP itself
+  mode    TEXT    NOT NULL,
+  at      INTEGER NOT NULL,
+  used_at INTEGER,
+  used_by TEXT,
+  void    INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS issued_player ON issued (player, mode, at);
+CREATE INDEX IF NOT EXISTS issued_ip ON issued (ip, mode, at);
+CREATE INDEX IF NOT EXISTS issued_used ON issued (ip, used_at);
+-- proto-6 run stats (replaces `runs`): hashed IP for the per-IP daily cap; rows expire after 30 days.
+CREATE TABLE IF NOT EXISTS runlog (
+  player  TEXT    NOT NULL,
+  session TEXT    NOT NULL,
+  run     INTEGER NOT NULL,
+  build   TEXT    NOT NULL,
+  name    TEXT,
+  ip      TEXT    NOT NULL,
+  at      INTEGER NOT NULL,
+  data    TEXT    NOT NULL,
+  PRIMARY KEY (player, session, run)
+);
+CREATE INDEX IF NOT EXISTS runlog_build ON runlog (build, at);
+CREATE INDEX IF NOT EXISTS runlog_ip ON runlog (ip, at);

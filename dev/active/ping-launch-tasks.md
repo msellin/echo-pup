@@ -17,3 +17,4 @@
 - [ ] CrazyGames SDK + requirements check
 - [x] proto-5: both red-team reviews (tickets, rate limits, names, kick + turn fairness, client fixes, tests)
 - [x] automatic anonymous run stats + `npm run results` report (off for portal builds)
+- [x] proto-6: second red-team round, groups A + B (fairness group C next)

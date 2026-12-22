@@ -38,7 +38,10 @@ export function setupDebug(game: Game) {
   const cb = document.createElement('input');
   cb.type = 'checkbox';
   cb.checked = CFG.worldAnchored;
-  cb.onchange = () => (CFG.worldAnchored = cb.checked);
+  cb.onchange = () => {
+    CFG.worldAnchored = cb.checked;
+    game.tuned = true;
+  };
   anchor.append(cb, ' ring anchored to world');
   el.appendChild(anchor);
 

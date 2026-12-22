@@ -56,7 +56,8 @@ export class Renderer {
   private motesFor: unknown = null;
   private digitW = 0;
   rankLine = ''; // set by the leaderboard after a score is accepted
-  statsNotice = false; // show the anonymous-stats line on the title screen
+  statsNotice = false;
+  ticketWait: () => boolean = () => false; // a ranked cave is being fetched // show the anonymous-stats line on the title screen
   // Player position interpolated between the last two physics steps (smooth on 144 Hz screens).
   private ix = 0;
   private iy = 0;
@@ -528,6 +529,7 @@ export class Renderer {
         const a = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
         this.text('TAP TO GO', W / 2, H / 2 + 60, 16, COL.hud, 'center', a);
       }
+      if (this.ticketWait()) this.text('GETTING RANKED CAVE…', W / 2, H / 2 + 88, 12, COL.hud2, 'center', 0.8);
       if (g.best.score > 0) this.text(`BEST ${g.best.score}`, right, top, 14, COL.hud2, 'right');
       if (g.paused) this.text('PAUSED · TAP', W / 2, H / 2 - 90, 18, COL.hud);
       return;

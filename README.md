@@ -10,6 +10,7 @@ npm run build   # dist/index.html — one self-contained file to share (dist/pin
 npm run sim       # simulated playtest: 6 player types x 8 people x 10 runs (people=20, key=value to try settings)
 npm run fairness  # geometric check over 10,000 caves: every obstacle revealable >= 0.7 s before contact
 npm test          # name rules + ISO weeks, 60 bot replays, tamper cases, golden replays (physics change without BUILD_ID bump fails)
+cp .dev.vars.example .dev.vars   # once, on a fresh clone
 npm run server    # game + leaderboard API + local D1 database on http://localhost:8787 (no Cloudflare account needed)
 npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks (reused/forged tickets, seed shopping, floods)
 ```
@@ -76,9 +77,9 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
 
 ## proto-5 (two external red-team reviews applied)
 - **Seed tickets:** the server picks every ranked run's seed and signs it (HMAC, Worker secret `TICKET_SECRET`). A score
-  needs an unused ticket, issued at least as long ago as the run lasted and under 24 h ago. This stops seed shopping,
-  instant offline solving, one run posted under many ids, and re-posting an old run in later weeks. The game fetches
-  the next ticket during the current run, so restarts stay instant; offline runs are played but not ranked.
+  needs an unused ticket, issued at least as long ago as the run lasted and under 24 h ago. This stops choosing your
+  own seed, instant posting, one run posted under many ids, and re-posting an old run in later weeks. It does NOT stop
+  someone from waiting out a ticket's run length and solving that cave offline (see proto-6 limits below).
 - **Rate limits** per IP: 60 tickets/min, 30 scores/min. Errors always return JSON with CORS. Player id travels in a
   header, never the URL. Each player has a short public tag (#k3f) so copied names can be told apart.
 - **Names:** one shared rule set (src/names.ts) in game and server: accents stripped, look-alike letters mapped, mixed
@@ -100,3 +101,21 @@ title screen says so. Leaderboard names show up in the report if the player set 
 - Off with `PING_TELEMETRY=off` (use this for the CrazyGames build) and whenever the API is off. "Copy my results" only
   shows where stats are off, or with `?debug`.
 - Delete everything for one build: `npx wrangler d1 execute ping --remote --command "DELETE FROM runs WHERE build='proto-5'"`.
+
+## proto-6 (second red-team round)
+- **Runs are never lost to a server hiccup:** the server replays first, then spends the ticket and writes the score in
+  one transaction. A database error leaves the ticket unspent (503, the game retries). The same player re-sending
+  after a lost reply gets the success again.
+- **Tickets are bound to a player** and recorded when issued. Only the newest 3 open tickets per player and 8 per IP
+  (per mode) stay valid; at most 300 scores per IP per day. The daily cave's seed is keyed with the server secret, so
+  it can't be solved before the day starts, and the daily board closes at midnight UTC.
+- **Known limit:** offline solving of a held ticket after waiting out its run length stays possible. Review the top of
+  the boards by hand.
+- **Game:** ticket fetch retries (2 s → 60 s) and switches an idle ready screen to the ranked cave ("GETTING RANKED
+  CAVE…"); two taps in one physics step count as one; a ticket older than 20 h is swapped at the first tap; unsent runs
+  keep the best per board; a second tab can't lower the saved best; every ?debug control marks the run tuned.
+- **Names:** words split on _ . - and camelCase; small capitals, Armenian and other look-alikes mapped; unknown Latin
+  look-alikes and mixed alphabets refused; staff words blocked as any word ("Admin 1"); short words only as whole words
+  so Spicer, Nazia, Fukuda, Dev and "Rider 455" pass; Indian scripts allowed; common Estonian/European insults.
+- **Server:** leaderboard reads rate-limited (120/min/IP) and cached 15 s; player tags are 6 chars keyed with the secret;
+  run stats moved to `runlog` (hashed IP, 400/IP/day, 30-day expiry).

@@ -53,6 +53,13 @@ interface Held {
   day: string | null;
   at: number;
 }
+/** Called whenever a fresh ticket arrives (the game switches an idle ready screen to the ranked cave). */
+export let onTicket: () => void = () => {};
+export const setOnTicket = (f: () => void) => (onTicket = f);
+const retryIn: Partial<Record<Mode, number>> = {};
+const retryTimer: Partial<Record<Mode, ReturnType<typeof setTimeout>>> = {};
+/** A ticket for this mode is on its way (or will be retried soon). */
+export const ticketBusy = (mode: Mode) => API !== null && !outdated && (!!inflight[mode] || !!retryTimer[mode]);
 const held: Partial<Record<Mode, Held>> = {};
 const inflight: Partial<Record<Mode, Promise<void>>> = {};
 const TICKET_MAX_AGE = 12 * 3600 * 1000; // server accepts 24 h; keep margin for the run itself
@@ -62,20 +69,36 @@ export function prefetchTicket(mode: Mode): Promise<void> {
   const h = held[mode];
   if (h && Date.now() - h.at < TICKET_MAX_AGE) return Promise.resolve();
   if (inflight[mode]) return inflight[mode]!;
+  clearTimeout(retryTimer[mode]);
+  delete retryTimer[mode];
   const p = (async () => {
+    let got = false;
     try {
-      const res = await fetch(`${API}/api/ticket?mode=${mode}`, { method: 'POST' });
-      if (!res.ok) return;
-      const j = (await res.json()) as { ticket: string; seed: number; day: string | null; build: string };
-      if (j.build !== BUILD_ID) {
-        outdated = true;
-        return;
+      const res = await fetch(`${API}/api/ticket?mode=${mode}`, { method: 'POST', headers: { 'x-player': playerId } });
+      if (res.ok) {
+        const j = (await res.json()) as { ticket: string; seed: number; day: string | null; build: string };
+        if (j.build !== BUILD_ID) outdated = true;
+        else {
+          held[mode] = { ticket: j.ticket, seed: j.seed, day: j.day, at: Date.now() };
+          got = true;
+        }
       }
-      held[mode] = { ticket: j.ticket, seed: j.seed, day: j.day, at: Date.now() };
     } catch {
-      /* offline: the next run is unranked */
+      /* offline: retried below */
     } finally {
       delete inflight[mode];
+    }
+    if (got) {
+      retryIn[mode] = 0;
+      onTicket();
+    } else if (!outdated) {
+      // Keep trying (2 s, 4 s, ... 60 s) so a short network blip doesn't leave every later run unranked.
+      const wait = Math.min(60_000, Math.max(2000, (retryIn[mode] ?? 0) * 2));
+      retryIn[mode] = wait;
+      retryTimer[mode] = setTimeout(() => {
+        delete retryTimer[mode];
+        void prefetchTicket(mode);
+      }, wait);
     }
   })();
   inflight[mode] = p;
@@ -83,13 +106,13 @@ export function prefetchTicket(mode: Mode): Promise<void> {
 }
 
 /** Hand the held ticket to a starting run (each ticket is good for one score), and fetch the next one. */
-export function takeTicket(mode: Mode): { seed: number; ticket: string; day: string | null } | null {
+export function takeTicket(mode: Mode): { seed: number; ticket: string; day: string | null; at: number } | null {
   const h = held[mode];
   delete held[mode];
   void prefetchTicket(mode);
   if (!h || Date.now() - h.at > TICKET_MAX_AGE) return null;
   if (mode === 'daily' && h.day !== new Date().toISOString().slice(0, 10)) return null; // yesterday's daily
-  return { seed: h.seed, ticket: h.ticket, day: h.day };
+  return { seed: h.seed, ticket: h.ticket, day: h.day, at: h.at };
 }
 
 /** Set when the server runs a newer build: this page can't post scores until it is reloaded. */
@@ -117,11 +140,19 @@ const getPending = (): RunRecord[] => {
   }
 };
 const same = (a: RunRecord, b: RunRecord) => a.ticket === b.ticket;
+// Which boards a run counts for: each daily is its own board; endless runs share week + all-time.
+const slot = (r: RunRecord) => (r.mode === 'daily' ? `daily:${r.day}` : 'endless');
 function keep(rec: RunRecord) {
   const list = getPending().filter((r) => !same(r, rec));
   list.push(rec);
-  list.sort((a, b) => b.score - a.score);
-  write(PENDING, JSON.stringify(list.slice(0, 5))); // the 5 best unsent runs
+  // Keep the best unsent run per board (a lower one can never change it), and at most 12 boards (newest days).
+  const best = new Map<string, RunRecord>();
+  for (const r of list) {
+    const b = best.get(slot(r));
+    if (!b || r.score > b.score) best.set(slot(r), r);
+  }
+  const kept = [...best.values()].sort((a, b) => (b.day ?? '9').localeCompare(a.day ?? '9')).slice(0, 12);
+  write(PENDING, JSON.stringify(kept));
 }
 function drop(rec: RunRecord) {
   write(PENDING, JSON.stringify(getPending().filter((r) => !same(r, rec))));
@@ -160,7 +191,7 @@ export async function submit(rec: RunRecord): Promise<SubmitResult> {
       outdated = true;
       drop(rec);
     } else if (res.status >= 500 || res.status === 429) keep(rec);
-    else drop(rec); // refused for good: used/expired ticket or failed replay
+    else drop(rec); // refused for good: used by someone else, expired, or failed replay
     return { ok: false, error: err };
   } catch {
     keep(rec);

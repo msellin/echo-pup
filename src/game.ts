@@ -95,7 +95,10 @@ export class Game {
   unpauses: number[] = [];
   lastRecord: RunRecord | null = null;
   /** Leaderboard seed tickets: given the mode, returns a server-issued seed (or null = play offline, unranked). */
-  ticketFor: ((mode: Mode) => { seed: number; ticket: string; day: string | null } | null) | null = null;
+  ticketFor: ((mode: Mode) => { seed: number; ticket: string; day: string | null; at: number } | null) | null = null;
+  private ticketAt = 0;
+  /** Oldest ticket a run may start with (the server accepts 24 h; the run itself needs time too). */
+  static TICKET_START_MAX_MS = 20 * 3600 * 1000;
   ticket: string | null = null;
   /** Set when ?debug sliders changed the tuning: such runs can't be ranked. */
   tuned = false;
@@ -109,6 +112,7 @@ export class Game {
     this.day = todayUTC();
     const tk = this.fixedSeed === null && this.ticketFor ? this.ticketFor(this.mode) : null;
     this.ticket = tk?.ticket ?? null;
+    this.ticketAt = tk?.at ?? 0;
     if (tk && tk.day) this.day = tk.day; // the server's date decides which daily cave this is
     const seed = this.fixedSeed ?? tk?.seed ?? (this.mode === 'daily' ? dailySeed(this.day) : (Math.random() * 2 ** 32) >>> 0);
     this.seed = seed;
@@ -165,10 +169,13 @@ export class Game {
       return;
     }
     if (this.phase === 'ready') {
+      // A tab left on the ready screen for a day holds an expired ticket: take a fresh one (new cave) first.
+      if (this.ticket && Date.now() - this.ticketAt > Game.TICKET_START_MAX_MS) this.reset();
       this.phase = 'run';
       this.runStart = this.time;
       this.ping();
     } else if (this.phase === 'run') {
+      if (this.taps[this.taps.length - 1] === this.tick) return; // two fingers in one physics step: one ping
       this.ping();
     } else if (this.canRestart()) {
       // Restart instantly; this tap does not also ping (design.md §3). The next tap starts the run.
@@ -314,9 +321,10 @@ export class Game {
       ticket: this.ticket,
     };
     this.lastRunNewBest = newBest;
+    const stored = loadBest(this.mode, this.day); // another tab may have saved a better best meanwhile
     this.best = {
-      score: Math.max(this.best.score, score),
-      silence: Math.max(this.best.silence, this.longestSilence),
+      score: Math.max(this.best.score, stored.score, score),
+      silence: Math.max(this.best.silence, stored.silence, this.longestSilence),
     };
     saveBest(this.best, this.mode, this.day);
 

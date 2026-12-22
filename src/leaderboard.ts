@@ -2,7 +2,7 @@
 import { Game } from './game';
 import { Renderer } from './render';
 import { BoardTab } from './boards';
-import { API, Rank, fetchBoard, flushPending, getName, prefetchTicket, setName, submit, takeTicket } from './net';
+import { API, Rank, fetchBoard, flushPending, getName, prefetchTicket, setName, setOnTicket, submit, takeTicket, ticketBusy } from './net';
 import { nameHelp } from './names';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -97,16 +97,20 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
 
   if (enabled) {
     game.ticketFor = takeTicket;
-    void prefetchTicket(game.mode).then(() => game.reseedIfIdle());
+    setOnTicket(() => game.reseedIfIdle());
+    renderer.ticketWait = () => game.phase === 'ready' && !game.ticket && ticketBusy(game.mode);
+    void prefetchTicket(game.mode);
     void flushPending();
   }
   let deaths = 0;
   const messages: Record<string, string> = {
-    noname: 'Add your name in 🏆 to join the board',
-    unranked: 'Offline run, not ranked',
+    noname: 'Add your name in 🏆 within 24 h to rank this run',
+    unranked: 'Not ranked: no leaderboard connection at start',
     tuned: 'Tuned with ?debug, not ranked',
     offline: 'Offline: score will be sent later',
     'slow down': 'Busy: score will be sent later',
+    expired: 'Ticket expired: run not ranked',
+    'ticket used': 'Already ranked from another tab',
     'old version': 'New version out: refresh to rank',
     name: 'Name not allowed: pick another in 🏆',
   };
