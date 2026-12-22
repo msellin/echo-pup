@@ -1,5 +1,24 @@
 # Echo Pup: handover (updated 2026-12-22 afternoon, before the Claude account switch)
 
+## NEXT SESSION STARTS HERE (2026-12-22 evening)
+Everything is live at https://echopup.pages.dev and pushed. Address, "?" help, arcade names, Estonian/English, smooth
+lines, poster: all done (README has a section for each). The "OPEN" items below about "Demo" and the address are DONE.
+
+**Task: the CrazyGames package. The owner wants to submit as soon as possible (developer account exists).**
+1. Look up what CrazyGames asks for now (docs.crazygames.com): preview video sizes/length/rules, text fields, limits.
+2. Load and SDK check of `dist-crazygames` (`?useLocalSdk=true` on localhost): time to playable, one gameplayStart per
+   run, stop on death and pause, no ad requests, no console errors, mute follows the portal.
+3. Record silent preview videos of real play (landscape + portrait as required) from the final build. An honest
+   autopilot that taps is in the git-ignored scratch only; idea: steer to the gap centre 45 units ahead, tap when below.
+4. Store texts (English): title, short + long description, controls, tags, category. Write to `docs/crazygames.md`.
+5. Rebuild the zip (`npm run build:crazygames`), check it opens, list for the owner what to upload where.
+Covers are done: `art/cover-*.png`. English only, no groups/links/stats in that build. Privacy: it stores a nickname, a
+random player id and scores on our server; a short notice may be needed (owner decides the wording).
+Owner's part: profile + payout, submit form fields, Poki/exclusivity decision, sound check on a phone, the upload.
+
+Physics: no change planned; read `npm run results` after the friends' round (ceiling deaths of beginners/older players).
+Later ideas: Estonian words in the share poster for `?lang=et`, depth layers, bat detail.
+
 ## Read first: state at 2026-12-22 ~14:40 UTC
 - Live: https://echopup.pages.dev (public address = tiny Worker `echopup` in `edge/echopup/`, forwarding
   to the game Worker `ping`). Old `ping.sellinmargus.workers.dev` 301-redirects pages; its /api still answers.
