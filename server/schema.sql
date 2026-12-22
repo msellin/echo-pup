@@ -19,3 +19,16 @@ CREATE TABLE IF NOT EXISTS tickets (
   nonce TEXT    PRIMARY KEY,
   at    INTEGER NOT NULL
 );
+-- Anonymous playtest run stats (no taps, no names unless the player set a leaderboard name). One row per run;
+-- re-sent when the next run starts so the restart delay can be filled in.
+CREATE TABLE IF NOT EXISTS runs (
+  player  TEXT    NOT NULL,
+  session TEXT    NOT NULL,
+  run     INTEGER NOT NULL,
+  build   TEXT    NOT NULL,
+  name    TEXT,
+  at      INTEGER NOT NULL,
+  data    TEXT    NOT NULL,
+  PRIMARY KEY (player, session, run)
+);
+CREATE INDEX IF NOT EXISTS runs_build ON runs (build, at);

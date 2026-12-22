@@ -34,6 +34,7 @@ export interface Env {
   TICKET_SECRET: string;
   TICKET_LIMIT?: Limiter;
   SCORE_LIMIT?: Limiter;
+  RUN_LIMIT?: Limiter;
 }
 
 const TICKET_TTL_MS = 24 * 3600 * 1000;
@@ -216,6 +217,34 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     const ranks: Record<string, unknown> = {};
     for (const b of boards) ranks[b] = await rankOf(db, b, player);
     return json({ ok: true, score: r.score, ranks, tag: playerTag(player) });
+  }
+  if (url.pathname === '/api/run' && req.method === 'POST') {
+    // Anonymous playtest stats. Sent as text/plain so sendBeacon works cross-origin (itch.io) without a preflight.
+    if (Number(req.headers.get('content-length') ?? 0) > 8000) return json({ error: 'too large' }, 413);
+    if (env.RUN_LIMIT && !(await env.RUN_LIMIT.limit({ key: ipOf(req) })).success) return json({ error: 'slow down' }, 429);
+    const text = await req.text();
+    if (text.length > 8000) return json({ error: 'too large' }, 413);
+    let b: { player?: unknown; log?: Record<string, unknown> } | null;
+    try {
+      b = JSON.parse(text);
+    } catch {
+      return json({ error: 'bad json' }, 400);
+    }
+    const log = b?.log;
+    if (!b || !validPlayer(b.player) || !log || typeof log !== 'object') return json({ error: 'run' }, 400);
+    const session = typeof log.session === 'string' && /^[a-z0-9]{1,12}$/.test(log.session) ? log.session : null;
+    const run = Number.isInteger(log.run) && (log.run as number) > 0 && (log.run as number) < 1e6 ? (log.run as number) : null;
+    const build = typeof log.build === 'string' && /^[\w.-]{1,20}$/.test(log.build) ? log.build : null;
+    if (!session || !run || !build) return json({ error: 'run' }, 400);
+    const name = cleanName((b as { name?: unknown }).name) ?? null;
+    await db
+      .prepare(
+        `INSERT INTO runs (player, session, run, build, name, at, data) VALUES (?,?,?,?,?,?,?)
+         ON CONFLICT (player, session, run) DO UPDATE SET data = excluded.data, name = excluded.name`,
+      )
+      .bind(b.player, session, run, build, name, now, JSON.stringify(log))
+      .run();
+    return json({ ok: true });
   }
   return json({ error: 'not found' }, 404);
 }

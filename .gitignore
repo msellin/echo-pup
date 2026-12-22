@@ -7,3 +7,4 @@ test/.replay.cjs
 test/.api.mjs
 .dev.vars
 test/.unit.cjs
+scripts/.results.cjs

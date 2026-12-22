@@ -90,3 +90,13 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
   (no `roundRect`) no longer freeze at the first death; render interpolation for 120/144 Hz screens; "TAP TO GO" on the
   retry screen; stale ranks never shown; ?debug-tuned runs not submitted; average multiplier logged (G4 now uses it).
 - **Admin:** hide a cheater: `npx wrangler d1 execute ping --remote --command "DELETE FROM scores WHERE name = '…'"`.
+
+## Playtest stats (automatic)
+Each finished run's stats (the same fields "Copy my results" used to copy: survival, pings, multipliers, what killed
+you, retry delay; no taps, no device details) are sent anonymously to `/api/run` and stored in D1 (`runs` table). The
+title screen says so. Leaderboard names show up in the report if the player set one.
+- Report: `npm run results` (live) or `npm run results -- --local`; `--build proto-4` for an older build. Prints per
+  player and checks the playtest gates from docs/product.md.
+- Off with `PING_TELEMETRY=off` (use this for the CrazyGames build) and whenever the API is off. "Copy my results" only
+  shows where stats are off, or with `?debug`.
+- Delete everything for one build: `npx wrangler d1 execute ping --remote --command "DELETE FROM runs WHERE build='proto-5'"`.

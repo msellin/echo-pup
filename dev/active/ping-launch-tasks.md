@@ -16,3 +16,4 @@
 - [ ] Friends playtest on live URL (8–10 people, no instructions)
 - [ ] CrazyGames SDK + requirements check
 - [x] proto-5: both red-team reviews (tickets, rate limits, names, kick + turn fairness, client fixes, tests)
+- [x] automatic anonymous run stats + `npm run results` report (off for portal builds)

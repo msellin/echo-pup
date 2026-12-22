@@ -26,4 +26,8 @@ simple = { limit = 60, period = 60 }
 name = "SCORE_LIMIT"
 namespace_id = "1702"
 simple = { limit = 30, period = 60 }
+[[ratelimits]]
+name = "RUN_LIMIT"
+namespace_id = "1703"
+simple = { limit = 60, period = 60 }
 # TICKET_SECRET is a Worker secret: npx wrangler secret put TICKET_SECRET (local dev: .dev.vars)

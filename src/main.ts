@@ -7,6 +7,7 @@ import { cleanOldDailyBests, copyResults } from './stats';
 import { prefetchTicket } from './net';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
+import { telemetry, telemetryOn } from './telemetry';
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const game = new Game();
@@ -21,7 +22,12 @@ game.onMultUp = (m) => sfx.multUp(m);
 game.onDeath = () => {
   sfx.death();
   lb.onDeath();
+  telemetry.onDeath();
 };
+game.onRestart = () => telemetry.onRestart();
+addEventListener('pagehide', () => telemetry.onHide());
+document.addEventListener('visibilitychange', () => document.hidden && telemetry.onHide());
+renderer.statsNotice = telemetryOn;
 game.onNewBest = () => sfx.newBest();
 game.onDemoPing = () => sfx.ping(null); // silent until the first tap unlocks audio
 
@@ -120,7 +126,8 @@ function frame(now: number) {
   }
   renderer.draw(game, acc / STEP);
   debug.tick();
-  const showCopy = game.phase === 'dead' && game.time - game.deadAt >= 0.8;
+  // Runs are sent automatically when telemetry is on; the copy button stays for ?debug and builds without it.
+  const showCopy = (!telemetryOn || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   copyBtn.style.display = showCopy ? 'block' : 'none';
   const between = game.phase === 'ready' || (game.phase === 'dead' && game.time - game.deadAt >= 0.8);
   modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';

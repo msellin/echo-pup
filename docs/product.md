@@ -30,6 +30,8 @@ G4 caveat (changed in proto-5 after review): gravity fixes level flight at about
 
 ## 3. Friend playtest protocol
 
+Run data arrives automatically (`npm run results`); ask players to set a leaderboard name so you can tell them apart.
+
 **In person or screen share (preferred)**
 1. One friend at a time, not having seen the game or heard others talk about it. Same build for everyone.
 2. Say only: "Here's a game. Play as long as you like, stop whenever you want." Don't say who made what, or that you want feedback yet.

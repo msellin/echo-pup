@@ -56,6 +56,7 @@ export class Renderer {
   private motesFor: unknown = null;
   private digitW = 0;
   rankLine = ''; // set by the leaderboard after a score is accepted
+  statsNotice = false; // show the anonymous-stats line on the title screen
   // Player position interpolated between the last two physics steps (smooth on 144 Hz screens).
   private ix = 0;
   private iy = 0;
@@ -522,6 +523,7 @@ export class Renderer {
         ctx.drawImage(this.title, W / 2 - tw / 2, H * (portrait ? 0.2 : 0.32) - th / 2, tw, th);
         const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
         this.text('TAP TO PING', W / 2, H * 0.68, 18, COL.hud, 'center', a);
+        if (this.statsNotice) this.text('Anonymous play stats are sent to help improve the game', W / 2, H - 92 - this.safeTop, 11, COL.hud2, 'center', 0.8);
       } else if (!g.paused) {
         const a = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
         this.text('TAP TO GO', W / 2, H / 2 + 60, 16, COL.hud, 'center', a);

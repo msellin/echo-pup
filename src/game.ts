@@ -85,6 +85,7 @@ export class Game {
   onMultUp: (mult: number) => void = () => {};
   onNewBest: () => void = () => {};
   onDemoPing: () => void = () => {};
+  onRestart: () => void = () => {};
   private lastDemo = -9;
 
   // Replay record (server re-simulates it to verify leaderboard scores): seed + physics-step numbers of inputs.
@@ -172,6 +173,7 @@ export class Game {
     } else if (this.canRestart()) {
       // Restart instantly; this tap does not also ping (design.md §3). The next tap starts the run.
       setLastRestartDelay((this.time - this.deadAt) * 1000);
+      this.onRestart();
       this.reset();
       this.firstRunOfSession = false;
       this.phase = 'ready';
