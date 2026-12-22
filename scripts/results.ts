@@ -61,6 +61,9 @@ New players: ${fresh.length}
 Visits with over 1 minute of play: ${share(visits.filter((v) => v > 60).length, visits.length)}
 Home-screen app: played from the icon by ${share([...byPlayer.values()].filter((rs) => rs.some((r) => r.log.home === 'open')).length, byPlayer.size)} players; added but played in the browser: ${[...byPlayer.values()].filter((rs) => rs.some((r) => r.log.home === 'added') && !rs.some((r) => r.log.home === 'open')).length} (an iPhone counts as a new player when opened from the icon)`);
 
+const scripted = rows.filter((r) => !['touch', 'mouse', 'pen', 'keyboard', 'pointer'].includes(r.log.input));
+if (scripted.length) console.log(`Played by a script (counted above): ${scripted.length} runs by ${[...new Set(scripted.map((r) => r.name ?? '#' + r.player.slice(0, 6)))].join(', ')}`);
+
 // Playtest variants (src/variant.ts): per tagline and per look, how many players came back for more.
 // Small groups: read these as hints until each group has 10+ players.
 for (const [label, key, names] of [

@@ -18,7 +18,7 @@ const ARM_S = 0.6; // after the death lock, the submit screen's buttons wait thi
 const CALM_MS = 300; // ...and this long after the last tap
 
 export interface DeathPanelHooks {
-  retry: (inputType: string) => void;
+  retry: (inputType: string, trusted: boolean) => void;
   share: (btn: HTMLButtonElement) => void;
   board: () => void;
   setMode: (m: Mode) => void;
@@ -79,9 +79,9 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   // Play again: on pointerdown, like a canvas tap (no click delay); keyboard activation comes as a click with detail 0.
   again.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    hooks.retry(e.pointerType || 'pointer');
+    hooks.retry(e.pointerType || 'pointer', e.isTrusted);
   });
-  again.addEventListener('click', (e) => e.detail === 0 && hooks.retry('keyboard'));
+  again.addEventListener('click', (e) => e.detail === 0 && hooks.retry('keyboard', e.isTrusted));
   shareBtn.addEventListener('click', () => hooks.share(shareBtn));
   boardBtn.addEventListener('click', () => hooks.board());
   other.addEventListener('click', () => hooks.setMode(game.mode === 'daily' ? 'endless' : 'daily'));
@@ -210,6 +210,8 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
         ? ['wait', ICON.dots, tr('Sending score…'), tr('as {name}', { name: s.name })]
         : s.kind === 'sent'
           ? [s.best ? 'ok old' : 'ok', ICON.check, tr('{n} submitted as {name}', { n: Math.floor(game.score), name: s.name }), s.best ? tr('Still {rank} with {n}', { rank: s.ranks, n: s.best }) : s.ranks]
+          : s.kind === 'bot'
+            ? ['no', ICON.robot, tr('Nice bot!'), tr('Robots are listed, but not ranked.')]
           : s.kind === 'later'
             ? ['later', ICON.dots, tr('Not sent yet'), tr("Sends when you're online")]
             : s.kind === 'failed'

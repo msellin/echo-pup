@@ -141,6 +141,7 @@ export function boardsFor(t: Ticket): string[] {
 interface Top {
   at: number;
   rows: { name: string; score: number; silence: number; player: string }[];
+  bots: Top['rows']; // played by a script: shown after everyone else, without a rank
   total: number;
 }
 const tops = new Map<string, Top>();
@@ -148,24 +149,41 @@ async function topOf(db: Db, board: string, now: number, fresh = false): Promise
   const c = tops.get(board);
   if (c && !fresh && now - c.at < 15_000) return c;
   const rows = await db
-    .prepare('SELECT name, score, silence, player FROM scores WHERE board = ? ORDER BY score DESC, at ASC LIMIT 50')
+    .prepare('SELECT name, score, silence, player FROM scores WHERE board = ? AND bot = 0 ORDER BY score DESC, at ASC LIMIT 50')
     .bind(board)
     .all<Top['rows'][number]>();
-  const total = await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ?').bind(board).first<{ n: number }>();
-  const t = { at: now, rows: rows.results, total: total?.n ?? 0 };
+  const bots = await db
+    .prepare('SELECT name, score, silence, player FROM scores WHERE board = ? AND bot = 1 ORDER BY score DESC, at ASC LIMIT 5')
+    .bind(board)
+    .all<Top['rows'][number]>();
+  const total = await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ? AND bot = 0').bind(board).first<{ n: number }>();
+  const t = { at: now, rows: rows.results, bots: bots.results, total: total?.n ?? 0 };
   if (tops.size > 200) tops.clear();
   tops.set(board, t);
   return t;
 }
 async function rankOf(db: Db, board: string, player: string, now: number) {
-  const me = await db.prepare('SELECT score, at FROM scores WHERE board = ? AND player = ?').bind(board, player).first<{ score: number; at: number }>();
+  const me = await db.prepare('SELECT score, at FROM scores WHERE board = ? AND player = ? AND bot = 0').bind(board, player).first<{ score: number; at: number }>();
   if (!me) return null;
   const r = await db
-    .prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ? AND (score > ? OR (score = ? AND at < ?))')
+    .prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ? AND bot = 0 AND (score > ? OR (score = ? AND at < ?))')
     .bind(board, me.score, me.score, me.at)
     .first<{ n: number }>();
   const rank = (r?.n ?? 0) + 1;
   return { rank, score: me.score, total: Math.max(rank, (await topOf(db, board, now)).total) };
+}
+
+/** Did the play stats of this very run (same player and score, last 2 h) name an input no browser uses? Covers pages that
+ *  were already open, and scripts that send their taps with a made-up pointer type. */
+async function scriptedRun(db: Db, player: string, score: number, now: number) {
+  const r = await db
+    .prepare(
+      `SELECT 1 AS n FROM runlog WHERE player = ? AND at > ? AND json_extract(data, '$.score') = ?
+       AND json_extract(data, '$.input') NOT IN ('touch', 'mouse', 'pen', 'keyboard', 'pointer') LIMIT 1`,
+    )
+    .bind(player, now - 2 * 3600_000, score)
+    .first<{ n: number }>();
+  return !!r;
 }
 
 export const ipOf = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'local';
@@ -216,9 +234,11 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     const player = req.headers.get('x-player');
     const me = validPlayer(player) ? await rankOf(db, board, player, now) : null;
     const s = env.TICKET_SECRET;
+    const shown = (rows: Top['rows']) => Promise.all(rows.map(async (r) => ({ name: r.name, tag: await playerTag(r.player, s), score: r.score, silence: r.silence, me: r.player === player })));
     return json({
       board,
-      top: await Promise.all(top.rows.map(async (r) => ({ name: r.name, tag: await playerTag(r.player, s), score: r.score, silence: r.silence, me: r.player === player }))),
+      top: await shown(top.rows),
+      bots: await shown(top.bots),
       me: me && validPlayer(player) ? { ...me, tag: await playerTag(player, s) } : null,
     });
   }
@@ -259,10 +279,11 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     const row = await db.prepare('SELECT used_at, used_by, void FROM issued WHERE nonce = ?').bind(t.nonce).first<{ used_at: number | null; used_by: string | null; void: number }>();
     if (!row) return json({ error: 'ticket' }, 400);
     const boards = boardsFor(t);
+    const bot = run.auto === true || (await scriptedRun(db, t.p, run.score, now)) ? 1 : 0;
     const done = async () => {
       const ranks: Record<string, unknown> = {};
       for (const b of boards) ranks[b] = await rankOf(db, b, player, now);
-      return json({ ok: true, score: run.score, ranks, tag: await playerTag(player, env.TICKET_SECRET) });
+      return json({ ok: true, score: run.score, ranks, ...(bot ? { bot: true } : {}), tag: await playerTag(player, env.TICKET_SECRET) });
     };
     if (row.used_at !== null) return row.used_by === player ? done() : json({ error: 'ticket used' }, 409); // a retry after a lost reply
     if (row.void) return json({ error: 'expired' }, 410);
@@ -282,12 +303,12 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
       ...boards.map((b) =>
         db
           .prepare(
-            `INSERT INTO scores (board, player, name, score, silence, seed, ticks, taps, at) SELECT ?,?,?,?,?,?,?,?,? WHERE ${mine}
+            `INSERT INTO scores (board, player, name, score, silence, seed, ticks, taps, at, bot) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${mine}
              ON CONFLICT (board, player) DO UPDATE SET score = excluded.score, silence = excluded.silence, seed = excluded.seed,
-               ticks = excluded.ticks, taps = excluded.taps, at = excluded.at, name = excluded.name
-             WHERE excluded.score > scores.score`,
+               ticks = excluded.ticks, taps = excluded.taps, at = excluded.at, name = excluded.name, bot = excluded.bot
+             WHERE excluded.bot < scores.bot OR (excluded.bot = scores.bot AND excluded.score > scores.score)`,
           )
-          .bind(b, player, name, r.score, r.silence, run.seed, r.ticks, taps, now, t.nonce, now, player),
+          .bind(b, player, name, r.score, r.silence, run.seed, r.ticks, taps, now, bot, t.nonce, now, player),
       ),
     ]);
     const after = await db.prepare('SELECT used_at, used_by FROM issued WHERE nonce = ?').bind(t.nonce).first<{ used_at: number; used_by: string }>();

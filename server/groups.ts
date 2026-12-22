@@ -134,7 +134,7 @@ async function board(env: Env, code: string, player: string | null, admin: boole
     await db
       .prepare(
         `SELECT s.board, s.player, s.name, s.score, s.at FROM scores s JOIN group_members m ON m.player = s.player
-         WHERE m.grp = ? AND s.board IN (${days.map(() => '?').join(',')})`,
+         WHERE m.grp = ? AND s.bot = 0 AND s.board IN (${days.map(() => '?').join(',')})`,
       )
       .bind(code, ...days.map((d) => `daily:${d}`))
       .all<ScoreRow>()
@@ -217,7 +217,7 @@ export async function groupRoute(req: Request, env: Env, now: number, url: URL):
     if (await limited(env, req)) return json({ error: 'slow down' }, 429);
     if (!validPlayer(player)) return json({ error: 'player' }, 400);
     const day = utcDay(now);
-    const row = await db.prepare('SELECT name, score FROM scores WHERE board = ? AND player = ?').bind(`daily:${day}`, player).first<{ name: string; score: number }>();
+    const row = await db.prepare('SELECT name, score FROM scores WHERE board = ? AND player = ? AND bot = 0').bind(`daily:${day}`, player).first<{ name: string; score: number }>();
     if (!row) return json({ error: 'no score' }, 404);
     const c = { day, score: row.score, name: row.name };
     return json({ id: await challengeId(c, env.TICKET_SECRET), ...c });

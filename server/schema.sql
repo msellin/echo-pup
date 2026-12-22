@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS scores (
   ticks   INTEGER NOT NULL,
   taps    TEXT    NOT NULL, -- replay kept for audits
   at      INTEGER NOT NULL,
+  bot     INTEGER NOT NULL DEFAULT 0, -- 1 = played by a script: listed last, not ranked
   PRIMARY KEY (board, player)
 );
 CREATE INDEX IF NOT EXISTS scores_rank ON scores (board, score DESC, at ASC);

@@ -17,6 +17,7 @@ export interface RunRecord {
   ticks: number; // physics steps survived
   score: number;
   silence: number;
+  auto?: boolean; // taps that came from a script, not from a finger, mouse or keyboard (src/main.ts)
   ticket?: string | null; // server seed ticket; null = offline/unranked run
 }
 

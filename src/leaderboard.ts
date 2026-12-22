@@ -1,4 +1,5 @@
 // Leaderboard overlay (DOM, neon styled in index.html) + score submission after each death.
+import { ICON } from './icons';
 import { loadRecords } from './stats';
 import { placeAt } from './places';
 import { LANG, nth, hm, t } from './i18n';
@@ -18,6 +19,7 @@ export type RunStatus =
   | { kind: 'off' | 'not' | 'badname' }
   | { kind: 'sending' | 'later'; name: string }
   | { kind: 'sent'; name: string; ranks: string; best: number }
+  | { kind: 'bot' }
   | { kind: 'failed'; reason: string };
 
 export function setupLeaderboard(game: Game, renderer: Renderer) {
@@ -89,7 +91,8 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
       list.innerHTML = `<div class="empty err">${t('Leaderboard unreachable. Your runs are kept and sent later.')}</div>`;
       return;
     }
-    if (!data.top.length) {
+    const bots = data.bots ?? [];
+    if (!data.top.length && !bots.length) {
       const msg =
         shown === 'daily' ? "No one has flown today's cave yet." : shown === 'week' ? 'No Endless runs this week yet.' : 'No Endless runs yet.';
       const first = t('Your first run takes #1.');
@@ -117,6 +120,11 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
       .slice(3)
       .map((r, j) => `<li class="${r.me ? 'me' : ''}" style="animation-delay:${Math.min(j + 3, 12) * 25}ms"><span class="r">${j + 4}</span><span class="n">${who(r)}</span><span class="s">${r.score}</span></li>`)
       .join('');
+    // Runs played by a script: after everyone else, with a robot instead of a place.
+    if (bots.length)
+      list.innerHTML +=
+        `<li class="gap bots">${t('Robots (not ranked)')}</li>` +
+        bots.map((r) => `<li class="bot${r.me ? ' me' : ''}"><span class="r">${ICON.robot}</span><span class="n">${esc(r.name)}</span><span class="s">${r.score}</span></li>`).join('');
     // Your row: pinned under the list while it is out of view (or below the top list altogether).
     if (data.me) {
       const me = data.me;
@@ -126,7 +134,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
         seen = new IntersectionObserver(([e]) => (you.hidden = e.isIntersecting), { root: body, threshold: 0.6 });
         seen.observe(el);
       } else you.hidden = false;
-    } else if (name) {
+    } else if (name && !bots.some((r) => r.me)) {
       you.innerHTML = `<span>${t('You · no run on this board yet')}</span><span></span>`;
       you.hidden = false;
     }
@@ -228,7 +236,8 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
           waiting = rec; // refused by the server: ask again
           screen = 'submit';
           status = { kind: 'badname' };
-        } else if (r.ok) {
+        } else if (r.ok && r.bot) status = { kind: 'bot' };
+        else if (r.ok) {
           const rows = Object.values(r.ranks ?? {}).filter((x): x is Rank => !!x);
           const best = Math.min(...rows.map((x) => x.score)); // the lowest board best: above this run = nothing changed
           status = { kind: 'sent', name, ranks: rankText(r.ranks, LANG === 'et' || !(rows.length && best > rec.score)), best: rows.length && best > rec.score ? best : 0 };

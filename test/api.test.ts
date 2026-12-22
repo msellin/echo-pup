@@ -83,6 +83,26 @@ await waitFor(runD);
 const okD = await post({ player: p1, name: 'Tester One', ticket: td.ticket, run: runD });
 check(okD.ok, `daily run: ${okD.status} ${await okD.text()}`);
 
+// 6b. A run played by a script: accepted, listed under `bots`, no rank; the same player's hand-played run then replaces it.
+const pb = id();
+const board = async () => (await fetch(`${BASE}/api/board?b=all`, { headers: { 'x-player': pb } })).json() as Promise<{ top: { me: boolean }[]; bots: { me: boolean }[]; me: unknown }>;
+const [tb, tl, th] = [await ticket('endless', pb), await ticket('endless', pb), await ticket('endless', pb)];
+const runB = { ...shortRun(tb.seed, 'endless', null, tb.ticket), auto: true };
+const runL = shortRun(tl.seed, 'endless', null, tl.ticket);
+const runH = shortRun(th.seed, 'endless', null, th.ticket);
+await waitFor({ ticks: Math.max(runB.ticks, runL.ticks, runH.ticks) });
+const okB = await (await post({ player: pb, name: 'Robot', ticket: tb.ticket, run: runB })).json();
+check(okB.ok && okB.bot === true && Object.values(okB.ranks).every((r) => r === null), `scripted run: ${JSON.stringify(okB)}`);
+const b1 = await board();
+check(!b1.top.some((r) => r.me) && b1.me === null, 'scripted run is ranked');
+// Without the flag, but the play stats of that run name a made-up input (a page that was already open).
+await fetch(`${BASE}/api/run`, { method: 'POST', body: JSON.stringify({ player: pb, log: { session: 'abc123', run: 1, build: runL.build, input: 'script', score: runL.score } }) });
+const okL = await (await post({ player: pb, name: 'Robot', ticket: tl.ticket, run: runL })).json();
+check(okL.ok && okL.bot === true, `run logged as scripted: ${JSON.stringify(okL)}`);
+await fetch(`${BASE}/api/run`, { method: 'POST', body: JSON.stringify({ player: pb, log: { session: 'abc123', run: 1, build: runH.build, input: 'touch', score: runH.score } }) });
+const okH = await (await post({ player: pb, name: 'Robot', ticket: th.ticket, run: runH })).json();
+check(okH.ok && !okH.bot && okH.ranks.all?.rank > 0 && okH.ranks.all?.score === runH.score, `hand-played run after a bot run: ${JSON.stringify(okH)}`);
+
 // 7. Open tickets per player are capped: a 4th newer ticket voids the oldest.
 const p7 = id();
 const old = await ticket('endless', p7);

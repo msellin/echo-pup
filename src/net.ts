@@ -167,6 +167,7 @@ export interface SubmitResult {
   ok: boolean;
   error?: string;
   ranks?: Record<string, Rank | null>;
+  bot?: boolean; // played by a script: listed, not ranked
 }
 
 // Runs saved with a name but not on the board yet (offline, rate-limited). Sent when possible, always under that name.
@@ -231,7 +232,7 @@ export async function submit(kept: Kept): Promise<SubmitResult> {
     }
     if (res.ok) {
       drop(rec);
-      return { ok: true, ranks: j.ranks };
+      return { ok: true, ranks: j.ranks, bot: j.bot };
     }
     const err = j.error ?? String(res.status);
     if (err === 'name') {
@@ -267,12 +268,12 @@ export interface BoardRow {
   silence: number;
   me: boolean;
 }
-export async function fetchBoard(tab: BoardTab): Promise<{ top: BoardRow[]; me: (Rank & { tag: string }) | null } | null> {
+export async function fetchBoard(tab: BoardTab): Promise<{ top: BoardRow[]; bots?: BoardRow[]; me: (Rank & { tag: string }) | null } | null> {
   if (API === null) return null;
   try {
     const res = await fetch(`${API}/api/board?b=${encodeURIComponent(boardId(tab))}`, { headers: { 'x-player': playerId } });
     if (!res.ok) return null;
-    return (await res.json()) as { top: BoardRow[]; me: (Rank & { tag: string }) | null };
+    return (await res.json()) as { top: BoardRow[]; bots?: BoardRow[]; me: (Rank & { tag: string }) | null };
   } catch {
     return null;
   }

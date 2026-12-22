@@ -25,8 +25,9 @@ const canvas = document.getElementById('c') as HTMLCanvasElement;
 const game = new Game();
 const renderer = new Renderer(canvas);
 const debug = setupDebug(game);
-(window as unknown as { __ping: Game }).__ping = game; // for console debugging
 const debugAllowed = new URLSearchParams(location.search).has('debug');
+// For console debugging and our own tools; not on the public page, where a script could play through it.
+if (debugAllowed || location.hostname === 'localhost') (window as unknown as { __ping: Game }).__ping = game;
 if (debugAllowed) debug.toggle();
 
 game.onPing = (nearest) => sfx.ping(nearest);
@@ -34,7 +35,9 @@ game.onMultUp = (m) => sfx.multUp(m);
 game.onMultDown = () => sfx.multDown();
 game.onBump = () => sfx.bump();
 game.home = homeState();
+let handTaps = 0; // taps in this run that came from a real finger, mouse or key
 game.onDeath = () => {
+  if (game.lastRecord && game.taps.length - handTaps > 2) game.lastRecord.auto = true; // a script: listed, not ranked
   sfx.death();
   addToRecords(metres(game.px), game.longestSilence, game.maxMult);
   lb.onDeath();
@@ -132,7 +135,7 @@ void document.fonts?.load('700 16px "Chakra Petch"').then(() => renderer.resize(
 // Resume after a pause: a tap starts a 3-2-1 (display only); the game stays paused, so physics and replays don't change.
 const RESUME_MS = 1200;
 let resumeAt = 0;
-function act(type: string) {
+function act(type: string, trusted: boolean) {
   if (adPlaying()) return; // portal ad on screen
   unlockAudio();
   if (game.paused && game.phase === 'run') {
@@ -140,13 +143,15 @@ function act(type: string) {
     return;
   }
   if (deathPanel.blocks()) return; // Submit or Don't submit first
-  game.inputType = type;
+  const before = game.phase === 'run' ? game.taps.length : (handTaps = 0);
+  game.inputType = trusted ? type : 'script';
   game.input();
+  if (trusted && game.phase === 'run' && game.taps.length > before) handTaps++;
   if (game.phase === 'run') portalRunStart();
 }
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  act(e.pointerType || 'pointer');
+  act(e.pointerType || 'pointer', e.isTrusted);
 });
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return; // typing a name: Space is a letter, not a ping
@@ -158,7 +163,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter') {
     e.preventDefault();
     if (!e.repeat && e.code === 'Enter') deathPanel.enter();
-    if (!e.repeat) act('keyboard');
+    if (!e.repeat) act('keyboard', e.isTrusted);
   } else if (debugAllowed && (e.code === 'KeyD' || e.code === 'Backquote')) {
     debug.toggle();
   } else if (e.code === 'KeyM') {
@@ -185,7 +190,7 @@ window.addEventListener('blur', pause);
 // Death panel 2.0 (HTML, src/deathpanel.ts): Play again, Share, Leaderboard and the mode switch. Retrying from it takes
 // the same path as a tap; a tap anywhere outside the card and Space / Enter still retry.
 const deathPanel = setupDeathPanel(game, renderer, lb, {
-  retry: (type) => act(type),
+  retry: act,
   share: (b) => void lb.settled().then(() => shareRun(b)), // src/groups.ts: best of today, challenge link
   board: () => void lb.settled().then(() => lbBtn.click()),
   setMode: switchMode,

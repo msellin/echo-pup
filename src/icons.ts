@@ -12,6 +12,7 @@ export const ICON = {
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   calendar: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
   infinity: svg('<path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4s3.6-4 5.5-4a4 4 0 0 1 0 8c-1.9 0-3.5-1.3-5.5-4z"/>'),
+  robot: svg('<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 8V4M9 12.5h.01M15 12.5h.01M9.5 16h5M2 12v3M22 12v3"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   minus: svg('<path d="M7 12h10"/>'),
   dots: svg('<path d="M6 12h.01M12 12h.01M18 12h.01"/>'),
