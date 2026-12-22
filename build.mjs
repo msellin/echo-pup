@@ -8,8 +8,14 @@ const icon = fs.readFileSync('art/icon.svg', 'utf8').trim();
 // Portal builds (PING_PORTAL=crazygames) load the portal's SDK and go to dist-<portal>/ with a zip for upload.
 const portal = process.env.PING_PORTAL ?? '';
 const SDK_TAGS = { crazygames: '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>' };
+// Display font (Chakra Petch 600/700, SIL OFL, art/fonts/OFL.txt), subset to Basic Latin and inlined as data URLs:
+// portal builds may not load anything from another origin, and the page stays one file.
+const fontFaces = [600, 700]
+  .map((w) => `@font-face { font-family: "Chakra Petch"; font-style: normal; font-weight: ${w}; font-display: swap; src: url(data:font/woff2;base64,${fs.readFileSync(`art/fonts/chakra-petch-${w}.woff2`).toString('base64')}) format("woff2"); }`)
+  .join('\n      ');
 const template = fs
   .readFileSync('index.html', 'utf8')
+  .replace('/*FONTS*/', () => fontFaces)
   .replace('ICONSVG', encodeURIComponent(icon))
   .replace('<!--PORTAL-->', () => SDK_TAGS[portal] ?? '');
 // Leaderboard API base: '' = same origin (game served by the Cloudflare Worker), 'off' = no leaderboard,
@@ -22,7 +28,7 @@ if (serve) {
   fs.writeFileSync('www/index.html', template.replace('<!--GAME-->', () => '<script src="game.js"></script>'));
   const ctx = await esbuild.context({ ...opts, outfile: 'www/game.js', sourcemap: true });
   await ctx.watch();
-  const { port } = await ctx.serve({ servedir: 'www', port: 5173 });
+  const { port } = await ctx.serve({ servedir: 'www', port: Number(process.env.PORT) || 5173 }); // PORT=5199 npm run dev: a second worktree
   console.log(`PING dev server: http://localhost:${port}`);
 } else {
   const res = await esbuild.build({ ...opts, write: false });

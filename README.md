@@ -5,7 +5,7 @@ One input. Each tap sends a sonar ping that lights the cave **and** kicks you up
 ## Run
 ```
 npm install
-npm run dev     # http://localhost:5173 (add ?debug for tuning sliders; D toggles them)
+npm run dev     # http://localhost:5173 (add ?debug for tuning sliders; D toggles them; PORT=5199 npm run dev for a second copy)
 npm run build   # dist/index.html — one self-contained file to share (dist/ping-itch.zip for itch.io)
 npm run sim       # simulated playtest: 6 player types x 8 people x 10 runs (people=20, key=value to try settings)
 npm run fairness  # independent check, 2,000 caves: 0.7 s warning, escape search (first 10 caves), wall bends near rocks
@@ -25,6 +25,10 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
 | src/audio.ts | procedural Web Audio sounds |
 | src/stats.ts | localStorage run log + "Copy my results" |
 | src/groups.ts | group boards, challenge links, Share (all DOM built there, same neon panel look as the leaderboard) |
+| src/deathpanel.ts | the HTML death panel (score, cause and rank chips, Play again, Share, Leaderboard, mode) |
+| src/icons.ts | the SVG icon set (no emoji in the UI) |
+| src/ui.ts | shared overlay motion (exit fades, bottom-row fades) and the UI click-sound hook |
+| art/fonts/ | Chakra Petch 600/700, subset woff2, inlined by build.mjs (licence: art/fonts/OFL.txt) |
 | server/groups.ts, server/pages.ts | group + challenge API; /g and /c pages with per-link Open Graph tags |
 
 ## Team docs
@@ -258,3 +262,11 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
   fresh locally; their scores stay on the boards.
 - A custom domain later: attach it to the `echopup` Worker; nothing else changes.
 
+## Death panel 2.0, type, transitions, icons (2026-12-22, polish review 2 items 1, 2, 4, 5)
+- **Font:** Chakra Petch 600 and 700 by the Chakra Petch Project Authors (Cadson Demak), from google/fonts, licensed
+  under the **SIL Open Font License 1.1** (art/fonts/OFL.txt). The OFL allows embedding and subsetting it in a
+  product, including a commercial one, as long as the licence travels with the font and the font is not sold on its
+  own. Subset to Basic Latin plus · × – — ‘ ’ “ ” … (about 5 KB per weight) and inlined as base64 data URLs by
+  build.mjs, so the single-file and CrazyGames builds load nothing from another origin. The "Chakra Petch" name is not
+  a Reserved Font Name, so the subset may keep it.
+- Death panel, type scale, transitions and icons: docs/design.md §3, §4b, §7.

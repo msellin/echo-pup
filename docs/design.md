@@ -30,17 +30,28 @@ All px are logical (CSS) px; canvas backing = css × min(devicePixelRatio, 2). W
 - 0–60 ms: all on-screen walls snap to α 1; the struck segment (or whole rock) turns `#FF2D55`.
 - 50–350 ms: the bat breaks into shards and an expanding red ring (visual-review V10).
 - 0–230 ms: screen shake ±7 px decaying. No full-screen flash.
-- From 400 ms: death panel over the revealed cave, then **one tap retries**: it resets and starts the run with its
-  opening ping, the same as the first tap. (Until 2026-12-22 the restart tap only reset to a hover; reviews found
-  that the extra stop breaks the retry loop.) The longer lock keeps a fast tapper from skipping past the death.
-- Panel, top to bottom: score (48 px), reason (`TOO HIGH` ceiling / `TOO LOW` floor / `HIT A ROCK`), one of
-  `41 short of your best` (only within 25% of it) or `BEST 1234` (nothing before a best exists),
-  longest silence, in daily mode `New cave in 6h 12m`, rank line, `TAP TO RETRY`. Width at most screen − 32 px,
-  long lines wrap. On a new best `NEW BEST +212` comes first (green) and the reason drops to grey. With a challenge
-  link for today, the best row is `17 short of Mia's 32` / `Tied with …` / `You beat Mia's 32 ✓` (green).
-- Placement: never on the red fatal geometry or the bat. Portrait: above or below it. Landscape: centred, else slid
-  sideways, else above or below it; if nothing fits, a compact panel (smaller line spacing) is tried the same way.
-- Big screens (≥ 900 × 640): everything ×1.3 (rows 18 px). The plate has a 1 px cyan edge at 35%.
+- From 400 ms: the **death panel** (HTML, src/deathpanel.ts) over the revealed cave, then **one tap retries**: it
+  resets and starts the run with its opening ping, the same as the first tap. (Until 2026-12-22 the restart tap only
+  reset to a hover; reviews found that the extra stop breaks the retry loop.) Retry: the Play again button, a tap
+  anywhere outside the card, Space or Enter (a focused panel button keeps its own Space / Enter).
+- Panel 2.0 (polish review 2, item 1), top to bottom: cause chip (`TOO HIGH` ceiling / `TOO LOW` floor / `HIT A ROCK`;
+  12 px caps, red `#FF2D55` on 14% red); score in the display font, 64 px (52 px under 600 px wide, 40 px on short
+  portrait screens), counting up over 350 ms; a two-column stats row (12 px labels: LONGEST SILENCE, and in daily mode
+  NEW CAVE IN 6h 12m); one 16 px context line (`41 short of your best` within 25% of it, else `Best 1234`; with a
+  challenge link for today `17 short of Mia's 32` / `Tied with …` / `You beat Mia's 32` in green); the rank chip
+  (cyan on 12% cyan, `#19 this week · #22 all time`; other leaderboard notes are plain grey text, a 🏆 in them is drawn
+  as the trophy icon); then the buttons: **Play again** (52 px, full width, cyan fill, black 20 px 700 caps, glow),
+  Share + Leaderboard (44 px, outlined, icons), and an Endless / Daily segmented switch (switching goes to the ready
+  screen of that mode). An empty `.extra` slot under the rank is kept for a later "add your name" prompt.
+- New best (earlier best, score ≥ 100): a green `NEW BEST +212` chip beside the cause (which turns grey), green card
+  edge and glow, green score that pops 1 → 1.3 → 1 over 350 ms once the count-up lands, context line `Old best 312`.
+- Look: the leaderboard's skin (dark teal gradient, 1 px cyan edge, 16 px radius). Enter: opacity 0→1 and
+  translateY 16→0 px over 220 ms, cubic-bezier(.2,.8,.2,1); exit 120 ms fade. The bottom mode bar is not shown while
+  the panel is up (it is only on the ready screen now).
+- Placement (Renderer.drawDeathPanel, from the card's measured size): never on the red fatal geometry or the bat.
+  Portrait: above or below it, wherever there is more room. Landscape: centred, else slid sideways, else above or
+  below it, else centred. Short landscape (height ≤ 520 px) lays the card out in two columns (info left, buttons
+  right, about 210 px tall). If a small portrait phone has no clear room, the card may still overlap it.
 - Paused (tab hidden mid-run): the frame dims 40%, mute shows, "PAUSED · TAP TO RESUME". A tap starts a 3-2-1
   (0.4 s each) and the game stays paused until it ends: display only, physics and replays unchanged.
 
@@ -48,7 +59,7 @@ All px are logical (CSS) px; canvas backing = css × min(devicePixelRatio, 2). W
 label turns green, "NEW BEST" 14 px under score for 900 ms, two-note chime. On death screen: score green, scale
 1.3→1.0 over 200 ms, margin shown.
 
-## 4. HUD (font `700 system-ui, sans-serif`, tabular digits; respect `env(safe-area-inset-*)`, margin 16)
+## 4. HUD (display font, 700; respect `env(safe-area-inset-*)`, margin 16)
 | Element | Landscape | Portrait |
 |---|---|---|
 | Score, 32 px | top centre, y=16 | top centre, y=16 |
@@ -63,6 +74,24 @@ label turns green, "NEW BEST" 14 px under score for 900 ms, two-note chime. On d
 - Multiplier meter: `x2` in green with a bar 64×6 beneath. Bar fills 0→100% over 1000 ms of silence; on full, level +1, number pops 1.4→1.0 (150 ms), tick plays, bar empties. At x5 bar stays full and pulses α .6–1 at 2 Hz.
 - On ping: bar resets to 0, level −1 (min x1), number flashes white 100 ms.
 - Charge also shows on the player: glow ring radius 16 + 2×(mult−1), green from x3, so eyes need not leave the action.
+
+## 4b. Type system (polish review 2, item 2)
+- One display font: **Chakra Petch** 600 / 700 (SIL OFL 1.1, art/fonts/), subset to Basic Latin and inlined by
+  build.mjs as woff2 data URLs. Used for every canvas word (`FONT(px, weight)` in render.ts), numbers, labels, buttons
+  and headings. Body copy (notes, long sentences in panels) stays `system-ui`. CSS: `--font-display`, `--font-body`.
+- Size scale, the only sizes to use: **12 / 14 / 16 / 20 / 28 / 40 / 64 px** (`--fs-12` … `--fs-64`). Exceptions on
+  record: the death score at 52 px on phones (review spec) and older canvas text not yet moved to the scale.
+- Labels at 12 px: 600 weight, .08em letter spacing, colour no darker than `--dim` `#B8C2CA` on black (never `#9AA4AD`
+  under 14 px).
+- The font has no tabular figures (`tnum`): counting numbers use one fixed box per digit (canvas `number()`, the
+  death score's `<i>` per digit), so they do not jitter.
+- Canvas text drawn before the font has loaded uses the fallback; main.ts redraws the cached title once it loads.
+
+## 4c. Icons (polish review 2, item 5)
+- One inline SVG set (src/icons.ts): 24×24, 2 px stroke, round caps and joins, `currentColor`: speaker on / off,
+  trophy, share, group, close, calendar, infinity, replay. No emoji in the UI; 🦇 stays only in the share text.
+- Icon buttons (`.ib`): 44×44, 10 px radius, `rgba(255,255,255,.06)` fill, 1 px `rgba(0,245,255,.35)` border;
+  hover / focus: `#00F5FF` border and a 12 px glow.
 
 ## 5. Onboarding (no tutorial screen)
 - Start state: black screen, player hovering (no gravity, no scroll), one line centred below: **TAP TO PING** (18 px, white, pulses α .5–1 at 1 Hz).
@@ -137,3 +166,17 @@ pools blend and never get brighter than one. Where the revealed wall stops, the 
 Death adds one full pool of 1.5 × ping radius around the crash. Only the fill fades: wall and rock outlines, rock
 fills and hatching are as before, and so is the V9 vignette (clear to 55% of the half diagonal, black 0.55 in the
 corners). Render-only.
+
+## 7. Transitions (polish review 2, item 4)
+All display only: game state changes on the same tick as before, so physics, scoring and replays are unchanged.
+`prefers-reduced-motion`: opacity only, 120 ms, no ring, no movement.
+- Title → run: the title HUD (logo, tagline, prompt) is kept as an image for 200 ms, fading out and rising 12 px while
+  the first ring launches (render.ts `beginTransitions` / `drawTransitions`). The bottom row (mode bar, name field,
+  stats notice) fades out over 150 ms (`fadeShow` in src/ui.ts).
+- Death → retry: the panel fades out over 120 ms; the last dead frame is kept as an image and a cyan ring
+  (`#00F5FF` at 60%, 3 px) sweeps from the bat to the screen corners over 280 ms (ease-out); the old revealed cave
+  shows only outside the ring and fades as it goes.
+- Overlays (leaderboard, group / share panel): enter scale .96 → 1 + fade over 180 ms (the backdrop and its blur fade
+  in with it); exit a 120 ms fade, input off at once (src/ui.ts `layerExit`, checked once per frame from the game loop).
+- Death panel: enter fade + rise 16 px over 220 ms; exit 120 ms fade.
+- UI sounds: every HTML button calls `uiClick()` (src/ui.ts), which plays `sfx.click` once src/audio.ts has one.

@@ -11,6 +11,10 @@ cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
 import { telemetry, telemetryOn } from './telemetry';
 import { challengeTarget, groupsOpen, setupGroups, shareRun } from './groups';
+import { ICON } from './icons';
+import { fadeShow, layerExit, uiClick } from './ui';
+import { setupDeathPanel } from './deathpanel';
+import { Mode } from './stats';
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const game = new Game();
@@ -43,7 +47,21 @@ if (urlMode === 'daily' || urlMode === 'endless') game.setMode(urlMode);
 // --- DOM buttons: mute (hidden during a run) and "Copy my results" (death screen) ---
 const muteBtn = document.getElementById('mute') as HTMLButtonElement;
 const copyBtn = document.getElementById('copy') as HTMLButtonElement;
-const setMuteLabel = () => (muteBtn.textContent = muted ? '🔇' : '🔊');
+const setMuteLabel = () => {
+  muteBtn.innerHTML = muted ? ICON.speakerOff : ICON.speaker;
+  muteBtn.setAttribute('aria-label', muted ? 'Sound off (tap to turn on)' : 'Sound on (tap to mute)');
+};
+// SVG icons instead of emoji (docs/polish-review-2.md item 5); the buttons get the shared icon-button look.
+muteBtn.classList.add('ib');
+const lbBtn = document.getElementById('lbbtn') as HTMLButtonElement;
+lbBtn.innerHTML = ICON.trophy;
+lbBtn.classList.add('ib');
+const lbClose = document.querySelector('#lb .close') as HTMLButtonElement | null;
+if (lbClose) {
+  lbClose.innerHTML = ICON.close;
+  lbClose.classList.add('ib');
+}
+for (const b of [lbBtn, lbClose]) b?.addEventListener('click', uiClick);
 const modeBar = document.getElementById('modebar') as HTMLDivElement;
 const modeBox = document.getElementById('mode') as HTMLDivElement;
 const modeBtns = Array.from(modeBox.querySelectorAll('button'));
@@ -53,19 +71,23 @@ const shareBtn = document.getElementById('share') as HTMLButtonElement;
 const setModeLabel = () => modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === game.mode)));
 setModeLabel();
 for (const b of [modeBox, shareBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
+function switchMode(m: Mode) {
+  if (m === game.mode) return;
+  void prefetchTicket(m).then(() => game.reseedIfIdle());
+  game.setMode(m);
+  setModeLabel();
+}
 for (const b of modeBtns)
   b.addEventListener('click', () => {
-    const m = b.dataset.mode === 'daily' ? 'daily' : 'endless';
-    if (m === game.mode) return;
-    void prefetchTicket(m).then(() => game.reseedIfIdle());
-    game.setMode(m);
-    setModeLabel();
+    uiClick();
+    switchMode(b.dataset.mode === 'daily' ? 'daily' : 'endless');
   });
 shareBtn.addEventListener('click', () => void shareRun(shareBtn)); // src/groups.ts: best of today, challenge link
 setMuteLabel();
 for (const b of [muteBtn, copyBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 muteBtn.addEventListener('click', () => {
   unlockAudio();
+  uiClick();
   toggleMute();
   setMuteLabel();
 });
@@ -79,6 +101,9 @@ const lb = setupLeaderboard(game, renderer);
 setupGroups(game); // group boards, challenge links (own site + itch only)
 renderer.challenge = challengeTarget;
 const challengePill = document.getElementById('gt'); // made by setupGroups
+const layerExits = [layerExit(document.getElementById('lb')), layerExit(document.getElementById('gp'))]; // 120 ms exit fades
+// Canvas text uses the display font: once it has loaded, redraw the cached title with it.
+void document.fonts?.load('700 16px "Chakra Petch"').then(() => renderer.resize(), () => {});
 
 // Optional name on the start screen (owner 2026-12-22: more runs reach the board). Shown only while no name is saved;
 // the same shared name rules as the leaderboard panel; runs already played are sent once a name is set.
@@ -126,6 +151,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return; // typing a name: Space is a letter, not a ping
+  if (deathPanel.ownsKey(e)) return; // a focused death-panel button takes its own Space / Enter
   if (lb.isOpen()) {
     if (e.code === 'Escape') lb.close();
     return;
@@ -155,6 +181,17 @@ const pause = () => {
 };
 document.addEventListener('visibilitychange', () => document.hidden && pause());
 window.addEventListener('blur', pause);
+
+// Death panel 2.0 (HTML, src/deathpanel.ts): Play again, Share, Leaderboard and the mode switch. Retrying from it takes
+// the same path as a tap; a tap anywhere outside the card and Space / Enter still retry.
+const deathPanel = setupDeathPanel(game, renderer, {
+  retry: (type) => act(type),
+  share: (b) => void shareRun(b), // src/groups.ts: best of today, challenge link
+  board: () => lbBtn.click(),
+  boardOn: () => API !== null,
+  setMode: switchMode,
+  covered: () => lb.isOpen() || groupsOpen(),
+});
 
 // --- Fixed-step loop: identical physics at 60 and 120 Hz ---
 const STEP = 1 / 120;
@@ -191,16 +228,18 @@ function frame(now: number) {
   }
   renderer.draw(game, acc / STEP);
   audioFrame(game);
+
+  deathPanel.tick();
+  for (const f of layerExits) f();
   debug.tick();
   // Runs are sent automatically when telemetry is on; the copy button stays for ?debug and builds without it.
   const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
-  copyBtn.style.display = showCopy ? 'block' : 'none';
-  const between = game.phase === 'ready' || (game.phase === 'dead' && game.time - game.deadAt >= 0.8);
-  startName.style.display = API !== null && game.phase === 'ready' && !game.paused && !lb.isOpen() && !groupsOpen() && (!getName() || nameFocused) ? 'flex' : 'none';
-  modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';
-  shareBtn.style.display = game.phase === 'dead' ? 'block' : 'none';
+  fadeShow(copyBtn, showCopy);
+  // Bottom row: only on the ready screen now (the death panel has its own buttons); it fades out as a run starts.
+  fadeShow(startName, API !== null && game.phase === 'ready' && !game.paused && !lb.isOpen() && !groupsOpen() && (!getName() || nameFocused), 'flex');
+  fadeShow(modeBar, game.phase === 'ready' && !game.paused && !lb.isOpen(), 'flex');
   muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'block'; // muting is allowed while paused
-  notice.style.display = game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen() ? 'block' : 'none';
+  fadeShow(notice, game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen());
   lb.tick();
 }
 requestAnimationFrame(frame);
