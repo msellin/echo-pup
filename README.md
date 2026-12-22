@@ -181,3 +181,15 @@ title screen says so. Leaderboard names show up in the report if the player set 
 - Touch screens held upright show "↻ Turn your screen sideways to see further ahead" under the tagline for the first
   5 visits (landscape shows more cave ahead). Detected with the `(pointer: coarse)` media query, as CrazyGames asks.
   Checked by eye: phone 375x812 upright, tablet 768x1024 upright (title + mid-run), 1024x768 sideways.
+
+## Start-screen layout (2026-12-22, engagement review fixes)
+- Tagline variant 1 is now "Tap to fly. Ping to see." (replaces "Stay silent. Fly blind."; index unchanged, so runs logged
+  earlier with `tagline=1` belong to the old line).
+- Mode switch is an `Endless | Daily` toggle with the current mode lit. `?mode=daily` (or `endless`) opens that mode, for
+  group links; like the toggle, it is remembered for later visits.
+- Bottom of the screen is one column (copy button, toggle + 🏆 + Share, stats notice), so nothing overlaps. The name field
+  sits under TAP TO PING; on short landscape screens (max-height 520px, min-width 600px) it moves into the button row and
+  its hint is hidden.
+- Mute is top-left (safe-area aware) and hidden during a run (M still works).
+- The stats notice is HTML (title screen and leaderboard panel), shown only in builds that send stats.
+- Leaderboard (endless) opens on All time while This week has fewer than 10 entries, else This week.
