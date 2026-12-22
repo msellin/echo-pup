@@ -17,6 +17,8 @@ interface Hooks {
   reset: (m: Mode) => void;
   /** A portal ad is on screen. */
   blocked: () => boolean;
+  /** The start screen appeared. */
+  shown: () => void;
   /** A short status under "Play Daily cave" (today's place), or ''. The modes are explained under "?". */
   daily: () => string;
 }
@@ -88,6 +90,7 @@ export function setupStart(game: Game, hooks: Hooks) {
         group.classList.remove('nudged');
         return;
       }
+      if (!shown) hooks.shown();
       if (!shown && fine) buttons.find((b) => modeOf(b) === defaultMode())?.focus({ preventScroll: true });
       shown = true;
       for (const b of buttons) {

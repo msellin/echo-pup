@@ -92,10 +92,20 @@
       #lb .panel { position: relative; width: min(420px, calc(100vw - 24px)); --room: calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: min(680px, var(--room)); display: flex; flex-direction: column; color: #fff; font: 600 15px var(--font-display); background: linear-gradient(180deg, rgba(0,40,50,.92), rgba(0,6,10,.96)); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; box-shadow: 0 0 24px rgba(0,245,255,.25), inset 0 0 30px rgba(0,245,255,.08); overflow: hidden; animation: lbIn .22s cubic-bezier(.2,1.4,.4,1); }
       #lb .panel::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,245,255,.035) 0 1px, transparent 1px 4px); }
       #lb .panel::after { content: ''; position: absolute; left: 0; right: 0; height: 60px; top: -60px; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(0,245,255,.12), transparent); animation: lbScan 3.2s linear infinite; }
-      #lb h2 { margin: 16px 48px 2px; text-align: center; font: 800 clamp(22px, 7vw, 28px) var(--font-display); letter-spacing: .04em; color: #00F5FF; text-shadow: 0 0 12px rgba(0,245,255,.8); }
-      #lb .tabnote { margin: 0 14px 8px; text-align: center; font-size: 15px; font-weight: 600; color: #C9FBFF; }
-      #lb .tabs { display: flex; margin: 0 14px 8px; padding: 3px; gap: 2px; background: rgba(0,0,0,.45); border: 1px solid rgba(0,245,255,.3); border-radius: 10px; }
-      #lb .tabs button { flex: 1; height: 40px; padding: 0 4px; font-size: 14px; color: #9AA4AD; background: none; border: 0; border-radius: 7px; }
+      #lb h2 { margin: 16px 56px 6px; min-height: 1.3em; text-align: center; font: 800 clamp(22px, 7vw, 28px) var(--font-display); letter-spacing: .04em; color: #00F5FF; text-shadow: 0 0 12px rgba(0,245,255,.8); }
+      #lb .tabnote { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 28px; margin: 0 14px 4px; text-align: center; font-size: 15px; font-weight: 600; color: #C9FBFF; }
+      #lb .tabnote button { position: relative; flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; color: var(--cyan); border-color: rgba(0,245,255,.6); }
+      #lb .tabnote button::after { content: ""; position: absolute; inset: -8px; } /* 44 px to tap */
+      #lb .tabnote button[hidden] { display: none; }
+      #lb .how { margin: 0 4px 8px; padding: 10px 12px; border: 1px solid rgba(0,245,255,.35); border-radius: 10px; font: 600 14px/1.35 var(--font-display); color: #DCE2E6; }
+      #lb .how p { margin: 0 0 6px; } #lb .how p:last-child { margin: 0; }
+      #lb [hidden] { display: none !important; }
+      #lb .lastweek { margin: 4px 4px 0; padding: 7px 10px; border-radius: 8px; text-align: center; font-size: 14px; color: #FFF04D; background: rgba(255,240,77,.1); }
+      #lb .d { font-size: 12px; font-weight: 600; color: #9AA4AD; white-space: nowrap; }
+      #lb .ctl { display: flex; flex-direction: column; gap: 6px; margin: 0 14px 6px; }
+      #lb .sw, #lb .tabs { display: flex; padding: 2px; gap: 2px; background: rgba(0,0,0,.45); border: 1px solid rgba(0,245,255,.3); border-radius: 10px; }
+      #lb .sw button, #lb .tabs button { flex: 1 1 auto; height: 44px; padding: 0 4px; font-size: 14px; white-space: nowrap; color: #AEB8C0; background: none; border: 0; border-radius: 7px; }
+      #lb .sw button.on { color: #00F5FF; background: rgba(0,245,255,.16); box-shadow: inset 0 0 0 1px var(--cyan); }
       #lb .tabs button.on { color: #000; background: #00F5FF; box-shadow: 0 0 12px rgba(0,245,255,.6); }
       #lb .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 10px 8px; }
       /* Podium: 2 · 1 · 3, first raised by 12px */
@@ -115,7 +125,7 @@
       #lb small.tag { font-size: 11px; font-weight: 600; opacity: .5; }
       #lb .pc small.tag { display: block; text-align: center; }
       #lb ol { list-style: none; margin: 0; padding: 0; }
-      #lb li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; padding: 8px 10px; margin: 3px 0; border-radius: 8px; background: rgba(255,255,255,.03); font-variant-numeric: tabular-nums; animation: lbRow .3s both; }
+      #lb li { display: grid; grid-template-columns: 40px 1fr; grid-auto-flow: column; grid-auto-columns: auto; align-items: center; gap: 8px; padding: 8px 10px; margin: 3px 0; border-radius: 8px; background: rgba(255,255,255,.03); font-variant-numeric: tabular-nums; animation: lbRow .3s both; }
       #lb li .r { color: #9AA4AD; font-weight: 800; }
       #lb li.bots { margin-top: 14px; } #lb li.bot { opacity: .75; } #lb li.bot .r { color: #A9F6FF; } #lb li.bot .ico { width: 22px; height: 22px; vertical-align: middle; }
       #lb li .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -139,33 +149,35 @@
       #lb .empty p { margin: 0; max-width: 280px; }
       #lb .empty .play { height: 44px; padding: 0 20px; color: #000; background: #00F5FF; border-color: #00F5FF; box-shadow: 0 0 14px rgba(0,245,255,.5); }
       #lb .empty.err { padding: 28px 16px; color: #9AA4AD; }
-      /* One name row at the bottom: text + "Add name"; the field only after the tap */
-      #lb .hint { padding: 0 16px 4px; font-size: 13px; color: #9AA4AD; text-align: center; }
-      #lb .hint:empty { display: none; }
-      #lb .panel > .notice { padding: 4px 14px 10px; font-size: 12px; }
-      #lb .close { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; z-index: 1; }
-      @media (max-height: 640px) {
-        #lb h2 { margin-top: 12px; }
-        #lb #glb { margin-bottom: 8px; padding: 6px 10px; font-size: 13px; }
-        #lb .panel > .notice { display: none; }
-      }
+      #lb .close, #lb .mine { position: absolute; top: 8px; width: 44px; height: 44px; z-index: 1; }
+      #lb .close { right: 8px; } #lb .mine { left: 8px; }
+      /* My stats: the same panel, with the lists swapped out. */
+      #lb .statsbox { display: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; flex-direction: column; gap: 10px; padding: 0 14px 14px; }
+      #lb.stats .statsbox { display: flex; }
+      #lb.stats .ctl, #lb.stats .tabnote, #lb.stats .body, #lb.stats .foot { display: none; }
+      #lb dl { margin: 4px 0; display: grid; gap: 3px; }
+      #lb dl div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,.04); }
+      #lb dt { color: #AEB8C0; } #lb dd { margin: 0; text-align: right; font-weight: 800; }
+      #lb .statsbox .home { flex: none; min-height: 44px; font-size: 14px; color: #A9F6FF; border-color: rgba(0,245,255,.45); }
+      #lb .statsbox .notice { text-align: left; font: 400 13px/1.4 var(--font-body); }
+      #lb .grp:empty { display: none; }
+      @media (max-height: 640px) { #lb h2 { margin-top: 12px; margin-bottom: 4px; } }
       @media (max-height: 520px) {
-        #lb .panel { width: min(560px, calc(100vw - 24px)); --room: calc(100vh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-        #lb h2 { margin-top: 8px; font-size: 20px; }
-        #lb .recs { display: none; } /* room for the list */
-        #lb .tabnote { margin-bottom: 6px; }
-        #lb .tabs { margin-bottom: 6px; }
-        #lb .tabs button { height: 34px; }
-        #lb .podium { padding-top: 14px; }
-        #lb .pc { flex-direction: row; justify-content: center; gap: 8px; padding: 6px 8px; }
-        #lb .pc.p1 { padding-top: 6px; }
-        #lb .pc .n { min-width: 0; }
-        #lb .pc .s { font-size: 18px; }
+        #lb .panel { width: min(560px, calc(100vw - 16px)); --room: calc(100vh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+        #lb h2 { margin-top: 14px; margin-bottom: 8px; font-size: 20px; }
+        #lb .ctl { flex-direction: row; margin: 0 8px 2px; gap: 4px; }
+        #lb .sw, #lb .tabs { flex: 1 1 auto; min-width: 0; }
+        #lb .sw button, #lb .tabs button { font-size: 13px; padding: 0 3px; letter-spacing: 0; }
+        #lb .tabnote { min-height: 24px; margin-bottom: 2px; font-size: 13px; }
+        #lb .tabnote button { width: 22px; height: 22px; font-size: 13px; }
+        #lb li { padding: 5px 10px; margin: 2px 0; }
         #lb .empty { flex-direction: row; text-align: left; padding: 8px 10px; }
-        #lb .empty svg { width: 80px; height: 80px; }
-        #lb .empty div { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-        #lb .panel > .notice { display: none; }
+        #lb .empty svg { width: 70px; height: 70px; }
+        #lb .empty div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+        #lb .foot { margin-bottom: 6px; } #lb .you { min-height: 36px; }
+        #lb dl { grid-template-columns: 1fr 1fr; } #lb dl div { padding: 6px 10px; }
       }
+      @media (max-width: 379px) { #lb .ctl { margin-left: 8px; margin-right: 8px; } #lb .sw button, #lb .tabs button { font-size: 12.5px; padding: 0 2px; letter-spacing: 0; } }
       @keyframes lbIn { from { transform: scale(.9); opacity: 0; } }
       @keyframes lbRow { from { transform: translateX(-14px); opacity: 0; } }
       @keyframes lbScan { to { top: 100%; } }
@@ -177,7 +189,7 @@
       button.ib { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; padding: 0; color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(0,245,255,.35); border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
       button.ib:hover, button.ib:focus-visible { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,245,255,.45); outline: none; }
       #modebar button.ib { padding: 0; height: 44px; }
-      #lb .close.ib, #gp button.x.ib { width: 40px; height: 40px; }
+      #gp button.x.ib { width: 40px; height: 40px; }
 
       /* Death panel 2.0 (docs/design.md §3, src/deathpanel.ts). The layer lets taps through: a tap beside the card retries. */
       #dp { position: fixed; inset: 0; z-index: 3; display: none; pointer-events: none; }
@@ -211,8 +223,10 @@
       #dp .status .ico { width: 20px; height: 20px; stroke-width: 3; }
       #dp .status b { display: block; font: 600 var(--fs-16)/1.2 var(--font-display); }
       #dp .status span { display: block; margin-top: 2px; font: 700 var(--fs-16)/1.2 var(--font-display); color: #fff; }
-      #dp .status.ok { background: rgba(57,255,20,.14); } #dp .status.ok i { background: var(--green); } #dp .status.ok b { color: var(--green); } #dp .status.ok span { font-size: 24px; line-height: 1.1; }
-      #dp .status.ok.old { background: rgba(57,255,20,.08); } #dp .status.ok.old span { font-size: 17px; }
+      #dp .status em { display: block; margin-top: 3px; font: 600 15px/1.2 var(--font-display); font-style: normal; color: #DCE2E6; overflow-wrap: anywhere; }
+      #dp .card.sent .why { display: none; }
+      #dp .tomorrow { margin: -4px 0 0; font: 600 15px/1.2 var(--font-display); color: #A9F6FF; }
+      #dp .status.ok { background: rgba(57,255,20,.14); } #dp .status.ok i { background: var(--green); } #dp .status.ok b { color: var(--green); } #dp .status.ok span { font-size: 28px; line-height: 1.1; }
       #dp .status.wait { background: rgba(0,245,255,.12); } #dp .status.wait i { background: var(--cyan); } #dp .status.wait b { color: var(--cyan); }
       #dp .status b, #dp .status span { overflow-wrap: anywhere; } /* a long name wraps: the state is never cut off */
       #dp .status.later { background: rgba(255,176,32,.15); } #dp .status.later i { background: #FFB020; } #dp .status.later b { color: #FFB020; } 
@@ -223,7 +237,7 @@
       #dp input { width: 100%; height: 52px; box-sizing: border-box; padding: 0 16px; font: 700 var(--fs-20) var(--font-display); text-align: left; color: #fff; background: rgba(0,0,0,.5); border: 1.5px solid rgba(255,255,255,.6); border-radius: 12px; outline: none; user-select: text; -webkit-user-select: text; }
       #dp input:focus { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,245,255,.35); }
       #dp input::placeholder { color: #9AA4AD; font-weight: 600; }
-      #dp .lab { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px; min-height: 40px; } #dp .lab:has(.clear[hidden]) { min-height: 24px; } 
+      #dp label { text-wrap: balance; } #dp .lab { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px; min-height: 40px; } #dp .lab:has(.clear[hidden]) { min-height: 24px; } 
       #dp .clear { flex: none; height: 40px; padding: 0 12px; font: 700 var(--fs-16) var(--font-display); letter-spacing: 0; color: #A9F6FF; background: none; border: 1px solid rgba(0,245,255,.6); border-radius: 10px; position: relative; }
       #dp .clear::after { content: ""; position: absolute; inset: -4px 0; } /* 48 px to tap */
       #dp .priv { text-align: left; text-wrap: pretty; font: 400 16px/1.3 var(--font-body); color: #C3CDD4; }
@@ -245,7 +259,8 @@
       #dp .row3 b { font: inherit; } #dp .row3 .ico { width: 18px; height: 18px; }
       #dp .late { flex: none; height: 44px; padding: 0 16px; font-size: var(--fs-16); color: var(--cyan); background: rgb(0,20,26); border: 1px solid var(--cyan); border-radius: 9px; }
       #dp .typing .info { display: none; } #dp .card.typing { padding-top: 8px; padding-bottom: 12px; } #dp .typing form { margin: 0; }
-      @media (max-height: 520px) { #dp .card.typing { display: block; width: min(560px, calc(100vw - 16px)); padding: 8px 14px 10px; } #dp .typing form { display: grid; grid-template-columns: 1.6fr 1fr; gap: 5px 10px; } #dp .typing .lab, #dp .typing .field, #dp .typing .priv { grid-column: 1 / -1; } #dp .typing .lab { min-height: 32px; } #dp .typing .clear { height: 32px; } #dp .typing .priv { font-size: 14px; } #dp .typing input { height: 42px; } #dp .typing .send, #dp .typing .decline { min-height: 0; height: 52px; margin: 0; } #dp .typing .send b { font-size: 18px; } #dp .typing .send small { font-size: 14px; margin: 0; } }
+      #dp .card.typing { max-height: var(--kbroom, none); overflow-y: auto; }
+      @media (max-height: 520px) and (orientation: landscape) { #dp .card.typing { display: block; width: min(560px, calc(100vw - 16px)); padding: 8px 14px 10px; } #dp .typing form { display: grid; grid-template-columns: 1.6fr 1fr; gap: 5px 10px; } #dp .typing .lab, #dp .typing .priv, #dp .typing .decline { grid-column: 1 / -1; } #dp .typing .lab { min-height: 32px; } #dp .typing .clear { height: 32px; } #dp .typing .priv { font-size: 14px; } #dp .typing input { height: 46px; } #dp .typing .send { min-height: 0; height: 46px; margin: 0; } #dp .typing .send b { font-size: 16px; } #dp .typing .send small { display: none; } #dp .typing .decline { height: 44px; margin: 0; } }
       @media (max-height: 640px) and (orientation: portrait) { #dp .card { gap: 10px; padding: 12px 14px 14px; } #dp .score { font-size: 48px; } #dp .send { min-height: 60px; } }
       /* Short landscape: what happened on the left, what to do on the right. */
       @media (max-height: 520px) and (orientation: landscape) {
@@ -255,9 +270,9 @@
       }
       /* Large screens: the same card, bigger. */
       @media (min-width: 900px) and (min-height: 700px) {
-        #dp .again .ico { width: 26px; height: 26px; } #dp .row2 .ico, #dp .row3 .ico { width: 22px; height: 22px; } #dp .newbest { font-size: 17px; } #dp .clear { font-size: 18px; } #dp .status.ok.old span { font-size: 21px !important; }
+        #dp .again .ico { width: 26px; height: 26px; } #dp .row2 .ico, #dp .row3 .ico { width: 22px; height: 22px; } #dp .newbest { font-size: 17px; } #dp .clear { font-size: 18px; }
         #dp .card { width: 543px; padding: 28px 31px 31px; gap: 21px; } #dp .score { font-size: 109px; } #dp .where, #dp .cause, #dp .ctx, #dp label { font-size: 22px; }
-        #dp .status { min-height: 80px; } #dp .status b { font-size: 21px; } #dp .status.ok span { font-size: 25px; } #dp input { height: 68px; font-size: 28px; } #dp .priv { font-size: 19px; }
+        #dp .status { min-height: 80px; } #dp .status b { font-size: 21px; } #dp .status.ok span { font-size: 34px; } #dp .status em, #dp .tomorrow { font-size: 20px; } #dp input { height: 68px; font-size: 28px; } #dp .priv { font-size: 19px; }
         #dp .send { min-height: 92px; } #dp .send b, #dp .again { font-size: 31px; } #dp .send small { font-size: 21px; } #dp .again { height: 83px; } #dp .row2 button, #dp .decline { height: 64px; font-size: 21px; } #dp .row3 button { font-size: 21px; }
       }
 
@@ -274,7 +289,6 @@
       #dp #inst .add { min-height: 44px; padding: 4px 14px; font: 600 var(--fs-16) var(--font-display); color: #A9F6FF; background: none; border: 1px solid rgba(0,245,255,.45); border-radius: 10px; }
       #dp #inst .nope { width: 44px; min-width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--dim); }
       @media (max-height: 520px) { #inst { display: none !important; } } /* a phone held sideways: the card is full */
-      #lb .recs { margin: 0 14px 10px; text-align: center; font: 600 var(--fs-16)/1.35 var(--font-display); color: #C3CDD4; }
       #ih { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); } #ih.open { display: flex; }
       #ih .panel { box-sizing: border-box; width: min(400px, calc(100vw - 16px)); padding: 18px; color: #fff; font-family: var(--font-display); background: linear-gradient(180deg, #002832, #00060A); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; }
       #ih h2 { margin: 0 0 14px; font-size: 24px; color: var(--cyan); } #ih ol { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; }
@@ -352,13 +366,14 @@
         <form class="on1" novalidate>
           <div class="lab"><label for="dpname" role="status">Name for today's board</label><button type="button" class="clear">Not you?</button></div>
           <div class="field"><input id="dpname" maxlength="14" placeholder="Type your name" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="send" /></div>
-          <p class="priv">Saved with your score: this name and a random player ID.</p>
           <button type="submit" class="send"><b>Submit score</b><small></small></button>
+          <p class="priv">Saved with your score: this name and a random player ID.</p>
           <button type="button" class="decline">Don't submit</button>
         </form>
-        <div class="status on2"><i aria-hidden="true"></i><div><b></b><span></span></div><button class="late" aria-label="Submit score">Submit</button></div>
+        <div class="status on2"><i aria-hidden="true"></i><div><b></b><span></span><em></em></div><button class="late" aria-label="Submit score">Submit</button></div>
         <div class="acts on2">
           <button class="again">Play again</button>
+          <p class="tomorrow" hidden>New cave tomorrow: 10 more points</p>
           <div class="row2"><button class="board">Leaderboard</button><button class="share"><span class="lbl">Share</span></button></div>
           <div class="row3"><button class="other"><b></b></button></div>
           <div id="inst" hidden><span></span><button class="add">Add</button><button class="nope ib" aria-label="No thanks">✕</button></div>
@@ -367,14 +382,31 @@
     </div>
     <div id="lb" role="dialog" aria-label="Leaderboard">
       <div class="panel">
+        <button class="mine ib" aria-label="My stats"></button>
         <button class="close" aria-label="Close">✕</button>
-        <h2>LEADERBOARD</h2>
-        <div class="tabnote"></div>
-        <div class="tabs" role="group" aria-label="Board"><button data-tab="daily">Today</button><button data-tab="week">This week</button><button data-tab="all">All time</button></div>
-        <div class="body"><div class="podium"></div><ol></ol></div>
+        <h2>Score</h2>
+        <div class="ctl">
+          <div class="sw" role="group" aria-label="Game mode"><button data-mode="daily">Daily cave</button><button data-mode="endless">Endless</button></div>
+          <div class="tabs" role="group" aria-label="Board"><button></button><button></button></div>
+        </div>
+        <div class="tabnote"><span></span> <button aria-label="How points work">?</button></div>
+        <div class="body">
+          <div class="how" hidden>
+            <p><b>10 points a day + up to 20 for a top place</b></p>
+            <p>A day's top ten: 20, 15, 12, 10, 8, 6, 4, 3, 2, 1. At most 4 for each player you beat.</p>
+            <p>A missed day costs only that day. Points belong to your name on one device.</p>
+          </div>
+          <p class="lastweek" hidden></p>
+          <div class="podium"></div>
+          <ol></ol>
+        </div>
         <div class="foot"><div class="you" hidden></div></div>
-        <p class="recs" hidden></p>
-        <p class="notice">Anonymous play stats are sent to help improve the game</p>
+        <div class="statsbox">
+          <dl></dl>
+          <div class="grp"></div>
+          <button class="home">Add to home screen</button>
+          <p class="notice">Anonymous play stats are sent to help improve the game: when and how long you played, score, taps, what you hit, touch or mouse, your leaderboard name and random IDs.</p>
+        </div>
       </div>
     </div>
     <div id="ih" role="dialog" aria-label="Add to home screen">
@@ -393,7 +425,7 @@
         <button class="x ib" aria-label="Close"></button>
         <h2>How to play</h2>
         <div class="caves">
-          <p><b>Daily cave</b> The same cave for everyone. A new one every day.</p>
+          <p><b>Daily cave</b> The same cave for everyone. A new one every day. 10 points a day in the week race.</p>
           <p><b>Endless</b> A new cave every time you play.</p>
         </div>
         <div class="steps">

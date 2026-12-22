@@ -30,6 +30,7 @@ export interface RunLog {
   rock?: boolean; // got past the first rock
   bumps?: number; // soft-wall touches
   home?: 'open' | 'added'; // home-screen app (src/install.ts)
+  dev?: string; // the browser's random id, added when sent
 }
 
 /** Personal records over both modes, kept on this device only. */
@@ -38,6 +39,7 @@ export interface Records {
   silence: number;
   mult: number;
   days: string[]; // days played, this week only (local dates)
+  score?: number; // best score of any run
 }
 
 const RUNS = 'ping.runs.v1';
@@ -84,6 +86,23 @@ export function cleanOldDailyBests() {
 }
 export const loadMode = () => read<Mode>('ping.mode.v1', 'endless') === 'daily' ? 'daily' : 'endless';
 export const saveMode = (m: Mode) => write('ping.mode.v1', m);
+/** The mode of the last finished run: the leaderboard opens on its list. */
+export const loadLastRun = () => (read<Mode | null>('ping.lastrun.v1', null) === 'endless' ? 'endless' : 'daily');
+export const saveLastRun = (m: Mode) => write('ping.lastrun.v1', m);
+export const hasSubmitted = () => read<boolean>('ping.submitted.v1', false);
+export const markSubmitted = () => write('ping.submitted.v1', true);
+/** A random id for this browser (not the player: several names can share it). Sent with scores and play stats. */
+let device: string | null = null;
+export function deviceId(): string {
+  if (device) return device;
+  const saved = read<string>('ping.dev.v1', '');
+  if (/^[a-z0-9]{20}$/.test(saved)) return (device = saved);
+  const b = new Uint8Array(20);
+  crypto.getRandomValues(b);
+  device = Array.from(b, (x) => (x % 36).toString(36)).join('');
+  write('ping.dev.v1', device);
+  return device;
+}
 export const loadMute = () => read<boolean>(MUTE, false);
 export const saveMute = (m: boolean) => write(MUTE, m);
 export const loadRuns = (): RunLog[] => {
@@ -113,10 +132,16 @@ export function loadRecords(): Records {
   const days = new Set(runs.map((x) => localDay(new Date(x.start))).filter((d) => d >= monday()));
   return { m: Math.floor(max((x) => x.dist) / 20), silence: max((x) => x.longestSilenceS), mult: max((x) => x.maxMult), days: [...days] };
 }
-export function addToRecords(m: number, silence: number, mult: number) {
+/** The records with the best score filled in (older ones were saved without it). */
+export function deviceRecords(): Records & { score: number } {
   const r = loadRecords();
+  const score = r.score ?? Math.max(0, loadBest('endless').score, loadBest('daily').score, ...loadRuns().map((x) => x.score || 0));
+  return { ...r, score };
+}
+export function addToRecords(m: number, silence: number, mult: number, score: number) {
+  const r = deviceRecords();
   const today = localDay(new Date());
-  write(RECORDS, { m: Math.max(r.m, m), silence: Math.max(r.silence, silence), mult: Math.max(r.mult, mult), days: r.days.includes(today) ? r.days : [...r.days, today] });
+  write(RECORDS, { score: Math.max(r.score, score), m: Math.max(r.m, m), silence: Math.max(r.silence, silence), mult: Math.max(r.mult, mult), days: r.days.includes(today) ? r.days : [...r.days, today] });
 }
 
 export function setLastRestartDelay(ms: number) {

@@ -10,6 +10,6 @@ export function isoWeek(t: number): string {
   const week = 1 + Math.floor((thursday.getTime() - Date.UTC(y, 0, 1)) / (7 * 864e5));
   return `${y}-W${String(week).padStart(2, '0')}`;
 }
-export type BoardTab = 'daily' | 'week' | 'all';
+export type BoardTab = 'daily' | 'week' | 'all' | 'points';
 export const boardId = (tab: BoardTab, now = Date.now()) =>
-  tab === 'daily' ? `daily:${utcDay(now)}` : tab === 'week' ? `week:${isoWeek(now)}` : 'all';
+  tab === 'daily' ? `daily:${utcDay(now)}` : tab === 'week' ? `week:${isoWeek(now)}` : tab === 'points' ? `points:${isoWeek(now)}` : 'all';

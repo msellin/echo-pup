@@ -334,3 +334,7 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
 - A Daily run belongs to its ticket's day and is accepted until 00:15 UTC the next day.
 - **Database:** new column `scores.dev` (random device id sent with the score). Live database, once, before deploying:
   `npx wrangler d1 execute ping --remote --file=server/migrations/0003_dev.sql`
+- **Screens** (src/leaderboard.ts, src/deathpanel.ts): switch Daily cave | Endless with two tabs each; My stats page (icon at
+  the top left) holds records, the group board button and what the play stats contain. The submit screen has one line over
+  the name field; after submitting the place is big (lower half: what was gained).
+- Screens and layout checks: `npm run server`, then `node dev/tools/flow-shots.cjs <folder> [en|et] [WxH]`.

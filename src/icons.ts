@@ -16,6 +16,8 @@ export const ICON = {
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   minus: svg('<path d="M7 12h10"/>'),
   dots: svg('<path d="M6 12h.01M12 12h.01M18 12h.01"/>'),
+  back: svg('<path d="M14.5 5.5L8 12l6.5 6.5"/>'),
+  stats: svg('<path d="M5 20v-7M12 20V4M19 20v-11"/>'),
   replay: svg('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>'),
 };
 export type IconName = keyof typeof ICON;

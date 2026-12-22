@@ -1,40 +1,63 @@
-// Leaderboard overlay (DOM, neon styled in index.html) + score submission after each death.
+// Leaderboard window and My stats (DOM, styled in index.html #lb) + score submission after each death.
+// docs/leaderboard-plan.md: a switch Daily cave | Endless with two tabs each, a line about submitting, and after
+// submitting a big place with one small line.
 import { ICON } from './icons';
-import { loadRecords } from './stats';
+import { deviceRecords, loadLastRun, markSubmitted, saveLastRun, hasSubmitted, Mode, todayUTC } from './stats';
 import { placeAt } from './places';
-import { LANG, nth, hm, t } from './i18n';
+import { hm, nth, t } from './i18n';
 import { Game } from './game';
-import { Mode } from './stats';
 import { Renderer } from './render';
-import { BoardTab } from './boards';
+import { BoardTab, boardId } from './boards';
 import type { RunRecord } from './game';
-import { API, Rank, SubmitResult, fetchBoard, flushPending, getName, prefetchTicket, setOnTicket, submit, takeTicket, ticketBusy } from './net';
+import { API, BoardRow, Rank, SubmitResult, fetchBoard, flushPending, getName, prefetchTicket, setOnTicket, submit, takeTicket, ticketBusy } from './net';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
 /** From this score the submit screen opens by itself; shorter runs go straight to the result, with a Submit button. */
 export const ASK_FROM = 100;
+/** Under this height the switch and tabs share a row and the top three are ordinary rows. */
+const COMPACT = 520;
 
 /** What happened to the run on the death panel. 'off' = no leaderboard in this build. */
 export type RunStatus =
   | { kind: 'off' | 'not' | 'badname' }
   | { kind: 'sending' | 'later'; name: string }
-  | { kind: 'sent'; name: string; ranks: string; best: number }
+  | { kind: 'sent'; name: string; big: string; small: string; daily: boolean }
   | { kind: 'bot' }
   | { kind: 'failed'; reason: string };
 
-export function setupLeaderboard(game: Game, renderer: Renderer, startCave: (mode: Mode, e: MouseEvent) => void) {
+interface Hooks {
+  /** Start a cave from a "Play" button (src/start.ts). */
+  play: (mode: Mode, e: MouseEvent) => void;
+  /** "Add to home screen" (src/install.ts). */
+  install: { works: () => boolean; add: () => Promise<void> };
+}
+
+const TABS: Record<Mode, [BoardTab, string][]> = {
+  daily: [['daily', 'Today'], ['points', 'This week']],
+  endless: [['week', 'This week'], ['all', 'All time']],
+};
+const modeOfTab = (tab: BoardTab): Mode => (tab === 'daily' || tab === 'points' ? 'daily' : 'endless');
+
+export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
   const root = $<HTMLDivElement>('#lb');
   const btn = $<HTMLButtonElement>('#lbbtn');
-  const body = root.querySelector('.body') as HTMLDivElement;
-  const podium = root.querySelector('.podium') as HTMLDivElement;
-  const list = root.querySelector('ol') as HTMLOListElement;
-  const you = root.querySelector('.you') as HTMLDivElement;
-  const tabNote = root.querySelector('.tabnote') as HTMLDivElement;
+  const q = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
+  const body = q<HTMLDivElement>('.body');
+  const podium = q<HTMLDivElement>('.podium');
+  const list = q<HTMLOListElement>('ol');
+  const lastWeek = q<HTMLParagraphElement>('.lastweek');
+  const you = q<HTMLDivElement>('.you');
+  const title = q<HTMLHeadingElement>('h2');
+  const line = q<HTMLSpanElement>('.tabnote span');
+  const howBtn = q<HTMLButtonElement>('.tabnote button');
+  const how = q<HTMLDivElement>('.how');
+  const mine = q<HTMLButtonElement>('.mine');
+  const sw = Array.from(root.querySelectorAll<HTMLButtonElement>('.sw button'));
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tabs button'));
-  let tab: BoardTab = game.mode === 'daily' ? 'daily' : 'week';
+  let tab: BoardTab = 'daily';
   let open = false;
-  let pickTab = false; // endless opening: All time while this week's board is still thin (< 10 entries), else This week
+  let stats = false;
   let seen: IntersectionObserver | null = null; // hides the pinned "You" row while your own row is in view
 
   const enabled = API !== null;
@@ -42,66 +65,96 @@ export function setupLeaderboard(game: Game, renderer: Renderer, startCave: (mod
   root.addEventListener('keydown', (e) => e.stopPropagation());
 
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const rankText = (ranks: Record<string, Rank | null> | undefined, place: boolean) => {
-    if (!ranks) return '';
-    // The first board only (today, or this week for Endless): all time is on the leaderboard itself.
-    for (const [b, r] of Object.entries(ranks)) if (r) return `${nth(r.rank)}${place ? ` ${t('place')}` : ''} ${t(b.startsWith('daily') ? 'today' : b.startsWith('week') ? 'this week' : 'all time')}`;
-    return '';
-  };
   // Time to the next UTC midnight, when the daily cave changes.
   const untilNewCave = () => {
     const now = new Date();
     const m = Math.max(1, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime()) / 60000));
     return hm(m, true);
   };
-  // Week and all time are Endless boards: say so, or a daily score above the all-time #1 looks like a bug.
   const subLine = () => {
-    tabNote.textContent = tab === 'daily' ? t("Today's cave · new cave in {t}", { t: untilNewCave() }) : t(tab === 'week' ? 'Endless · best run this week' : 'Endless · best run ever');
+    line.textContent =
+      tab === 'daily' ? t('New cave in {t}', { t: untilNewCave() }) : tab === 'points' ? t('10 a day + top-place bonus') : t(tab === 'week' ? 'Best run this week' : 'Best run ever');
+    howBtn.hidden = tab !== 'points';
+    if (tab !== 'points') how.hidden = true;
   };
   const BAT = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><path fill="#FFF04D" transform="translate(60 60) scale(1.5) translate(-60 -60)" d="M56 55l-2-7 5 5h2l5-5-2 7c2 1 2 3 2 5 6-6 14-8 22-4-6 2-8 6-8 10-4-3-9-3-12 0-2-3-5-4-8-4s-6 1-8 4c-3-3-8-3-12 0 0-4-2-8-8-10 8-4 16-2 22 4 0-2 0-4 2-5z"/></svg>`;
 
-  const recs = root.querySelector('.recs') as HTMLElement;
-  function fillRecords() {
-    const r = loadRecords();
-    recs.hidden = !r.m;
+  // --- My stats ----------------------------------------------------------------------------------------------------
+  const dl = q<HTMLDListElement>('.statsbox dl');
+  const addHome = q<HTMLButtonElement>('.statsbox .home');
+  addHome.addEventListener('click', () => void hooks.install.add().then(() => (addHome.hidden = !hooks.install.works())));
+  function fillStats() {
+    const r = deviceRecords();
     const place = placeAt(r.m);
-    recs.textContent = `${t('Your records')}: ${[t('deepest {n} m', { n: r.m }) + (place ? ` (${place})` : ''), t('silence {n} s', { n: r.silence.toFixed(1) }), `x${r.mult}`, r.days.length === 1 ? t('1 day this week') : t('{n} days this week', { n: r.days.length })].join(' · ')}`;
+    const rows: [string, string][] = [
+      [t('Best score'), String(r.score)],
+      [t('Deepest'), `${t('{n} m', { n: r.m })}${place ? ` (${place})` : ''}`],
+      [t('Longest silence'), t('{n} s', { n: r.silence.toFixed(1) })],
+      [t('Best multiplier'), `x${r.mult}`],
+      [t('Days this week'), String(r.days.length)],
+    ];
+    dl.innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+    addHome.hidden = !hooks.install.works();
   }
+  function setView(on: boolean) {
+    stats = on;
+    root.classList.toggle('stats', on);
+    mine.innerHTML = on ? ICON.back : ICON.stats;
+    mine.setAttribute('aria-label', t(on ? 'Back to the leaderboard' : 'My stats'));
+    if (on) {
+      title.textContent = t('My stats');
+      fillStats();
+    } else void render();
+  }
+  mine.addEventListener('click', () => setView(!stats));
+
+  // --- Lists -------------------------------------------------------------------------------------------------------
   async function render() {
     seen?.disconnect();
     you.hidden = true;
-    if (pickTab) {
-      tabs.forEach((t) => t.classList.remove('on'));
-      podium.innerHTML = '';
-      list.innerHTML = '<li class="gap">' + t('loading…') + '</li>';
-      const week = await fetchBoard('week');
-      if (!open || !pickTab) return; // closed, or a tab was chosen meanwhile
-      pickTab = false;
-      tab = week && week.top.length < 10 ? 'all' : 'week';
-    }
     const shown = tab;
-    tabs.forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
+    const mode = modeOfTab(shown);
+    title.textContent = t(shown === 'points' ? 'Points' : 'Score');
+    sw.forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    tabs.forEach((b, i) => {
+      b.dataset.tab = TABS[mode][i][0];
+      b.textContent = t(TABS[mode][i][1]);
+      b.classList.toggle('on', b.dataset.tab === shown);
+    });
     subLine();
-    const name = getName();
+    lastWeek.hidden = true;
     podium.innerHTML = '';
     list.innerHTML = '<li class="gap">' + t('loading…') + '</li>';
     const data = await fetchBoard(shown);
-    if (!open || shown !== tab) return;
+    if (!open || shown !== tab || stats) return;
     body.scrollTop = 0;
     if (!data) {
       list.innerHTML = `<div class="empty err">${t('Leaderboard unreachable. Your runs are kept and sent later.')}</div>`;
       return;
     }
+    if (data.last) {
+      lastWeek.textContent = t('Last week: {name}, {n} points', { name: data.last.name, n: data.last.score });
+      lastWeek.hidden = false;
+    }
     const bots = data.bots ?? [];
+    const meText = data.me
+      ? t('You · {rank} of {total}', { rank: `<b>#${data.me.rank}</b>`, total: data.me.total })
+      : mode === 'daily'
+        ? t(hasSubmitted() ? 'You: play today for 10 points' : 'You: play today for your first 10 points')
+        : getName() && !bots.some((r) => r.me)
+          ? t('You · no run on this board yet')
+          : '';
+    const pin = () => {
+      you.innerHTML = `<span>${meText}</span><span class="s">${data.me ? data.me.score : ''}</span>`;
+      you.hidden = !meText;
+    };
     if (!data.top.length && !bots.length) {
-      const msg =
-        shown === 'daily' ? "No one has flown today's cave yet." : shown === 'week' ? 'No Endless runs this week yet.' : 'No Endless runs yet.';
-      const first = t('Your first run takes #1.');
-      const play = shown === 'daily' ? "Play today's cave" : 'Play Endless';
-      list.innerHTML = `<div class="empty">${BAT}<div><p>${t(msg)}<br>${first}</p><button class="play">${t(play)}</button></div></div>`;
+      const msg = shown === 'daily' ? "No one has flown today's cave yet." : shown === 'points' ? 'No points yet this week.' : shown === 'week' ? 'No Endless runs this week yet.' : 'No Endless runs yet.';
+      const play = mode === 'daily' ? "Play today's cave" : 'Play Endless';
+      list.innerHTML = `<div class="empty">${BAT}<div><p>${t(msg)}<br>${t('Your first run takes #1.')}</p><button class="play">${t(play)}</button></div></div>`;
       list.querySelector('.play')!.addEventListener('click', (e) => {
         close();
-        startCave(shown === 'daily' ? 'daily' : 'endless', e as MouseEvent);
+        hooks.play(mode, e as MouseEvent);
       });
       return;
     }
@@ -110,44 +163,43 @@ export function setupLeaderboard(game: Game, renderer: Renderer, startCave: (mod
     const names = data.top.map((r) => r.name.trim().toLowerCase());
     if (data.me && !data.top.some((r) => r.me)) names.push(meName.trim().toLowerCase());
     const clash = new Set(names.filter((n, i) => names.indexOf(n) !== i));
-    const who = (r: { name: string; tag: string }) =>
-      `${esc(r.name)}${clash.has(r.name.trim().toLowerCase()) ? ` <small class="tag">#${esc(r.tag)}</small>` : ''}`;
-    podium.innerHTML = data.top
-      .slice(0, 3)
-      .map((r, i) => `<div class="pc p${i + 1}${r.me ? ' me' : ''}" style="animation-delay:${[60, 0, 120][i]}ms"><span class="r">${i + 1}</span><span class="n">${who(r)}</span><span class="s">${r.score}</span></div>`)
+    const who = (r: BoardRow) => `${esc(r.name)}${clash.has(r.name.trim().toLowerCase()) ? ` <small class="tag">#${esc(r.tag)}</small>` : ''}`;
+    const rankOf = (r: BoardRow, i: number) => r.rank ?? i + 1;
+    const days = (r: BoardRow) => (r.days ? `<small class="d">${t('{n}/7 days', { n: r.days })}</small>` : '');
+    const top3 = innerHeight < COMPACT ? [] : data.top.slice(0, 3);
+    podium.innerHTML = top3
+      .map((r, i) => `<div class="pc p${i + 1}${r.me ? ' me' : ''}" style="animation-delay:${[60, 0, 120][i]}ms"><span class="r">${rankOf(r, i)}</span><span class="n">${who(r)}</span><span class="s">${r.score}</span>${days(r)}</div>`)
       .join('');
     list.innerHTML = data.top
-      .slice(3)
-      .map((r, j) => `<li class="${r.me ? 'me' : ''}" style="animation-delay:${Math.min(j + 3, 12) * 25}ms"><span class="r">${j + 4}</span><span class="n">${who(r)}</span><span class="s">${r.score}</span></li>`)
+      .slice(top3.length)
+      .map((r, j) => `<li class="${r.me ? 'me' : ''}" style="animation-delay:${Math.min(j + top3.length, 12) * 25}ms"><span class="r">${rankOf(r, j + top3.length)}</span><span class="n">${who(r)}</span>${days(r)}<span class="s">${r.score}</span></li>`)
       .join('');
     // Runs played by a script: after everyone else, with a robot instead of a place.
     if (bots.length)
       list.innerHTML +=
         `<li class="gap bots">${t('Robots (not ranked)')}</li>` +
         bots.map((r) => `<li class="bot${r.me ? ' me' : ''}"><span class="r">${ICON.robot}</span><span class="n">${esc(r.name)}</span><span class="s">${r.score}</span></li>`).join('');
-    // Your row: pinned under the list while it is out of view (or below the top list altogether).
-    if (data.me) {
-      const me = data.me;
-      you.innerHTML = `<span>${t('You · {rank} of {total}', { rank: `<b>#${me.rank}</b>`, total: me.total })}</span><span class="s">${me.score}</span>`;
-      const el = root.querySelector('.pc.me, li.me');
-      if (el) {
-        seen = new IntersectionObserver(([e]) => (you.hidden = e.isIntersecting), { root: body, threshold: 0.6 });
-        seen.observe(el);
-      } else you.hidden = false;
-    } else if (name && !bots.some((r) => r.me)) {
-      you.innerHTML = `<span>${t('You · no run on this board yet')}</span><span></span>`;
-      you.hidden = false;
+    // Your row is scrolled into view; while it isn't (scrolled away, or below the top list) it is pinned at the bottom.
+    pin();
+    const el = root.querySelector<HTMLElement>('.pc.me, li.me');
+    if (el) {
+      const b = body.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      if (r.bottom > b.bottom) body.scrollTop += r.top - b.top - b.height / 2;
+      you.hidden = true;
+      seen = new IntersectionObserver(([e]) => (you.hidden = e.isIntersecting), { root: body, threshold: 0.6 });
+      seen.observe(el);
     }
   }
 
-  function show(t?: BoardTab) {
+  const lastTab = (): BoardTab => (loadLastRun() === 'endless' ? 'week' : 'daily');
+  function show(to: BoardTab) {
     if (!enabled) return;
-    pickTab = !t;
-    if (t) tab = t;
+    tab = to;
     open = true;
+    how.hidden = true;
     root.classList.add('open');
-    fillRecords();
-    void render();
+    setView(false);
   }
   function close() {
     open = false;
@@ -155,11 +207,14 @@ export function setupLeaderboard(game: Game, renderer: Renderer, startCave: (mod
     root.classList.remove('open');
   }
 
-  btn.addEventListener('click', () => show(game.mode === 'daily' ? 'daily' : undefined));
-  root.querySelector('.close')!.addEventListener('click', close);
+  btn.addEventListener('click', () => show(lastTab()));
+  q('.close').addEventListener('click', close);
   root.addEventListener('click', (e) => e.target === root && close());
-  tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab as BoardTab)));
-  setInterval(() => open && !pickTab && subLine(), 30000);
+  tabs.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab as BoardTab)));
+  sw.forEach((b) => b.addEventListener('click', () => show(TABS[b.dataset.mode as Mode][0][0])));
+  howBtn.addEventListener('click', () => (how.hidden = !how.hidden));
+  addEventListener('resize', () => open && !stats && void render());
+  setInterval(() => open && !stats && subLine(), 30000);
   if (enabled) {
     game.ticketFor = takeTicket;
     setOnTicket(() => game.reseedIfIdle());
@@ -169,11 +224,14 @@ export function setupLeaderboard(game: Game, renderer: Renderer, startCave: (mod
     void prefetchTicket('endless');
     void flushPending();
   }
+
+  // --- The run on the death panel ----------------------------------------------------------------------------------
   let deaths = 0;
   let waiting: RunRecord | null = null; // the run on the death panel, while it is not submitted
   let sending: Promise<SubmitResult> | null = null;
   let screen: 'submit' | 'result' = 'result';
   let status: RunStatus = { kind: 'off' };
+  let pitch = ''; // the line over the name field
   let movedAt = -1e9; // when the submit screen gave way to the result (a double tap must not start a run)
   const toResult = (st: RunStatus) => {
     screen = 'result';
@@ -189,6 +247,51 @@ export function setupLeaderboard(game: Game, renderer: Renderer, startCave: (mod
   };
   const failed = (e: string): RunStatus => ({ kind: 'failed', reason: reasons[e] ?? t('the server refused it') });
 
+  /** "This would be 7th today", or a reason to add the name. */
+  async function fillPitch(rec: RunRecord, id: number) {
+    const daily = rec.mode === 'daily';
+    const n = rec.score;
+    const data = await fetchBoard(daily ? 'daily' : 'week', n);
+    if (id !== deaths) return;
+    const p = data?.preview;
+    const best = data?.me?.score ?? 0;
+    const reason = daily ? t("Add your name: 10 points in this week's race") : t('Save your {n} and try to beat it', { n });
+    if (best >= n) pitch = t(daily ? 'Your best today is {n}' : 'Your best this week is {n}', { n: best });
+    // A place worth hearing: the better half, or hardly anyone yet (or the 10 points are already in).
+    else if (p && (p.total - 1 < 4 || p.rank * 2 <= p.total || (daily && data?.me))) pitch = t(daily ? 'This would be {place} today' : 'This would be {place} this week', { place: nth(p.rank) });
+    else pitch = reason;
+  }
+
+  /** The two lines after submitting: the place big and who is next, or for the lower half what was gained. */
+  function sentLines(rec: RunRecord, r: SubmitResult): { big: string; small: string } {
+    const daily = rec.mode === 'daily';
+    const row: Rank | null | undefined = Object.entries(r.ranks ?? {}).find(([b]) => b.startsWith(daily ? 'daily' : 'week'))?.[1];
+    if (!row) return { big: '', small: '' };
+    const place = t(daily ? '{place} today' : '{place} this week', { place: nth(row.rank) });
+    const lower = row.total > 1 && row.rank * 2 > row.total;
+    if (lower) {
+      const big = !daily ? t('Your best: {n}', { n: row.score }) : r.points?.added ? t('+10 points') : t('Your best today: {n}', { n: row.score });
+      return { big, small: place };
+    }
+    if (row.rank === 1) return { big: place, small: t(daily ? 'You lead today' : 'You lead this week') };
+    const next = r.next;
+    const near = next && next.gap <= row.score * 0.25;
+    return { big: place, small: near ? t('{n} more passes {name}', { n: next.gap, name: next.name }) : t(daily ? 'Your best today: {n}. Beat it!' : 'Your best this week: {n}. Beat it!', { n: row.score }) };
+  }
+
+  // Today's place in the Daily cave, for its start button.
+  let today: { day: string; rank: number } | null = null;
+  let asked = 0;
+  async function askToday() {
+    if (!enabled || !getName()) return;
+    const id = ++asked;
+    const day = todayUTC();
+    const data = await fetchBoard('daily');
+    if (id !== asked || !data) return;
+    today = data.me ? { day, rank: data.me.rank } : null;
+    if (data.me) markSubmitted();
+  }
+
   return {
     isOpen: () => open,
     close,
@@ -198,17 +301,21 @@ export function setupLeaderboard(game: Game, renderer: Renderer, startCave: (mod
       waiting = null;
       screen = 'result';
       status = { kind: 'off' };
+      pitch = '';
       movedAt = -1e9;
       const rec = game.lastRecord;
+      if (rec) saveLastRun(rec.mode);
       if (!enabled || !rec) return;
       if (game.tuned || !rec.ticket) return void (status = failed(game.tuned ? 'tuned' : 'unranked'));
       status = { kind: 'not' };
       if (rec.score <= 0) return;
       waiting = rec; // nothing is stored or posted until Submit, so a run can never land under someone else's name
       if (rec.score >= ASK_FROM) screen = 'submit';
+      void fillPitch(rec, deaths);
     },
     screen: () => screen,
     status: () => status,
+    pitch: () => pitch,
     canSubmit: () => waiting !== null,
     /** Milliseconds since the submit screen was left. */
     sinceResult: () => performance.now() - movedAt,
@@ -220,6 +327,13 @@ export function setupLeaderboard(game: Game, renderer: Renderer, startCave: (mod
     /** A new run or another mode: a run that was not submitted is gone. */
     discard() {
       waiting = null;
+    },
+    /** The start screen appeared: refresh today's place. */
+    askToday: () => void askToday(),
+    /** The short status on "Play Daily cave": today's place, or the 10 points waiting. Nothing before the first submit. */
+    dailyLine(): string {
+      if (today?.day === todayUTC()) return t("You're {place} today", { place: nth(today.rank) });
+      return hasSubmitted() ? t('Play today: +10 points') : '';
     },
     /** Resolves when a submitted run has reached the server (Share and the leaderboard need it there). */
     settled: (): Promise<unknown> => sending ?? Promise.resolve(),
@@ -233,17 +347,18 @@ export function setupLeaderboard(game: Game, renderer: Renderer, startCave: (mod
       toResult({ kind: 'sending', name });
       sending = submit(rec);
       return sending.then((r) => {
+        if (r.ok && !r.bot) {
+          markSubmitted();
+          void askToday();
+        }
         if (id !== deaths || game.phase === 'run') return;
         if (r.error === 'name') {
           waiting = rec; // refused by the server: ask again
           screen = 'submit';
           status = { kind: 'badname' };
         } else if (r.ok && r.bot) status = { kind: 'bot' };
-        else if (r.ok) {
-          const rows = Object.values(r.ranks ?? {}).filter((x): x is Rank => !!x);
-          const best = Math.min(...rows.map((x) => x.score)); // the lowest board best: above this run = nothing changed
-          status = { kind: 'sent', name, ranks: rankText(r.ranks, LANG === 'et' || !(rows.length && best > rec.score)), best: rows.length && best > rec.score ? best : 0 };
-        } else if (r.error === 'offline' || r.error === 'slow down' || /^5/.test(r.error ?? '')) status = { kind: 'later', name };
+        else if (r.ok) status = { kind: 'sent', name, daily: rec.mode === 'daily', ...sentLines(rec, r) };
+        else if (r.error === 'offline' || r.error === 'slow down' || /^5/.test(r.error ?? '')) status = { kind: 'later', name };
         else status = failed(r.error ?? '');
       });
     },

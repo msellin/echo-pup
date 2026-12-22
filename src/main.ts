@@ -40,7 +40,7 @@ let handTaps = 0; // taps in this run that came from a real finger, mouse or key
 game.onDeath = () => {
   if (game.lastRecord && game.taps.length - handTaps > 2) game.lastRecord.auto = true; // a script: listed, not ranked
   sfx.death();
-  addToRecords(metres(game.px), game.longestSilence, game.maxMult);
+  addToRecords(metres(game.px), game.longestSilence, game.maxMult, Math.floor(game.score));
   lb.onDeath();
   telemetry.onDeath();
   portalRunEnd();
@@ -108,7 +108,7 @@ copyBtn.addEventListener('click', async () => {
 /** A "Play" button elsewhere (leaderboard, group board): the same start as the buttons on the start screen. */
 const playCave = (m: Mode, e: MouseEvent) =>
   start.play(m, (e as PointerEvent).pointerType || (e.detail === 0 ? 'keyboard' : 'mouse'), e.isTrusted);
-const lb = setupLeaderboard(game, renderer, playCave);
+const lb = setupLeaderboard(game, renderer, { play: playCave, install });
 setupGroups(game, (e) => playCave('daily', e)); // group boards, challenge links (own site + itch only)
 renderer.challenge = challengeTarget;
 const challengePill = document.getElementById('gt'); // made by setupGroups
@@ -226,7 +226,8 @@ const start = setupStart(game, {
     game.setMode(m);
   },
   blocked: adPlaying,
-  daily: () => '',
+  shown: () => lb.askToday(),
+  daily: () => lb.dailyLine(),
 });
 
 // --- Fixed-step loop: identical physics at 60 and 120 Hz ---

@@ -154,7 +154,7 @@ const CSS = `
 @media (orientation: landscape) and (max-height: 520px) { #gt { top: calc(18px + env(safe-area-inset-top)); max-width: calc(100vw - 300px); } }
 #gt.done { background: #39FF14; box-shadow: 0 0 14px rgba(57,255,20,.55); }
 #gt.info { color: #fff; background: rgba(20,30,36,.92); box-shadow: none; border: 1px solid rgba(255,255,255,.3); }
-#glb { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 14px 8px; padding: 9px 10px; font-size: 14px; color: #00F5FF; background: transparent; border: 1px solid rgba(0,245,255,.55); }
+#glb { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 9px 10px; font-size: 14px; color: #00F5FF; background: transparent; border: 1px solid rgba(0,245,255,.55); }
 `;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = (n: number) => Math.floor(n).toLocaleString('en-US');
@@ -300,7 +300,7 @@ function boardHtml(b: GroupBoard) {
     <div class="err"></div>
     <div class="row">${b.member ? `<button class="go play">${t("Play today's cave")}</button><button class="inv">${t('Invite')}</button><button class="leave">${t('Leave group')}</button>` : `<button class="go join">${t('Join')}</button>`}</div>
     <h3>${t('TODAY')}</h3>${today}
-    <h3>${t('THIS WEEK · POINTS')}</h3>${week}
+    <h3>${t('THIS WEEK · GROUP POINTS')}</h3>${week}
     <div class="note">${t("1 point for each day you play, +3 / +2 / +1 for the day's top three.")}</div>
     ${hidden}
     ${admin}`;
@@ -529,10 +529,9 @@ export function setupGroups(g: Game, play: (e: MouseEvent) => void) {
   setInterval(tickBanner, 250);
   if (!linksOn) return;
 
-  // Entry point in the leaderboard panel (kept in this module; the panel markup is not touched).
-  const lbPanel = document.querySelector('#lb .panel');
-  const tabs = lbPanel?.querySelector('.tabs');
-  if (lbPanel && tabs) {
+  // Entry point on the My stats page of the leaderboard panel (made here, only where group links work).
+  const slot = document.querySelector('#lb .statsbox .grp');
+  if (slot) {
     const b = document.createElement('button');
     b.id = 'glb';
     const label = () => {
@@ -545,7 +544,7 @@ export function setupGroups(g: Game, play: (e: MouseEvent) => void) {
       }
     };
     label();
-    lbPanel.insertBefore(b, lbPanel.querySelector(':scope > .notice')); // under the list: the board comes first
+    slot.appendChild(b);
     b.addEventListener('click', () => {
       (document.querySelector('#lb .close') as HTMLButtonElement | null)?.click();
       openGroups();

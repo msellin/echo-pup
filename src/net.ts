@@ -1,7 +1,7 @@
 // Leaderboard client. API base is baked in at build time (PING_API); '' = same origin (Cloudflare Worker).
 import { BUILD_ID } from './config';
 import { RunRecord } from './game';
-import { Mode } from './stats';
+import { Mode, deviceId } from './stats';
 import { BoardTab, boardId } from './boards';
 import { cleanName } from './names';
 
@@ -173,6 +173,8 @@ export interface SubmitResult {
   error?: string;
   ranks?: Record<string, Rank | null>;
   bot?: boolean; // played by a script: listed, not ranked
+  next?: { name: string; gap: number } | null; // the player just above on the first board
+  points?: { total: number; added: boolean }; // Daily cave: this week's points, and whether today's 10 were new
 }
 
 // Runs saved with a name but not on the board yet (offline, rate-limited). Sent when possible, always under that name.
@@ -227,7 +229,7 @@ export async function submit(kept: Kept): Promise<SubmitResult> {
     const res = await fetch(`${API}/api/score`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ player: who.id, by: ticketOwner(rec.ticket), name: who.name, ticket: rec.ticket, run: rec }),
+      body: JSON.stringify({ player: who.id, by: ticketOwner(rec.ticket), name: who.name, ticket: rec.ticket, run: rec, dev: deviceId() }),
     });
     let j: SubmitResult & { error?: string } = { ok: false };
     try {
@@ -237,7 +239,7 @@ export async function submit(kept: Kept): Promise<SubmitResult> {
     }
     if (res.ok) {
       drop(rec);
-      return { ok: true, ranks: j.ranks, bot: j.bot };
+      return { ok: true, ranks: j.ranks, bot: j.bot, next: j.next, points: j.points };
     }
     const err = j.error ?? String(res.status);
     if (err === 'name') {
@@ -269,16 +271,26 @@ export async function flushPending(): Promise<SubmitResult | null> {
 export interface BoardRow {
   name: string;
   tag: string;
-  score: number;
-  silence: number;
+  score: number; // points on the week race list
+  silence?: number;
   me: boolean;
+  rank?: number; // week race only: equal players share a place
+  days?: number; // week race only
 }
-export async function fetchBoard(tab: BoardTab): Promise<{ top: BoardRow[]; bots?: BoardRow[]; me: (Rank & { tag: string }) | null } | null> {
+export interface Board {
+  top: BoardRow[];
+  bots?: BoardRow[];
+  me: (Rank & { tag: string }) | null;
+  preview?: { rank: number; total: number };
+  last?: { name: string; score: number }; // Monday and Tuesday: last week's winner
+}
+/** `score` asks for the place that score would get. */
+export async function fetchBoard(tab: BoardTab, score?: number): Promise<Board | null> {
   if (API === null) return null;
   try {
-    const res = await fetch(`${API}/api/board?b=${encodeURIComponent(boardId(tab))}`, { headers: { 'x-player': playerId } });
+    const res = await fetch(`${API}/api/board?b=${encodeURIComponent(boardId(tab))}${score ? `&score=${score}` : ''}`, { headers: { 'x-player': playerId } });
     if (!res.ok) return null;
-    return (await res.json()) as { top: BoardRow[]; bots?: BoardRow[]; me: (Rank & { tag: string }) | null };
+    return (await res.json()) as Board;
   } catch {
     return null;
   }

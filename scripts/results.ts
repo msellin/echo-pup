@@ -70,6 +70,11 @@ try {
   console.log('\nPage visits: no counter in this database yet.');
 }
 
+// The number docs/leaderboard-plan.md is judged by: who plays again on a later day, counted per device (else per player).
+const byDevice = new Map<string, Set<string>>();
+for (const r of rows) byDevice.set(r.log.dev ?? r.player, (byDevice.get(r.log.dev ?? r.player) ?? new Set()).add(day(r)));
+console.log(`Devices that played on more than one day: ${share([...byDevice.values()].filter((d) => d.size > 1).length, byDevice.size)}`);
+
 const scripted = rows.filter((r) => !['touch', 'mouse', 'pen', 'keyboard', 'pointer'].includes(r.log.input));
 if (scripted.length) console.log(`Played by a script (counted above): ${scripted.length} runs by ${[...new Set(scripted.map((r) => r.name ?? '#' + r.player.slice(0, 6)))].join(', ')}`);
 

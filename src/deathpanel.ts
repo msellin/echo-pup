@@ -35,6 +35,8 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   const statusEl = $('.status');
   const statusHead = $('.status b');
   const statusSub = $('.status span');
+  const statusNote = $('.status em');
+  const tomorrow = $('.tomorrow');
   const statusIcon = $('.status i');
   const late = $<HTMLButtonElement>('.late');
   const scoreEl = $('.score');
@@ -92,9 +94,16 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   });
   late.addEventListener('click', () => lb.reopen());
 
+  let error = '';
+  // The line over the name field: an error, else the reason to submit (same place, so nothing below it moves).
+  const showLabel = () => {
+    const s = error || lb.pitch() || tr(game.mode === 'daily' ? "Name for today's board" : "Name for this week's board");
+    if (label.textContent !== s) label.textContent = s;
+  };
   const showErr = (s: string) => {
-    label.textContent = s || tr(game.mode === 'daily' ? "Name for today's board" : "Name for this week's board"); // same line, so nothing below it moves
+    error = s;
     form.classList.toggle('bad', !!s);
+    showLabel();
   };
   const nameChanged = () => {
     const name = input.value.trim();
@@ -177,7 +186,6 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     other.querySelector('.ico')?.remove();
     other.insertAdjacentHTML('afterbegin', daily ? ICON.infinity : ICON.calendar);
     otherText.textContent += ' ›';
-    $('#inst span').textContent = tr('New cave tomorrow. Keep it on your phone');
     input.value = getName();
     nameChanged();
     showErr('');
@@ -205,11 +213,11 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     if (key === lastStatus) return;
     lastStatus = key;
     if (s.kind === 'badname') showErr(tr('That name is not allowed. Try another.'));
-    const [cls, icon, head, sub]: string[] =
+    const [cls, icon, head, sub, note]: string[] =
       s.kind === 'sending'
         ? ['wait', ICON.dots, tr('Sending score…'), tr('as {name}', { name: s.name })]
         : s.kind === 'sent'
-          ? [s.best ? 'ok old' : 'ok', ICON.check, tr('{n} submitted as {name}', { n: Math.floor(game.score), name: s.name }), s.best ? tr('Still {rank} with {n}', { rank: s.ranks, n: s.best }) : s.ranks]
+          ? ['ok', ICON.check, tr('{n} submitted as {name}', { n: Math.floor(game.score), name: s.name }), s.big, s.small]
           : s.kind === 'bot'
             ? ['no', ICON.robot, tr('Nice bot!'), tr('Robots are listed, but not ranked.')]
           : s.kind === 'later'
@@ -217,6 +225,12 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
             : s.kind === 'failed'
               ? ['no', ICON.minus, tr('Not submitted'), s.reason]
               : ['no', ICON.minus, tr('Not submitted'), ''];
+    // After submitting, the card holds the place, not the next goal; in the Daily cave, the reason to come back.
+    card.classList.toggle('sent', s.kind === 'sent');
+    tomorrow.hidden = !(s.kind === 'sent' && s.daily);
+    $('#inst span').textContent = tr(tomorrow.hidden ? 'New cave tomorrow. Keep it on your phone' : 'Keep it on your phone');
+    statusNote.textContent = note ?? '';
+    statusNote.hidden = !note;
     statusEl.hidden = s.kind === 'off';
     statusEl.className = `status on2 ${cls}`;
     statusIcon.innerHTML = icon;
@@ -271,6 +285,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
         nameChanged();
       }
       setStatus();
+      if (screen === 'submit') showLabel(); // the line arrives a moment after the screen
       hooks.install.result(screen === 'result' && lb.status().kind === 'sent');
       // A keyboard and no name yet: the field is ready to type in. Never on touch, where it would cover the screen.
       if (screen === 'submit' && !focused && settledIn()) {
@@ -292,6 +307,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
       const vv = window.visualViewport;
       const typing = !!vv && document.activeElement === input && vv.height < innerHeight - 100;
       card.classList.toggle('typing', typing);
+      if (typing) card.style.setProperty('--kbroom', `${Math.round(vv!.height - 16)}px`);
       renderer.deathBox = { w: card.offsetWidth, h: card.offsetHeight };
       const at = renderer.deathAt;
       card.style.visibility = at ? '' : 'hidden'; // the first frame, before it is placed
