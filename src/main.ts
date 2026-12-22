@@ -10,6 +10,7 @@ import { nameHelp } from './names';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
 import { telemetry, telemetryOn } from './telemetry';
+import { setupGroups, shareRun } from './groups';
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const game = new Game();
@@ -51,18 +52,7 @@ modeBtn.addEventListener('click', () => {
   game.setMode(m);
   setModeLabel();
 });
-shareBtn.addEventListener('click', async () => {
-  const text = `Echo Pup daily cave ${game.day}: ${Math.floor(game.score)} · longest silence ${game.longestSilence.toFixed(1)}s`;
-  let ok = false;
-  try {
-    await navigator.clipboard.writeText(text);
-    ok = true;
-  } catch {
-    ok = false;
-  }
-  shareBtn.textContent = ok ? 'Copied ✓' : 'Copy failed';
-  setTimeout(() => (shareBtn.textContent = 'Share'), 1500);
-});
+shareBtn.addEventListener('click', () => void shareRun(shareBtn)); // src/groups.ts: best of today, challenge link
 setMuteLabel();
 for (const b of [muteBtn, copyBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 muteBtn.addEventListener('click', () => {
@@ -77,6 +67,7 @@ copyBtn.addEventListener('click', async () => {
 });
 
 const lb = setupLeaderboard(game, renderer);
+setupGroups(game); // group boards, challenge links (own site + itch only)
 
 // Optional name on the start screen (owner 2026-12-22: more runs reach the board). Shown only while no name is saved;
 // the same shared name rules as the leaderboard panel; runs already played are sent once a name is set.
@@ -162,7 +153,7 @@ function frame(now: number) {
   const between = game.phase === 'ready' || (game.phase === 'dead' && game.time - game.deadAt >= 0.8);
   startName.style.display = API !== null && game.phase === 'ready' && !game.paused && !lb.isOpen() && (!getName() || nameFocused) ? 'flex' : 'none';
   modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';
-  shareBtn.style.display = game.phase === 'dead' && game.mode === 'daily' ? 'block' : 'none';
+  shareBtn.style.display = game.phase === 'dead' ? 'block' : 'none';
   lb.tick();
 }
 requestAnimationFrame(frame);

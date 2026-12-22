@@ -1,5 +1,6 @@
-// npm test: nickname rules and ISO week labels.
-import { cleanName } from '../src/names';
+// npm test: nickname rules, ISO week labels, group week points.
+import { cleanGroupName, cleanName } from '../src/names';
+import { weekDays, weekPoints } from '../server/groups';
 import { isoWeek } from '../src/boards';
 
 let fails = 0;
@@ -15,5 +16,20 @@ for (const bad of ['fück', 'fvck', 'phuck', 'fuсk' /* Cyrillic с */, 'F U C K
   check(cleanName(bad) === null, `bad name allowed: ${JSON.stringify(bad)}`);
 const weeks: Record<string, string> = { '2026-12-22': '2026-W52', '2026-01-01': '2026-W01', '2025-12-29': '2026-W01', '2026-12-28': '2026-W53', '2027-01-04': '2027-W01', '2020-12-31': '2020-W53', '2024-12-30': '2025-W01' };
 for (const [d, w] of Object.entries(weeks)) check(isoWeek(Date.parse(d + 'T12:00:00Z')) === w, `week of ${d}: ${isoWeek(Date.parse(d + 'T12:00:00Z'))} != ${w}`);
-console.log(`unit: names + weeks, ${fails} failures`);
+// Group names: same rules, up to 24 characters.
+check(cleanGroupName('Box 21 Tallinn Mornings') === 'Box 21 Tallinn Mornings', 'group name of 23 chars refused');
+for (const bad of ['x'.repeat(25), 'Fuck Club', 'Official Staff', '<b>Gym</b>', 'a']) check(cleanGroupName(bad) === null, `bad group name allowed: ${bad}`);
+// Week days: Monday .. today.
+check(JSON.stringify(weekDays(Date.parse('2026-12-23T10:00:00Z'))) === '["2026-12-21","2026-12-22","2026-12-23"]', 'week days Mon..Wed');
+check(weekDays(Date.parse('2026-12-21T00:00:01Z')).length === 1, 'Monday is day one');
+// Week points: 1 per day played + 3/2/1 for the day's top three (ties: earlier score wins).
+const row = (day: string, player: string, score: number, at = 0) => ({ board: `daily:${day}`, player, name: player, score, at });
+const pts = weekPoints(
+  [row('2026-12-21', 'a', 900), row('2026-12-21', 'b', 800), row('2026-12-21', 'c', 700), row('2026-12-21', 'd', 600), row('2026-12-22', 'd', 500, 2), row('2026-12-22', 'a', 500, 1), row('2026-12-20', 'z', 9999)],
+  ['2026-12-21', '2026-12-22'],
+);
+const p = (k: string) => pts.get(k)?.points ?? 0;
+check(p('a') === 4 + 4 && p('b') === 3 && p('c') === 2 && p('d') === 1 + 3 && !pts.has('z'), `week points: ${JSON.stringify([...pts])}`);
+check(pts.get('a')?.days === 2, 'days played');
+console.log(`unit: names + weeks + group points, ${fails} failures`);
 process.exit(fails ? 1 : 0);

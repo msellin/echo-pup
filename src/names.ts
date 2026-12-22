@@ -74,11 +74,11 @@ const single = (s: string) => s.replace(/(.)\1+/g, '$1'); // fuuck -> fuck
 /** Fold a whole name for matching (for tests and tools). */
 export const fold = (n: string) => words(n).map(foldWord).join(' ');
 
-/** A clean nickname, or null if not allowed. 2–14 visible characters: letters, digits, space, _ . - */
-export function cleanName(raw: unknown): string | null {
+/** A clean nickname, or null if not allowed. 2–14 (or `max`) visible characters: letters, digits, space, _ . - */
+export function cleanName(raw: unknown, max = 14): string | null {
   if (typeof raw !== 'string') return null;
   const n = raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
-  if ([...n].length < 2 || [...n].length > 14) return null;
+  if ([...n].length < 2 || [...n].length > max) return null;
   // Letters (with combining marks for scripts that need them: प्रिया), digits, space _ . -
   if (!/^[\p{L}\p{M}\p{N} _.\-]+$/u.test(n)) return null;
   if (/\p{M}{3,}/u.test(n)) return null; // stacked marks ("zalgo")
@@ -112,3 +112,8 @@ export function cleanName(raw: unknown): string | null {
 
 /** Why a name was refused, for the player. */
 export const nameHelp = '2–14 letters or numbers (space _ . - allowed). No insults or staff names.';
+
+/** Group names ("Night Owls", "Box 21 Tallinn"): the same rules as nicknames, up to 24 characters. */
+export const GROUP_NAME_MAX = 24;
+export const cleanGroupName = (raw: unknown) => cleanName(raw, GROUP_NAME_MAX);
+export const groupNameHelp = '2–24 letters or numbers (space _ . - allowed). No insults or staff names.';

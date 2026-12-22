@@ -13,6 +13,7 @@ import { RunRecord } from '../src/game';
 import { replay } from '../src/replay';
 import { isoWeek, utcDay } from '../src/boards';
 import { cleanName } from '../src/names';
+import { groupRoute } from './groups';
 
 export { utcDay, isoWeek };
 
@@ -36,6 +37,9 @@ export interface Env {
   SCORE_LIMIT?: Limiter;
   RUN_LIMIT?: Limiter;
   BOARD_LIMIT?: Limiter;
+  GROUP_LIMIT?: Limiter;
+  /** Static files (dist/): the Worker serves /g/* and /c/* pages from index.html with per-link Open Graph tags. */
+  ASSETS?: { fetch(req: Request): Promise<Response> };
 }
 
 const TICKET_TTL_MS = 24 * 3600 * 1000;
@@ -49,13 +53,13 @@ const MAX_BODY = 100_000;
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'content-type, x-player',
+  'access-control-allow-headers': 'content-type, x-player, x-admin',
   'access-control-max-age': '86400',
 };
-const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
+export const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS, ...extra } });
 
-const validPlayer = (p: unknown): p is string => typeof p === 'string' && /^[a-z0-9]{16,40}$/.test(p);
+export const validPlayer = (p: unknown): p is string => typeof p === 'string' && /^[a-z0-9]{16,40}$/.test(p);
 
 
 // --- Tickets ---------------------------------------------------------------
@@ -70,7 +74,7 @@ export interface Ticket {
   build: string;
 }
 const enc = new TextEncoder();
-const b64u = (b: ArrayBuffer | Uint8Array) =>
+export const b64u = (b: ArrayBuffer | Uint8Array) =>
   btoa(String.fromCharCode(...new Uint8Array(b instanceof Uint8Array ? b : new Uint8Array(b))))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
@@ -102,7 +106,7 @@ export async function readTicket(s: unknown, secret: string): Promise<Ticket | n
     return null;
   }
 }
-async function mac(secret: string, msg: string): Promise<Uint8Array> {
+export async function mac(secret: string, msg: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(msg)));
 }
 /** Public tag per player (6 chars, keyed with the server secret, so a look-alike tag can't be searched for offline). */
@@ -122,7 +126,7 @@ export async function serverDailySeed(day: string, secret: string): Promise<numb
   const b = await mac(secret, 'daily:' + day);
   return ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0;
 }
-const ipHash = async (req: Request, secret: string) => b64u((await mac(secret, 'ip:' + ipOf(req))).slice(0, 9));
+export const ipHash = async (req: Request, secret: string) => b64u((await mac(secret, 'ip:' + ipOf(req))).slice(0, 9));
 function randomNonce() {
   const b = new Uint8Array(12);
   crypto.getRandomValues(b);
@@ -164,7 +168,7 @@ async function rankOf(db: Db, board: string, player: string, now: number) {
   return { rank, score: me.score, total: Math.max(rank, (await topOf(db, board, now)).total) };
 }
 
-const ipOf = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'local';
+export const ipOf = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'local';
 
 export async function handle(req: Request, env: Env, now = Date.now()): Promise<Response> {
   try {
@@ -321,5 +325,6 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     if (Math.random() < 0.01) await db.prepare('DELETE FROM runlog WHERE at < ?').bind(now - 30 * DAY_MS).run();
     return json({ ok: true });
   }
+  if (url.pathname.startsWith('/api/group') || url.pathname.startsWith('/api/challenge')) return groupRoute(req, env, now, url);
   return json({ error: 'not found' }, 404);
 }

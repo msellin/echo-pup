@@ -103,6 +103,89 @@ check((await fetch(`${BASE}/api/board?b=drop table`)).status === 400, 'bad board
 const page = await fetch(`${BASE}/`);
 check(page.ok && (await page.text()).includes('<canvas'), 'game page served');
 
+// 11. Groups (local wrangler dev passes cf-connecting-ip through; a random one per call keeps the per-IP limits out of
+// the way here; section 14 tests them).
+const rnd = () => Math.floor(Math.random() * 250);
+const ip = () => `10.${rnd()}.${rnd()}.${rnd()}`;
+const gcall = (method: string, path: string, opts: { player?: string; body?: unknown; admin?: string; ip?: string } = {}) =>
+  fetch(`${BASE}${path}`, {
+    method,
+    headers: {
+      'cf-connecting-ip': opts.ip ?? ip(),
+      ...(opts.player ? { 'x-player': opts.player } : {}),
+      ...(opts.admin ? { 'x-admin': opts.admin } : {}),
+      ...(opts.body !== undefined ? { 'content-type': 'application/json' } : {}),
+    },
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+  });
+for (const bad of ['Fuck Club', 'x'.repeat(25), '<b>x</b>', 'Admin Team', 42]) check((await gcall('POST', '/api/group', { body: { name: bad } })).status === 400, `bad group name accepted: ${bad}`);
+check((await gcall('POST', '/api/group', { body: 'nope' })).status === 400, 'group: non-object body');
+const g1 = await (await gcall('POST', '/api/group', { body: { name: 'Night Owls' } })).json();
+check(/^[a-hjkmnp-z2-9]{14}$/.test(g1.code) && /^[A-Za-z0-9_-]{22}$/.test(g1.admin) && !g1.admin.includes(g1.code), `group codes: ${JSON.stringify(g1)}`);
+const g2 = await (await gcall('POST', '/api/group', { body: { name: 'Office 4th Floor' } })).json();
+check(g1.code !== g2.code && g1.admin !== g2.admin, 'two groups share a code or secret');
+// Join: needs a player id and a clean name; unknown and malformed codes are 404.
+check((await gcall('POST', `/api/group/${g1.code}/join`, { body: { name: 'Tester One' } })).status === 400, 'join without player id');
+check((await gcall('POST', `/api/group/${g1.code}/join`, { player: p1, body: { name: 'ꜰᴜᴄᴋ' } })).status === 400, 'join with a rude name');
+check((await gcall('POST', `/api/group/zzzzzzzzzzzzzz/join`, { player: p1, body: { name: 'Tester One' } })).status === 404, 'join unknown group');
+check((await gcall('GET', `/api/group/'or 1=1`)).status === 404, 'malformed code');
+check((await gcall('POST', `/api/group/${g1.code}/join`, { player: p1, body: { name: 'Tester One' } })).ok, 'p1 joins');
+const p11 = id();
+check((await gcall('POST', `/api/group/${g1.code}/join`, { player: p11, body: { name: 'Second' } })).ok, 'p11 joins');
+let gb = await (await gcall('GET', `/api/group/${g1.code}`, { player: p1 })).json();
+check(gb.name === 'Night Owls' && gb.member === true && gb.members === 2 && gb.played === 1, `group board: ${JSON.stringify(gb)}`);
+check(gb.today.length === 1 && gb.today[0].me && gb.today[0].name === 'Tester One' && gb.today[0].tries >= 1 && gb.today[0].player === undefined, `group today: ${JSON.stringify(gb.today)}`);
+check(gb.points.length === 1 && gb.points[0].points === 4 && gb.admin === false && gb.hidden === undefined, `group points: ${JSON.stringify(gb.points)}`);
+// One group per player: joining another leaves the first.
+check((await gcall('POST', `/api/group/${g2.code}/join`, { player: p11, body: { name: 'Second' } })).ok, 'p11 joins group 2');
+gb = await (await gcall('GET', `/api/group/${g1.code}`, { player: p11 })).json();
+check(gb.members === 1 && gb.member === false, `one group per player: ${JSON.stringify(gb)}`);
+// Admin: wrong or missing secret refused; rename; hide (and only the admin sees who is hidden).
+check((await gcall('POST', `/api/group/${g1.code}/admin`, { body: { secret: g2.admin, name: 'Taken Over' } })).status === 403, 'other group admin secret');
+check((await gcall('POST', `/api/group/${g1.code}/admin`, { body: { name: 'Taken Over' } })).status === 403, 'admin without secret');
+check((await gcall('POST', `/api/group/${g1.code}/admin`, { body: { secret: g1.admin, name: 'Shit Club' } })).status === 400, 'admin rename to a rude name');
+check((await gcall('POST', `/api/group/${g1.code}/admin`, { body: { secret: g1.admin, name: 'Early Birds' } })).ok, 'admin rename');
+const tag1 = gb.today.find((r: { name: string }) => r.name === 'Tester One')?.tag;
+check((await gcall('POST', `/api/group/${g1.code}/admin`, { body: { secret: g1.admin, hide: { tag: 'DROP', hidden: true } } })).status === 400, 'admin hide bad tag');
+check((await gcall('POST', `/api/group/${g1.code}/admin`, { body: { secret: g1.admin, hide: { tag: tag1, hidden: true } } })).ok, 'admin hide');
+gb = await (await gcall('GET', `/api/group/${g1.code}`, { player: p1 })).json();
+check(gb.name === 'Early Birds' && gb.today.length === 0 && gb.members === 0 && gb.hidden === undefined, `hidden entry still shown: ${JSON.stringify(gb)}`);
+const ga = await (await gcall('GET', `/api/group/${g1.code}`, { admin: g1.admin })).json();
+check(ga.admin === true && ga.hidden?.length === 1 && ga.hidden[0].tag === tag1, `admin view of hidden: ${JSON.stringify(ga)}`);
+// Leave and join again: a hide stays.
+check((await gcall('POST', '/api/group/leave', { player: p1 })).ok, 'leave');
+await gcall('POST', `/api/group/${g1.code}/join`, { player: p1, body: { name: 'Tester One' } });
+gb = await (await gcall('GET', `/api/group/${g1.code}`, { player: p1 })).json();
+check(gb.today.length === 0, 'leave + join undid the admin hide');
+check((await gcall('POST', `/api/group/${g1.code}/admin`, { body: { secret: g1.admin, hide: { tag: tag1, hidden: false } } })).ok, 'admin unhide');
+check((await gcall('POST', '/api/group/leave', { player: p11 })).ok && (await gcall('POST', '/api/group/leave', { player: p11 })).ok, 'leave twice is fine');
+
+// 12. Challenge links: signed, today's server-side best only, tamper-proof.
+const ch = await (await gcall('POST', '/api/challenge', { player: p1 })).json();
+check(typeof ch.id === 'string' && ch.name === 'Tester One' && ch.score > 0, `challenge: ${JSON.stringify(ch)}`);
+const chg = await (await gcall('GET', `/api/challenge/${ch.id}`)).json();
+check(chg.name === 'Tester One' && chg.score === ch.score && chg.open === true, `challenge read: ${JSON.stringify(chg)}`);
+const [cb, cs] = ch.id.split('.');
+const fake = Buffer.from(Buffer.from(cb, 'base64url').toString().replace(/\|\d+\|/, '|999999|')).toString('base64url');
+check((await gcall('GET', `/api/challenge/${fake}.${cs}`)).status === 404, 'challenge with an edited score');
+check((await gcall('POST', '/api/challenge', { player: id() })).status === 404, 'challenge without a score today');
+
+// 13. Link pages: per-link Open Graph tags from the server, og:image unchanged; bad links get the normal page.
+const og = (html: string, p: string) => new RegExp(`property="${p}" content="([^"]*)"`).exec(html)?.[1];
+const gpage = await (await fetch(`${BASE}/g/${g1.code}`)).text();
+check(gpage.includes('<canvas') && og(gpage, 'og:title') === "Early Birds: today's Echo Pup board" && /\/og\.png$/.test(og(gpage, 'og:image') ?? ''), `group page OG: ${og(gpage, 'og:title')}`);
+const cpage = await (await fetch(`${BASE}/c/${ch.id}`)).text();
+check(og(cpage, 'og:title') === `Tester One flew ${ch.score.toLocaleString('en-US')}. Beat that.` && og(cpage, 'og:description') === 'Same cave for everyone today. One button. No sign-up.', `challenge page OG: ${og(cpage, 'og:title')}`);
+const bogus = await fetch(`${BASE}/c/${fake}.${cs}`);
+check(bogus.ok && og(await bogus.text(), 'og:title') === 'Echo Pup', 'tampered challenge page keeps the default tags');
+check(og(await (await fetch(`${BASE}/g/zzzzzzzzzzzzzz`)).text(), 'og:title') === 'Echo Pup', 'unknown group page');
+
+// 14. Group creation is limited per IP (5 a day).
+const ip2 = `10.250.${rnd()}.${rnd()}`;
+const creates: number[] = [];
+for (let i = 0; i < 6; i++) creates.push((await gcall('POST', '/api/group', { body: { name: `Spam Group ${i}` }, ip: ip2 })).status);
+check(creates.slice(0, 5).every((st) => st === 200) && creates[5] === 429, `group create limit: ${creates}`);
+
 // 10. Rate limits: tickets (60/min) and board reads (120/min) per IP.
 let limited = 0;
 for (let i = 0; i < 75; i++) if ((await fetch(`${BASE}/api/ticket?mode=endless`, { method: 'POST', headers: { 'x-player': id() } })).status === 429) limited++;
