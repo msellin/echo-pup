@@ -45,3 +45,22 @@ G3 deaths to walls they had seen: ${deaths ? Math.round((fair / deaths) * 100) :
 G4 avg multiplier last 3 ≥ 15% above first 3: ${g4}/${g4n} players with 8+ runs (pass: half)
 G5 kept playing (8+ runs or 3+ min): ${g5}/${n} (pass: 5 of 10)
 Quit right after a run (no retry): ${rows.filter((r) => r.log.restartDelayMs === null).length} runs; median retry delay ${f1(med(rows.map((r) => r.log.restartDelayMs).filter((x): x is number => x !== null)) / 1000)} s`);
+
+// Playtest variants (src/variant.ts): per tagline and per look, how many players came back for more.
+// Small groups: read these as hints until each group has 10+ players.
+for (const [label, key, names] of [
+  ['Tagline', 'tagline', ['Ping to see. The dark comes back.', 'Stay silent. Fly blind.', 'The less you tap, the more you score.']],
+  ['Look', 'look', null],
+] as const) {
+  const groups = new Map<string, RunLog[][]>();
+  for (const rs of byPlayer.values()) {
+    const v = (rs[0].log as unknown as Record<string, unknown>)[key];
+    const name = v === undefined ? '(before variants)' : names ? (names[v as number] ?? String(v)) : String(v);
+    groups.set(name, [...(groups.get(name) ?? []), rs.map((r) => r.log)]);
+  }
+  console.log(`\n${label}: players | restarted | median runs | median play | kept playing (8+ runs or 3+ min)`);
+  for (const [name, ps] of groups) {
+    const plays = ps.map((ls) => ls.reduce((s, l) => s + l.durS, 0));
+    console.log(`  ${name.padEnd(40)} ${String(ps.length).padStart(3)} | ${ps.filter((ls) => ls.length > 1).length}/${ps.length} | ${med(ps.map((ls) => ls.length))} | ${Math.round(med(plays))}s | ${ps.filter((ls, i) => ls.length >= 8 || plays[i] >= 180).length}/${ps.length}`);
+  }
+}

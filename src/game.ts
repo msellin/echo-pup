@@ -2,6 +2,7 @@ import { BUILD_ID, CFG } from './config';
 import { fairSpeedCap, speedAt } from './fairness';
 import { Cave, Seg, distPS } from './cave';
 import { Rng } from './rng';
+import { ARROW, TAGLINE } from './variant';
 import { Mode, RunLog, SESSION, loadBest, loadMode, loadRuns, saveBest, saveMode, saveRun, setLastRestartDelay, todayUTC } from './stats';
 
 export const REPLAY_VERSION = 1;
@@ -364,6 +365,8 @@ export class Game {
       mode: this.mode,
       day: this.mode === 'daily' ? this.day : null,
       cfg: { ...CFG },
+      tagline: TAGLINE,
+      look: ARROW ? 'arrow' : 'bat',
     });
     this.onDeath(newBest);
   }

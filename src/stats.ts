@@ -25,6 +25,8 @@ export interface RunLog {
   mode: Mode;
   day: string | null;
   cfg: Record<string, unknown>; // full tuning config of this build
+  tagline?: number; // playtest variant (src/variant.ts)
+  look?: 'bat' | 'arrow';
 }
 
 const RUNS = 'ping.runs.v1';

@@ -1,10 +1,9 @@
 import { CFG, clamp } from './config';
 import { Seg, distPS } from './cave';
 import { Game } from './game';
+import { ARROW, TAGLINE, TAGLINES } from './variant';
 
 // Palette and timings: docs/design.md, upgraded per docs/visual-review.md (items noted as V1..V13).
-/** ?arrow shows the original arrow instead of the bat (for the arrow-vs-bat playtest comparison). */
-const ARROW = typeof location !== 'undefined' && new URLSearchParams(location.search).has('arrow');
 const COL = {
   wall: '#00F5FF',
   wallMemory: '#1E6BFF', // V3: memory fades to deep blue
@@ -574,6 +573,7 @@ export class Renderer {
         const tw = this.title.width / this.dpr;
         const th = this.title.height / this.dpr;
         ctx.drawImage(this.title, W / 2 - tw / 2, H * (portrait ? 0.2 : 0.32) - th / 2, tw, th);
+        this.text(TAGLINES[TAGLINE], W / 2, H * (portrait ? 0.2 : 0.32) + th / 2 + 6, portrait ? 15 : 17, COL.hud, 'center', 0.85);
         const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
         this.text('TAP TO PING', W / 2, H * 0.68, 18, COL.hud, 'center', a);
         if (this.statsNotice) this.text('Anonymous play stats are sent to help improve the game', W / 2, H - 92 - this.safeTop, 11, COL.hud2, 'center', 0.8);
