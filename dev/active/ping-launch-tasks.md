@@ -15,3 +15,4 @@
 - [x] ChatGPT audit 2: generator-level fairness, pause exploit, death labels, build filter, docs
 - [ ] Friends playtest on live URL (8–10 people, no instructions)
 - [ ] CrazyGames SDK + requirements check
+- [x] proto-5: both red-team reviews (tickets, rate limits, names, kick + turn fairness, client fixes, tests)

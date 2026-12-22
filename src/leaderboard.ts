@@ -2,7 +2,8 @@
 import { Game } from './game';
 import { Renderer } from './render';
 import { BoardTab } from './boards';
-import { API, Rank, fetchBoard, flushPending, getName, setName, submit } from './net';
+import { API, Rank, fetchBoard, flushPending, getName, prefetchTicket, setName, submit, takeTicket } from './net';
+import { nameHelp } from './names';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -50,11 +51,11 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
       list.innerHTML = '<div class="empty">No scores yet. Be the first.</div>';
       return;
     }
-    const row = (i: number, r: { name: string; score: number; me: boolean }) =>
-      `<li class="${i < 3 ? `p${i + 1}` : ''} ${r.me ? 'me' : ''}" style="animation-delay:${Math.min(i, 12) * 25}ms"><span class="r">${i + 1}</span><span class="n">${esc(r.name)}</span><span class="s">${r.score}</span></li>`;
+    const row = (i: number, r: { name: string; tag: string; score: number; me: boolean }) =>
+      `<li class="${i < 3 ? `p${i + 1}` : ''} ${r.me ? 'me' : ''}" style="animation-delay:${Math.min(i, 12) * 25}ms"><span class="r">${i + 1}</span><span class="n">${esc(r.name)} <small>#${esc(r.tag)}</small></span><span class="s">${r.score}</span></li>`;
     let html = data.top.map((r, i) => row(i, r)).join('');
     if (data.me && !data.top.some((r) => r.me)) {
-      html += `<li class="gap">⋯</li>` + row(data.me.rank - 1, { name: getName() || 'you', score: data.me.score, me: true }).replace(/class="p\d /, 'class="');
+      html += `<li class="gap">⋯</li>` + row(data.me.rank - 1, { name: getName() || 'you', tag: data.me.tag, score: data.me.score, me: true }).replace(/class="p\d /, 'class="');
     }
     list.innerHTML = html;
     if (name) hint.textContent = data.me ? `You: #${data.me.rank} of ${data.me.total}` : 'No run on this board yet.';
@@ -79,17 +80,14 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab as BoardTab)));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const n = input.value.replace(/\s+/g, ' ').trim();
-    if (n.length < 2) {
-      hint.textContent = 'Name needs 2–14 letters or numbers.';
+    if (!setName(input.value)) {
+      hint.textContent = nameHelp; // checked here with the server's own rules, nothing is lost
       return;
     }
-    setName(n);
     hint.textContent = 'Saved.';
     input.blur();
     const r = await flushPending();
     if (r && !r.ok && r.error === 'name') {
-      setName('');
       hint.textContent = 'That name is not allowed. Try another.';
       return;
     }
@@ -97,18 +95,38 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     void render();
   });
 
-  if (enabled) void flushPending();
+  if (enabled) {
+    game.ticketFor = takeTicket;
+    void prefetchTicket(game.mode).then(() => game.reseedIfIdle());
+    void flushPending();
+  }
+  let deaths = 0;
+  const messages: Record<string, string> = {
+    noname: 'Add your name in 🏆 to join the board',
+    unranked: 'Offline run, not ranked',
+    tuned: 'Tuned with ?debug, not ranked',
+    offline: 'Offline: score will be sent later',
+    'slow down': 'Busy: score will be sent later',
+    'old version': 'New version out: refresh to rank',
+    name: 'Name not allowed: pick another in 🏆',
+  };
 
   return {
     isOpen: () => open,
     close,
     async onDeath() {
       renderer.rankLine = '';
+      const id = ++deaths;
       const rec = game.lastRecord;
       if (!enabled || !rec || rec.score <= 0) return;
+      if (game.tuned) {
+        renderer.rankLine = messages.tuned;
+        return;
+      }
       const r = await submit(rec);
+      if (id !== deaths || game.phase === 'run') return; // a newer run already started: don't show a stale rank
       if (r.ok) renderer.rankLine = rankText(r.ranks);
-      else if (r.error === 'noname') renderer.rankLine = 'Add your name in 🏆 to join the board';
+      else renderer.rankLine = messages[r.error ?? ''] ?? '';
     },
     tick() {
       btn.style.display = enabled ? 'block' : 'none';

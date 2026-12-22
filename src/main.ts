@@ -3,7 +3,9 @@ import { muted, sfx, toggleMute, unlockAudio } from './audio';
 import { setupDebug } from './debug';
 import { Game } from './game';
 import { Renderer } from './render';
-import { copyResults } from './stats';
+import { cleanOldDailyBests, copyResults } from './stats';
+import { prefetchTicket } from './net';
+cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -34,7 +36,9 @@ const setModeLabel = () => (modeBtn.textContent = game.mode === 'daily' ? 'Play 
 setModeLabel();
 for (const b of [modeBtn, shareBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
 modeBtn.addEventListener('click', () => {
-  game.setMode(game.mode === 'daily' ? 'endless' : 'daily');
+  const m = game.mode === 'daily' ? 'endless' : 'daily';
+  void prefetchTicket(m).then(() => game.reseedIfIdle());
+  game.setMode(m);
   setModeLabel();
 });
 shareBtn.addEventListener('click', async () => {
@@ -106,6 +110,7 @@ const STEP = 1 / 120;
 let acc = 0;
 let last = performance.now();
 function frame(now: number) {
+  requestAnimationFrame(frame); // first, so one drawing error can never stop the loop
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   acc += dt;
@@ -113,7 +118,7 @@ function frame(now: number) {
     game.update(STEP);
     acc -= STEP;
   }
-  renderer.draw(game);
+  renderer.draw(game, acc / STEP);
   debug.tick();
   const showCopy = game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   copyBtn.style.display = showCopy ? 'block' : 'none';
@@ -121,6 +126,5 @@ function frame(now: number) {
   modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';
   shareBtn.style.display = game.phase === 'dead' && game.mode === 'daily' ? 'block' : 'none';
   lb.tick();
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -27,3 +27,19 @@ Follows docs/roadmap.md (phases + gates). Owner asked to "move on with the whole
 - Hosting: Cloudflare Worker (serves dist/ + /api) + D1. Workers Paid $5/mo (30 s CPU default) — free plan's 10 ms is too tight for long runs. Server logic is a plain Request→Response handler over a tiny SQL interface so it can move to Node+SQLite.
 - Client: submit on death, retry the unsent best on next load, rank on death panel, leaderboard overlay (3 tabs).
 - Risks: bot farming of top spots (mitigation later: report/purge tool); D1 id needs owner's account at deploy.
+
+## Phase 2b — proto-5 hardening (two external red-team reviews, 2026-12-22)
+Apply:
+- Seed tickets: server issues signed {mode, day, seed, iat, nonce, build}; submit must carry an unused ticket whose seed matches,
+  issued ≥ ticks/120 s ago, < 24 h old. Kills seed shopping, instant offline solving, duplicate-run flooding, weekly resubmission.
+- Rate limits (Cloudflare ratelimit binding, per IP): tickets 60/min, scores 30/min. Index on player. Body size via content-length.
+  Errors always JSON + CORS. Player id in a header, not the URL. Short public tag per player (impersonation).
+- Names: shared cleanName (client + server); strip accents, map look-alike letters, reject invisible chars, reserved names,
+  whole-word match for short words (no Scunthorpe). Rejected name never deletes a run.
+- Old build (409): tell the player to refresh. Daily best keyed by the run's day. ISO week fixed (was W51 for W52, W00 on Jan 1).
+- Fairness: a ping only counts if its no-more-ping arc clears a ceiling rock (ping kicks you up); no rock within 0.35·R of a sharp turn.
+- Client: roundRect fallback + rAF first; render interpolation (144 Hz screens); retry prompt in ready state; stale rank guard;
+  tuned (?debug) runs not submitted; avg multiplier logged; G4 metric → longest silence / avg multiplier.
+- Tests: golden replays (physics change without BUILD_ID bump fails), real tamper test, API attack cases.
+Skip / defer (with reason): limited daily attempts + streaks + glide rewards (design, after playtest); keep previous build's
+replay code (too heavy, show refresh instead); CrazyGames SDK (next phase); all-time board kept (tickets limit the damage).

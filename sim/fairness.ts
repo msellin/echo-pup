@@ -8,7 +8,7 @@
 import { CFG } from '../src/config';
 import { Cave, Seg } from '../src/cave';
 import { Rng } from '../src/rng';
-import { bestWarning } from '../src/fairness';
+import { bestWarning, isFair } from '../src/fairness';
 
 let SEEDS = 10000;
 let LENGTH = 20000;
@@ -22,6 +22,7 @@ for (const arg of process.argv.slice(2)) {
 let obstacles = 0;
 let violations = 0;
 let refused = 0;
+let kickFails = 0;
 let worst = Infinity;
 let worstSeed = -1;
 const warnings: number[] = [];
@@ -38,6 +39,7 @@ for (let seed = 1; seed <= SEEDS; seed++) {
     const best = bestWarning(f.parts, cave.segs);
     warnings.push(best);
     if (best < CFG.reactionS) violations++;
+    else if (!isFair(f.parts, cave.segs, f.top)) kickFails++;
     if (best < worst) {
       worst = best;
       worstSeed = seed;
@@ -48,5 +50,5 @@ for (let seed = 1; seed <= SEEDS; seed++) {
 warnings.sort((a, b) => a - b);
 const q = (p: number) => warnings[Math.floor(p * (warnings.length - 1))];
 console.log(`caves ${SEEDS} x ${LENGTH} units, obstacles ${obstacles}, generator refused ${refused}, rule: best possible warning >= ${CFG.reactionS}s (enforced: ${CFG.enforceFairness})`);
-console.log(`violations ${violations} | worst ${worst.toFixed(3)}s (seed ${worstSeed}) | p1 ${q(0.01).toFixed(2)}s | median ${q(0.5).toFixed(2)}s | ${((Date.now() - t0) / 1000).toFixed(0)}s`);
-process.exit(violations > 0 ? 1 : 0);
+console.log(`violations ${violations} (+${kickFails} where the ping's kick makes the rock unavoidable) | worst ${worst.toFixed(3)}s (seed ${worstSeed}) | p1 ${q(0.01).toFixed(2)}s | median ${q(0.5).toFixed(2)}s | ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+process.exit(violations + kickFails > 0 ? 1 : 0);

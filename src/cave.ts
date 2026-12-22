@@ -1,5 +1,5 @@
 import { CFG, clamp, lerp } from './config';
-import { bestWarning } from './fairness';
+import { isFair } from './fairness';
 import { Rng } from './rng';
 
 export type SegKind = 'ceiling' | 'floor' | 'spike';
@@ -16,7 +16,7 @@ export interface Seg {
   revealedAt: number; // sim time the last ring front touched it, -1 = never
   firstRevealedAt: number;
   ring: number; // id of the last ring that touched it
-  feat?: { h: number; gap: number; parts: Seg[] }; // obstacle height, local gap, and all its segments
+  feat?: { h: number; gap: number; parts: Seg[]; top: boolean }; // obstacle height, local gap, and all its segments
 }
 
 const DX = 40;
@@ -69,6 +69,7 @@ export class Cave {
   private gT = 380;
   private hold = 0;
   private lastSpikeX = 0;
+  private turns: [number, number][] = []; // recent sharp turns as [startX, endX]
   /** Obstacles the fairness rule refused to place (should stay 0 with current tuning). */
   refused = 0;
 
@@ -116,6 +117,12 @@ export class Cave {
       this.gT = lerp(CFG.gapEasy, CFG.gapHard, t) + this.rng.range(-25, 25);
       const half = this.gT / 2 + 20;
       this.cT = this.rng.range(half, H - half);
+      // Remember sharp turns: rocks must not arrive together with them (obstacle-review rule 5).
+      const d = Math.abs(this.cT - this.c);
+      if (d > CFG.sharpTurn) {
+        this.turns.push([x, x + d / CFG.maxSlope]);
+        if (this.turns.length > 8) this.turns.shift();
+      }
     }
     this.g += clamp(this.gT - this.g, -10, 10);
     const m = CFG.maxSlope * DX;
@@ -150,6 +157,9 @@ export class Cave {
     if (x0 < CFG.safeStartX + 120) return;
     if (x0 - this.lastSpikeX < lerp(CFG.spikeSpacingEasy, CFG.spikeSpacingHard, t) - 2 * DX) return;
     if (this.rng.next() > lerp(CFG.spikeChanceEasy, CFG.spikeChanceHard, t)) return;
+    const near = CFG.turnClearFrac * CFG.pingRadius;
+    // Near where a sharp turn starts or levels out (where the wall bends), not along the whole straight slope.
+    if (this.turns.some(([a, b]) => Math.abs(x0 - a) < near || Math.abs(x0 - b) < near)) return;
 
     const j = n - cols / 2;
     const gap = this.floor[j] - this.ceil[j];
@@ -161,7 +171,7 @@ export class Cave {
     const base = top ? this.ceil : this.floor;
     const dir = top ? 1 : -1;
     const steps = rounded ? cols * 3 : 2;
-    const feat = { h, gap, parts: [] as Seg[] };
+    const feat = { h, gap, parts: [] as Seg[], top };
     let px = x0;
     let py = base[n - cols];
     for (let i = 1; i <= steps; i++) {
@@ -178,7 +188,7 @@ export class Cave {
       px = X;
       py = Y;
     }
-    if (CFG.enforceFairness && bestWarning(feat.parts, this.segs) < CFG.reactionS) {
+    if (CFG.enforceFairness && !isFair(feat.parts, this.segs, top)) {
       this.refused++;
       return;
     }

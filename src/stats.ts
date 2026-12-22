@@ -15,6 +15,7 @@ export interface RunLog {
   pingsFirst10s: number;
   longestSilenceS: number;
   maxMult: number;
+  avgMult: number; // time-weighted average multiplier: the real 'silence' skill (docs/product.md G4)
   deathCause: 'ceiling' | 'floor' | 'spike' | 'out';
   fatalWall: 'never' | 'memory' | 'fading' | 'bright';
   fatalBrightness: number; // 0..1 brightness of the fatal wall at impact
@@ -50,12 +51,24 @@ function write(k: string, v: unknown) {
 export type Mode = 'endless' | 'daily';
 /** Today's date in UTC: the daily cave is the same for everyone worldwide for one UTC day. */
 export const todayUTC = () => new Date().toISOString().slice(0, 10);
-const bestKey = (mode: Mode) => (mode === 'daily' ? `ping.best.daily.${todayUTC()}` : BEST);
-export const loadBest = (mode: Mode = 'endless') => {
-  const b = read<{ score: number; silence: number } | null>(bestKey(mode), null);
+const bestKey = (mode: Mode, day = todayUTC()) => (mode === 'daily' ? `ping.best.daily.${day}` : BEST);
+export const loadBest = (mode: Mode = 'endless', day?: string) => {
+  const b = read<{ score: number; silence: number } | null>(bestKey(mode, day), null);
   return b && typeof b.score === 'number' && typeof b.silence === 'number' ? b : { score: 0, silence: 0 };
 };
-export const saveBest = (b: { score: number; silence: number }, mode: Mode = 'endless') => write(bestKey(mode), b);
+export const saveBest = (b: { score: number; silence: number }, mode: Mode = 'endless', day?: string) => write(bestKey(mode, day), b);
+/** Forget daily bests older than yesterday. */
+export function cleanOldDailyBests() {
+  try {
+    const keep = [todayUTC(), new Date(Date.now() - 864e5).toISOString().slice(0, 10)];
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('ping.best.daily.') && !keep.some((d) => k.endsWith(d))) localStorage.removeItem(k);
+    }
+  } catch {
+    /* storage unavailable */
+  }
+}
 export const loadMode = () => read<Mode>('ping.mode.v1', 'endless') === 'daily' ? 'daily' : 'endless';
 export const saveMode = (m: Mode) => write('ping.mode.v1', m);
 export const loadMute = () => read<boolean>(MUTE, false);
@@ -104,6 +117,7 @@ export function resultsText(): string {
     cmp('survival s', (r) => r.durS, 1),
     cmp('longest silence s', (r) => r.longestSilenceS, 1),
     cmp('max multiplier', (r) => r.maxMult, 0),
+    cmp('average multiplier (silence skill)', (r) => r.avgMult ?? 0, 2),
     `deaths to never-revealed walls: ${unseen}/${runs.length}`,
     `fatal wall at impact: ${(['bright', 'fading', 'memory', 'never'] as const).map((k) => `${k} ${runs.filter((r) => r.fatalWall === k).length}`).join(', ')}`,
   ].join('\n');

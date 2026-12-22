@@ -56,6 +56,9 @@ export class Renderer {
   private motesFor: unknown = null;
   private digitW = 0;
   rankLine = ''; // set by the leaderboard after a score is accepted
+  // Player position interpolated between the last two physics steps (smooth on 144 Hz screens).
+  private ix = 0;
+  private iy = 0;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
@@ -152,14 +155,17 @@ export class Renderer {
       b = age < CFG.fullBrightS ? 1 : 1 - (1 - mem) * Math.min(1, (age - CFG.fullBrightS) / CFG.fadeS);
     }
     const lit = CFG.ambientR;
-    if (s.maxX > g.px - lit && s.minX < g.px + lit) {
-      const d = distPS(g.px, g.py, s);
+    if (s.maxX > this.ix - lit && s.minX < this.ix + lit) {
+      const d = distPS(this.ix, this.iy, s);
       if (d < lit) b = Math.max(b, clamp((lit - d) / 10, 0, 1));
     }
     return b;
   }
 
-  draw(g: Game) {
+  draw(g: Game, alpha = 1) {
+    const live = g.phase === 'run' && !g.paused;
+    this.ix = live ? g.prevPx + (g.px - g.prevPx) * alpha : g.px;
+    this.iy = live ? g.prevPy + (g.py - g.prevPy) * alpha : g.py;
     const ctx = this.ctx;
     const dpr = this.dpr;
     const sc = this.scale;
@@ -168,7 +174,7 @@ export class Renderer {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-    const camX = g.px - this.viewW * this.frac;
+    const camX = this.ix - this.viewW * this.frac;
     // V10 shake: ±7 px over 180 ms, ease-out-cubic, after a 50 ms hit-stop.
     let shake = 0;
     const since = g.time - g.deadAt;
@@ -375,7 +381,7 @@ export class Renderer {
       this.trail.length = 0;
       return;
     }
-    this.trail.push([g.px, g.py]);
+    this.trail.push([this.ix, this.iy]);
     if (this.trail.length > 14) this.trail.shift();
     const n = this.trail.length;
     if (n < 3) return;
@@ -404,7 +410,7 @@ export class Renderer {
       if (t < 0) {
         ctx.fillStyle = COL.death;
         ctx.beginPath();
-        ctx.arc(g.px, g.py, 9, 0, Math.PI * 2);
+        ctx.arc(this.ix, this.iy, 9, 0, Math.PI * 2);
         ctx.fill();
         return;
       }
@@ -418,8 +424,8 @@ export class Renderer {
         const a = (i / 14) * Math.PI * 2 + rnd;
         const len = 6 + 8 * rnd;
         const d = (160 + 120 * rnd) * t + 4;
-        const cx = g.px + Math.cos(a) * d;
-        const cy = g.py + Math.sin(a) * d;
+        const cx = this.ix + Math.cos(a) * d;
+        const cy = this.iy + Math.sin(a) * d;
         ctx.beginPath();
         ctx.moveTo(cx - (Math.cos(a) * len) / 2, cy - (Math.sin(a) * len) / 2);
         ctx.lineTo(cx + (Math.cos(a) * len) / 2, cy + (Math.sin(a) * len) / 2);
@@ -428,7 +434,7 @@ export class Renderer {
       if (t < 0.22) {
         ctx.globalAlpha = 1 - t / 0.22;
         ctx.beginPath();
-        ctx.arc(g.px, g.py, 8 + (82 * t) / 0.22, 0, Math.PI * 2);
+        ctx.arc(this.ix, this.iy, 8 + (82 * t) / 0.22, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
@@ -438,7 +444,7 @@ export class Renderer {
     ctx.fillStyle = COL.player;
     ctx.globalAlpha = 0.06;
     ctx.beginPath();
-    ctx.arc(g.px, g.py, CFG.ambientR, 0, Math.PI * 2);
+    ctx.arc(this.ix, this.iy, CFG.ambientR, 0, Math.PI * 2);
     ctx.fill();
 
     // Charge ring: grows with multiplier, green from x3, breathes slower while silent (V12).
@@ -448,7 +454,7 @@ export class Renderer {
     ctx.strokeStyle = g.mult >= 3 ? COL.green : COL.player;
     ctx.lineWidth = 6 / sc;
     ctx.beginPath();
-    ctx.arc(g.px, g.py, 16 + 2 * (g.mult - 1), 0, Math.PI * 2);
+    ctx.arc(this.ix, this.iy, 16 + 2 * (g.mult - 1), 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
 
@@ -456,7 +462,7 @@ export class Renderer {
     const pop = g.lastPingAt >= 0 && sincePing < 0.14 ? 1 + 0.35 * (1 - sincePing / 0.14) ** 2 : 1;
     const tilt = (clamp(g.vy / 600, -1, 1) * 25 * Math.PI) / 180;
     ctx.save();
-    ctx.translate(g.px, g.py);
+    ctx.translate(this.ix, this.iy);
     ctx.rotate(tilt);
     ctx.scale(pop, pop);
     ctx.fillStyle = g.lastPingAt >= 0 && sincePing < 0.06 ? '#FFFFFF' : COL.player;
@@ -516,6 +522,9 @@ export class Renderer {
         ctx.drawImage(this.title, W / 2 - tw / 2, H * (portrait ? 0.2 : 0.32) - th / 2, tw, th);
         const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
         this.text('TAP TO PING', W / 2, H * 0.68, 18, COL.hud, 'center', a);
+      } else if (!g.paused) {
+        const a = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
+        this.text('TAP TO GO', W / 2, H / 2 + 60, 16, COL.hud, 'center', a);
       }
       if (g.best.score > 0) this.text(`BEST ${g.best.score}`, right, top, 14, COL.hud2, 'right');
       if (g.paused) this.text('PAUSED · TAP', W / 2, H / 2 - 90, 18, COL.hud);
@@ -571,7 +580,8 @@ export class Renderer {
         ctx.globalAlpha = 0.6;
         ctx.fillStyle = '#000';
         ctx.beginPath();
-        ctx.roundRect(W / 2 - pw / 2, cy - ph / 2, pw, ph, 12);
+        if (ctx.roundRect) ctx.roundRect(W / 2 - pw / 2, cy - ph / 2, pw, ph, 12);
+        else ctx.rect(W / 2 - pw / 2, cy - ph / 2, pw, ph); // Safari < 16
         ctx.fill();
         ctx.globalAlpha = 1;
         const u = clamp((t - CFG.deathLockS) / 0.35, 0, 1);

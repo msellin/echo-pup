@@ -2,12 +2,16 @@ import { Game } from '../src/game';
 import { CFG } from '../src/config';
 
 // Omniscient bot: keeps to the middle of the known gap ahead (enough to get long runs for timing).
-export function play(seed: number, skill: number, pauseAt = -1) {
+export function play(seed: number, skill: number, pauseAt = -1, stopAt = Infinity) {
   const g = new Game(seed);
   g.best = { score: 0, silence: 0 };
   g.input();
   const STEP = 1 / 120;
   while (g.phase === 'run' && g.tick < 120 * 600) {
+    if (g.tick > stopAt) {
+      g.update(STEP); // stop tapping: falls and dies
+      continue;
+    }
     if (g.tick === pauseAt) {
       g.paused = true;
       for (let i = 0; i < 50; i++) g.update(STEP); // paused steps don't count

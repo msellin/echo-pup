@@ -16,6 +16,7 @@ export interface RunRecord {
   ticks: number; // physics steps survived
   score: number;
   silence: number;
+  ticket?: string | null; // server seed ticket; null = offline/unranked run
 }
 
 /** Same seed for everyone on a UTC date (FNV-1a of the date string). */
@@ -45,6 +46,8 @@ export class Game {
   time = 0;
 
   px = 0;
+  prevPx = 0;
+  prevPy = CFG.worldH / 2;
   py = CFG.worldH / 2;
   vy = 0;
   speed = CFG.speedStart;
@@ -90,6 +93,12 @@ export class Game {
   taps: number[] = [];
   unpauses: number[] = [];
   lastRecord: RunRecord | null = null;
+  /** Leaderboard seed tickets: given the mode, returns a server-issued seed (or null = play offline, unranked). */
+  ticketFor: ((mode: Mode) => { seed: number; ticket: string; day: string | null } | null) | null = null;
+  ticket: string | null = null;
+  /** Set when ?debug sliders changed the tuning: such runs can't be ranked. */
+  tuned = false;
+  private multTime = 0;
 
   constructor(private fixedSeed: number | null = null) {
     this.reset();
@@ -97,16 +106,22 @@ export class Game {
 
   private reset() {
     this.day = todayUTC();
-    const seed = this.fixedSeed ?? (this.mode === 'daily' ? dailySeed(this.day) : (Math.random() * 2 ** 32) >>> 0);
+    const tk = this.fixedSeed === null && this.ticketFor ? this.ticketFor(this.mode) : null;
+    this.ticket = tk?.ticket ?? null;
+    if (tk && tk.day) this.day = tk.day; // the server's date decides which daily cave this is
+    const seed = this.fixedSeed ?? tk?.seed ?? (this.mode === 'daily' ? dailySeed(this.day) : (Math.random() * 2 ** 32) >>> 0);
     this.seed = seed;
     this.cave = new Cave(new Rng(seed));
     this.tick = 0;
     this.taps = [];
     this.unpauses = [];
-    this.best = loadBest(this.mode);
+    this.multTime = 0;
+    this.best = loadBest(this.mode, this.day);
     this.cave.ensure(2400);
     this.px = 0;
     this.py = CFG.worldH / 2;
+    this.prevPx = 0;
+    this.prevPy = this.py;
     this.vy = 0;
     this.speed = CFG.speedStart;
     this.rings = [];
@@ -131,6 +146,11 @@ export class Game {
     saveMode(m);
     this.reset();
     this.phase = 'ready';
+  }
+
+  /** A seed ticket arrived while the title/ready screen shows an unranked cave: switch to the ranked one. */
+  reseedIfIdle() {
+    if (this.phase === 'ready' && !this.ticket && this.fixedSeed === null) this.reset();
   }
 
   canRestart() {
@@ -194,12 +214,15 @@ export class Game {
     if (this.phase === 'dead') return;
     this.tick++;
 
+    this.prevPx = this.px;
+    this.prevPy = this.py;
     this.speed = speedAt(this.px);
     this.px += this.speed * dt;
     this.vy = Math.min(this.vy + CFG.gravity * dt, CFG.maxFall);
     this.py += this.vy * dt;
 
     this.score += this.speed * dt * CFG.pointsPerUnit * this.mult;
+    this.multTime += this.mult * dt;
     if (!this.beatBest && this.best.score > 0 && this.score > this.best.score) {
       this.beatBest = true;
       this.newBestAt = this.time;
@@ -286,13 +309,14 @@ export class Game {
       ticks: this.tick,
       score,
       silence: +this.longestSilence.toFixed(2),
+      ticket: this.ticket,
     };
     this.lastRunNewBest = newBest;
     this.best = {
       score: Math.max(this.best.score, score),
       silence: Math.max(this.best.silence, this.longestSilence),
     };
-    saveBest(this.best, this.mode);
+    saveBest(this.best, this.mode, this.day);
 
     // How visible the fatal wall was at impact: bright (full), fading, memory (faint remembered line) or never seen.
     let fatal: RunLog['fatalWall'] = 'never';
@@ -320,6 +344,7 @@ export class Game {
       pingsFirst10s: this.pingsFirst10s,
       longestSilenceS: +this.longestSilence.toFixed(2),
       maxMult: this.maxMult,
+      avgMult: +(this.multTime / Math.max(dur, 0.01)).toFixed(2),
       deathCause: s ? s.kind : 'out',
       fatalWall: fatal,
       fatalBrightness: +fatalBrightness.toFixed(2),

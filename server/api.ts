@@ -1,9 +1,20 @@
 // Leaderboard API: a plain Request -> Response handler over a D1-shaped SQL interface,
 // so it runs on Cloudflare Workers (D1) and could run on Node (SQLite) with a small adapter.
+//
+// Anti-cheat in layers:
+//  1. Seed tickets: the server picks the seed and signs {mode, day, seed, iat, nonce, build}. A score needs an unused
+//     ticket, issued at least as long ago as the run lasted, less than 24 h ago. Stops seed shopping, instant offline
+//     solving, one run posted under many ids, and re-posting an old run every week.
+//  2. Replay: the server re-simulates the taps with the game's own code and stores only the score it computes.
+//  3. Per-IP rate limits on tickets and scores.
+// A patient bot that really plays can still score; review the top of the boards by hand (README: admin).
 import { BUILD_ID } from '../src/config';
 import { RunRecord, dailySeed } from '../src/game';
 import { replay } from '../src/replay';
 import { isoWeek, utcDay } from '../src/boards';
+import { cleanName } from '../src/names';
+
+export { utcDay, isoWeek };
 
 export interface Stmt {
   bind(...v: unknown[]): Stmt;
@@ -15,30 +26,88 @@ export interface Db {
   prepare(sql: string): Stmt;
   batch(s: Stmt[]): Promise<unknown>;
 }
+export interface Limiter {
+  limit(o: { key: string }): Promise<{ success: boolean }>;
+}
+export interface Env {
+  DB: Db;
+  TICKET_SECRET: string;
+  TICKET_LIMIT?: Limiter;
+  SCORE_LIMIT?: Limiter;
+}
+
+const TICKET_TTL_MS = 24 * 3600 * 1000;
+const MAX_BODY = 100_000;
 
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'content-type',
+  'access-control-allow-headers': 'content-type, x-player',
+  'access-control-max-age': '86400',
 };
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...CORS, ...extra } });
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS, ...extra } });
 
-export { utcDay, isoWeek };
-
-const BAD = ['fuck', 'shit', 'cunt', 'nigg', 'fag', 'rape', 'hitler', 'nazi', 'whore', 'slut', 'dick', 'cock', 'pussy', 'kike', 'retard'];
-export function cleanName(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const n = raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
-  if (n.length < 2 || n.length > 14 || !/^[\p{L}\p{N} _.\-]+$/u.test(n)) return null;
-  const flat = n.toLowerCase().replace(/[0@]/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[4]/g, 'a').replace(/5/g, 's').replace(/[^a-z]/g, '');
-  if (BAD.some((w) => flat.includes(w))) return null;
-  return n;
-}
 const validPlayer = (p: unknown): p is string => typeof p === 'string' && /^[a-z0-9]{16,40}$/.test(p);
 
-export function boardsFor(rec: RunRecord, now: number): string[] {
-  return rec.mode === 'daily' ? [`daily:${rec.day}`] : [`week:${isoWeek(now)}`, 'all'];
+/** Short public tag per player, so two people with the same name can be told apart (not reversible to the id). */
+export function playerTag(player: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < player.length; i++) h = Math.imul(h ^ player.charCodeAt(i), 0x01000193);
+  return ((h >>> 0) % 46656).toString(36).padStart(3, '0');
+}
+
+// --- Tickets ---------------------------------------------------------------
+export interface Ticket {
+  v: 1;
+  mode: 'endless' | 'daily';
+  day: string | null;
+  seed: number;
+  iat: number;
+  nonce: string;
+  build: string;
+}
+const enc = new TextEncoder();
+const b64u = (b: ArrayBuffer | Uint8Array) =>
+  btoa(String.fromCharCode(...new Uint8Array(b instanceof Uint8Array ? b : new Uint8Array(b))))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+const fromB64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const keys = new Map<string, Promise<CryptoKey>>();
+const hmacKey = (secret: string) => {
+  let k = keys.get(secret);
+  if (!k) {
+    k = crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+    keys.set(secret, k);
+  }
+  return k;
+};
+export async function signTicket(t: Ticket, secret: string): Promise<string> {
+  const body = b64u(enc.encode(JSON.stringify(t)));
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(body));
+  return `${body}.${b64u(sig)}`;
+}
+export async function readTicket(s: unknown, secret: string): Promise<Ticket | null> {
+  if (typeof s !== 'string' || s.length > 600) return null;
+  const [body, sig] = s.split('.');
+  if (!body || !sig) return null;
+  try {
+    const ok = await crypto.subtle.verify('HMAC', await hmacKey(secret), fromB64u(sig), enc.encode(body));
+    if (!ok) return null;
+    return JSON.parse(new TextDecoder().decode(fromB64u(body))) as Ticket;
+  } catch {
+    return null;
+  }
+}
+function randomNonce() {
+  const b = new Uint8Array(12);
+  crypto.getRandomValues(b);
+  return b64u(b);
+}
+
+export function boardsFor(t: Ticket): string[] {
+  return t.mode === 'daily' ? [`daily:${t.day}`] : [`week:${isoWeek(t.iat)}`, 'all'];
 }
 
 async function rankOf(db: Db, board: string, player: string) {
@@ -52,9 +121,29 @@ async function rankOf(db: Db, board: string, player: string) {
   return { rank: (r?.n ?? 0) + 1, score: me.score, total: total?.n ?? 0 };
 }
 
-export async function handle(req: Request, db: Db, now = Date.now()): Promise<Response> {
+const ipOf = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'local';
+
+export async function handle(req: Request, env: Env, now = Date.now()): Promise<Response> {
+  try {
+    return await route(req, env, now);
+  } catch (e) {
+    return json({ error: 'server' }, 500);
+  }
+}
+
+async function route(req: Request, env: Env, now: number): Promise<Response> {
   const url = new URL(req.url);
+  const db = env.DB;
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+
+  if (url.pathname === '/api/ticket' && req.method === 'POST') {
+    if (env.TICKET_LIMIT && !(await env.TICKET_LIMIT.limit({ key: ipOf(req) })).success) return json({ error: 'slow down' }, 429);
+    const mode = url.searchParams.get('mode') === 'daily' ? 'daily' : 'endless';
+    const day = mode === 'daily' ? utcDay(now) : null;
+    const seed = mode === 'daily' ? dailySeed(day!) : crypto.getRandomValues(new Uint32Array(1))[0];
+    const t: Ticket = { v: 1, mode, day, seed, iat: now, nonce: randomNonce(), build: BUILD_ID };
+    return json({ ticket: await signTicket(t, env.TICKET_SECRET), seed, mode, day, build: BUILD_ID });
+  }
 
   if (url.pathname === '/api/board' && req.method === 'GET') {
     const board = url.searchParams.get('b') ?? '';
@@ -63,40 +152,54 @@ export async function handle(req: Request, db: Db, now = Date.now()): Promise<Re
       .prepare('SELECT name, score, silence, player FROM scores WHERE board = ? ORDER BY score DESC, at ASC LIMIT 50')
       .bind(board)
       .all<{ name: string; score: number; silence: number; player: string }>();
-    const player = url.searchParams.get('p');
+    const player = req.headers.get('x-player');
     const me = validPlayer(player) ? await rankOf(db, board, player) : null;
-    return json(
-      { board, top: top.results.map((r) => ({ name: r.name, score: r.score, silence: r.silence, me: r.player === player })), me },
-      200,
-      { 'cache-control': 'no-store' },
-    );
+    return json({
+      board,
+      top: top.results.map((r) => ({ name: r.name, tag: playerTag(r.player), score: r.score, silence: r.silence, me: r.player === player })),
+      me: me && validPlayer(player) ? { ...me, tag: playerTag(player) } : null,
+    });
   }
 
   if (url.pathname === '/api/score' && req.method === 'POST') {
-    let body: { player?: unknown; name?: unknown; run?: RunRecord };
+    if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return json({ error: 'too large' }, 413);
+    if (env.SCORE_LIMIT && !(await env.SCORE_LIMIT.limit({ key: ipOf(req) })).success) return json({ error: 'slow down' }, 429);
+    const text = await req.text();
+    if (text.length > MAX_BODY) return json({ error: 'too large' }, 413);
+    let body: { player?: unknown; name?: unknown; ticket?: unknown; run?: RunRecord } | null;
     try {
-      const text = await req.text();
-      if (text.length > 200_000) return json({ error: 'too large' }, 413);
       body = JSON.parse(text);
     } catch {
       return json({ error: 'bad json' }, 400);
     }
+    if (!body || typeof body !== 'object') return json({ error: 'bad json' }, 400);
     const { player, run } = body;
     const name = cleanName(body.name);
     if (!validPlayer(player)) return json({ error: 'player' }, 400);
     if (!name) return json({ error: 'name' }, 400);
     if (!run || typeof run !== 'object') return json({ error: 'run' }, 400);
     if (run.build !== BUILD_ID) return json({ error: 'old version', build: BUILD_ID }, 409);
-    if (run.mode === 'daily') {
-      const ok = [utcDay(now), utcDay(now - 864e5)];
-      if (!ok.includes(run.day ?? '') || run.seed !== dailySeed(run.day!)) return json({ error: 'daily' }, 400);
-    } else if (run.mode !== 'endless') return json({ error: 'mode' }, 400);
+
+    const t = await readTicket(body.ticket, env.TICKET_SECRET);
+    if (!t) return json({ error: 'ticket' }, 400);
+    if (t.build !== BUILD_ID) return json({ error: 'old version', build: BUILD_ID }, 409);
+    if (now - t.iat > TICKET_TTL_MS) return json({ error: 'expired' }, 410);
+    if (run.seed !== t.seed || run.mode !== t.mode || (t.mode === 'daily' && run.day !== t.day)) return json({ error: 'ticket' }, 400);
+    if (!Number.isInteger(run.ticks) || now - t.iat < (run.ticks * 1000) / 120 - 2000) return json({ error: 'too fast' }, 400);
+
+    // Spend the ticket before the (expensive) replay, so one ticket can't be replayed in parallel.
+    try {
+      await db.prepare('INSERT INTO tickets (nonce, at) VALUES (?, ?)').bind(t.nonce, now).run();
+    } catch {
+      return json({ error: 'ticket used' }, 409);
+    }
+    if (Math.random() < 0.01) await db.prepare('DELETE FROM tickets WHERE at < ?').bind(now - 2 * TICKET_TTL_MS).run();
 
     const r = replay(run);
     if (!r.ok) return json({ error: 'replay', reason: r.reason }, 422);
 
     const taps = JSON.stringify({ t: run.taps, u: run.unpauses });
-    const boards = boardsFor(run, now);
+    const boards = boardsFor(t);
     await db.batch([
       db.prepare('UPDATE scores SET name = ? WHERE player = ?').bind(name, player),
       ...boards.map((b) =>
@@ -112,7 +215,7 @@ export async function handle(req: Request, db: Db, now = Date.now()): Promise<Re
     ]);
     const ranks: Record<string, unknown> = {};
     for (const b of boards) ranks[b] = await rankOf(db, b, player);
-    return json({ ok: true, score: r.score, ranks });
+    return json({ ok: true, score: r.score, ranks, tag: playerTag(player) });
   }
   return json({ error: 'not found' }, 404);
 }

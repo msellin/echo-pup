@@ -23,6 +23,10 @@ export function replay(rec: RunRecord): ReplayResult {
     }
   }
   if (rec.taps[0] !== 0) return fail('inputs');
+  // Humans can't sustain more than ~10 taps a second, nor two taps in one 8 ms step more than rarely.
+  if (rec.taps.length > rec.ticks / 12 + 20 || rec.unpauses.length > 200) return fail('inputs');
+  let same = 0;
+  for (let i = 1; i < rec.taps.length; i++) if (rec.taps[i] === rec.taps[i - 1] && ++same > 5) return fail('inputs');
 
   const g = new Game(rec.seed);
   g.mode = rec.mode;

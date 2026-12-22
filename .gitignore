@@ -5,3 +5,5 @@ sim/.fairness.cjs
 test/.replay.cjs
 .wrangler/
 test/.api.mjs
+.dev.vars
+test/.unit.cjs

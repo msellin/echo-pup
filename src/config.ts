@@ -29,7 +29,9 @@ export const CFG = {
   ambientR: 40,
 
   reactionS: 0.7,
-  enforceFairness: true, // generator refuses any obstacle that cannot be revealed reactionS before contact (src/fairness.ts)
+  enforceFairness: true,
+  sharpTurn: 160, // a new cave-centre target this far away counts as a sharp turn
+  turnClearFrac: 0.35, // no rock leading edge within this × pingRadius of a sharp turn // generator refuses any obstacle that cannot be revealed reactionS before contact (src/fairness.ts)
   silenceStepS: 0.7,
   maxMult: 5,
 
@@ -57,7 +59,7 @@ export const CFG = {
 };
 export type Cfg = typeof CFG;
 
-export const BUILD_ID = 'proto-4';
+export const BUILD_ID = 'proto-5';
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

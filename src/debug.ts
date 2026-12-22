@@ -53,6 +53,7 @@ export function setupDebug(game: Game) {
     inp.value = String(CFG[key]);
     val.textContent = String(CFG[key]);
     inp.oninput = () => {
+      game.tuned = true;
       CFG[key] = Number(inp.value);
       val.textContent = inp.value;
     };

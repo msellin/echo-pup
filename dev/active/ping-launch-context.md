@@ -29,3 +29,9 @@ Next steps: see ping-launch-tasks.md.
   First-ever write returned a Cloudflare error page once; client keeps + retries such runs.
 - proto-4 = ChatGPT audit fixes (its audit read a stale cached copy; real findings: pause exploit, death labels, generator-level fairness).
 - Next: friends playtest on the live URL; CrazyGames SDK check; `npm run build:itch` for itch.io.
+
+## 2026-12-22 proto-5
+- Reviews: first one partly stale; second ran real attacks. Applied list in dev/active/ping-launch-plan.md Phase 2b.
+- Not applied: limited daily attempts/streaks/glide rewards (after playtest), keeping previous build's replay code
+  (show 'refresh' instead), CrazyGames SDK (next phase). All-time board kept (tickets limit the damage).
+- Secret TICKET_SECRET set on Cloudflare (random, not stored anywhere else; rotating it voids unspent tickets only).

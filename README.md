@@ -9,9 +9,9 @@ npm run dev     # http://localhost:5173 (add ?debug for tuning sliders; D toggle
 npm run build   # dist/index.html — one self-contained file to share (dist/ping-itch.zip for itch.io)
 npm run sim       # simulated playtest: 6 player types x 8 people x 10 runs (people=20, key=value to try settings)
 npm run fairness  # geometric check over 10,000 caves: every obstacle revealable >= 0.7 s before contact
-npm test          # replay check: 60 bot runs replay exactly; edited scores/taps/seeds are rejected
+npm test          # name rules + ISO weeks, 60 bot replays, tamper cases, golden replays (physics change without BUILD_ID bump fails)
 npm run server    # game + leaderboard API + local D1 database on http://localhost:8787 (no Cloudflare account needed)
-npm run test:api  # with `npm run server` running: real HTTP tests of the leaderboard API
+npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks (reused/forged tickets, seed shopping, floods)
 ```
 
 ## Code map
@@ -73,3 +73,20 @@ npm run test:api  # with `npm run server` running: real HTTP tests of the leader
 - Death log: fatal wall is bright / fading / memory / never, plus brightness at impact and ms since last lit; full config per run.
 - Results summary only compares runs of the current build, needs 8 runs for first-vs-last.
 - Collision size documented in docs/design.md (5-unit circle, deliberate graze forgiveness).
+
+## proto-5 (two external red-team reviews applied)
+- **Seed tickets:** the server picks every ranked run's seed and signs it (HMAC, Worker secret `TICKET_SECRET`). A score
+  needs an unused ticket, issued at least as long ago as the run lasted and under 24 h ago. This stops seed shopping,
+  instant offline solving, one run posted under many ids, and re-posting an old run in later weeks. The game fetches
+  the next ticket during the current run, so restarts stay instant; offline runs are played but not ranked.
+- **Rate limits** per IP: 60 tickets/min, 30 scores/min. Errors always return JSON with CORS. Player id travels in a
+  header, never the URL. Each player has a short public tag (#k3f) so copied names can be told apart.
+- **Names:** one shared rule set (src/names.ts) in game and server: accents stripped, look-alike letters mapped, mixed
+  alphabets and invisible characters refused, staff names reserved, short words matched whole (Dickens, Grape OK).
+  A refused name never deletes a run; the game checks the name before saving it.
+- **Fairness:** a ping only counts if its upward kick still lets you pass a ceiling rock; no rock right where a sharp turn
+  bends. 10,000 caves: 0 violations of either rule.
+- **Fixes:** ISO week labels (showed W51 for W52, "W00" on 1 Jan); daily best saved under the run's own day; old browsers
+  (no `roundRect`) no longer freeze at the first death; render interpolation for 120/144 Hz screens; "TAP TO GO" on the
+  retry screen; stale ranks never shown; ?debug-tuned runs not submitted; average multiplier logged (G4 now uses it).
+- **Admin:** hide a cheater: `npx wrangler d1 execute ping --remote --command "DELETE FROM scores WHERE name = '…'"`.

@@ -23,10 +23,10 @@ Judged on 8–10 first-time players, no instructions.
 | G1 | Understands tap = lift + light within 10 s | ≥8 |
 | G2 | Restarts unprompted after first death | ≥6 |
 | G3 | Deaths self-blamed ("I misjudged"), not "couldn't see it" | ≥70% of explained deaths |
-| G4 | Learns silence: median pings/sec in last 3 runs ≥15% below first 3 (players with ≥8 runs) | ≥half of them |
+| G4 | Learns silence: median average multiplier (or longest silence) in last 3 runs ≥15% above first 3 (players with ≥8 runs, same build) | ≥half of them |
 | G5 | Chooses to keep playing: ≥8 runs or ≥3 minutes before stopping | ≥5 |
 
-G4 caveat: longer runs can change ping rate by terrain alone, so compare the same opening 10 s where possible. A lower rate that comes with shorter runs is not learning.
+G4 caveat (changed in proto-5 after review): gravity fixes level flight at about 1 ping/s, so ping rate barely moves even for skilled players. The skill is burst-then-glide (a few quick pings up, then a long glide), which shows up as a higher average multiplier and longer silences, not fewer pings. Ping rate in the opening 10 s is still logged as a secondary signal.
 
 ## 3. Friend playtest protocol
 

@@ -49,6 +49,58 @@ function gapAt(walls: Seg[], x: number): [number, number] {
   return [top, bot];
 }
 
+/**
+ * Does the no-more-ping arc after a ping at (xe, ye) get past a ceiling rock? A ping kicks you up by about
+ * impulse²/2g; if even the lowest path you can take afterwards (not pinging again) hits the rock or the ceiling,
+ * that ping's warning is worthless. Floor contact before the rock means the player must ping again there,
+ * which is a different (later) emission, so it does not count for this one.
+ */
+function arcClears(xe: number, ye: number, parts: Seg[], walls: Seg[], minX: number, maxX: number, r: number): boolean {
+  const dt = 1 / 60;
+  let x = xe;
+  let y = ye;
+  let vy = -CFG.impulse;
+  while (x < maxX) { // walls past the rock may not be generated yet
+    x += speedAt(x) * dt;
+    if (x > maxX) break;
+    vy = Math.min(vy + CFG.gravity * dt, CFG.maxFall);
+    y += vy * dt;
+    const [top, bot] = gapAt(walls, x);
+    if (y - r < top) return false;
+    if (y + r > bot) return false;
+    if (x > minX - 2 * r) for (const p of parts) if (distPS(x, y, p) < r) return false;
+  }
+  return true;
+}
+
+/** The generator's rule: some reachable ping reveals the obstacle reactionS before contact, and (ceiling rocks) its kick still lets you pass. */
+export function isFair(parts: Seg[], segs: Seg[], top: boolean): boolean {
+  const r = CFG.hitR - CFG.wallInset;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (const p of parts) {
+    minX = Math.min(minX, p.minX);
+    maxX = Math.max(maxX, p.maxX);
+  }
+  const contactX = minX - r;
+  const tContact = timeAt(contactX);
+  const lo = Math.max(0, minX - CFG.pingRadius - 20);
+  const walls = segs.filter((s) => s.kind !== 'spike' && s.maxX >= lo && s.minX <= maxX + r + 40);
+  for (let xe = contactX; xe >= lo; xe -= 8) {
+    const [tp, bt] = gapAt(walls, xe);
+    if (!(bt - tp > 2 * r)) continue;
+    for (let k = 8; k >= 0; k--) {
+      const ye = tp + r + ((bt - tp - 2 * r) * k) / 8;
+      let d = Infinity;
+      for (const p of parts) d = Math.min(d, distPS(xe, ye, p));
+      if (d > CFG.pingRadius) continue;
+      if (tContact - (timeAt(xe) + d / CFG.ringSpeed) < CFG.reactionS) continue;
+      if (!top || arcClears(xe, ye, parts, walls, minX, maxX, r)) return true;
+    }
+  }
+  return false;
+}
+
 /** Best possible warning (seconds) for an obstacle made of `parts`, given the walls generated so far. */
 export function bestWarning(parts: Seg[], segs: Seg[]): number {
   const r = CFG.hitR - CFG.wallInset;
