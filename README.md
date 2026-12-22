@@ -136,3 +136,14 @@ title screen says so. Leaderboard names show up in the report if the player set 
   about 10% more rocks. Generation: about 3 ms per rock, 2 ms per frame at p99.9; a 427 s replay takes 0.44 s.
 - `npm run fairness` (2,000 caves, 69,308 rocks, 34,653 ceiling / 34,655 floor): 0 warning fails (worst 1.00 s),
   escape search on 348 rocks: 0 below 0.8 (worst 0.92); wall bend near rocks p99 0.63, max 0.79.
+
+## Bat character + chirp (after proto-7, visual/sound only, same BUILD_ID)
+- The yellow arrow is now a small side-on bat (both Echo Pup visual reviews): yellow body with two ears and an eye,
+  one amber wing (amber is used nowhere else, so it never mixes with wall/hazard colours). The wing beats down 70 ms
+  and back up 110 ms on each ping, is held up while gliding, and beats slowly on the title screen. Death adds two amber
+  wing pieces to the red shards. Collision is unchanged (circle of radius 5 at the body centre); charge ring 16 -> 20.
+  `?arrow` shows the old arrow, for the arrow-vs-bat playtest comparison.
+- Ping sound: a short 2800 -> 1100 Hz chirp over a quieter sonar body (0.35 -> 0.22), 2400 Hz overtone removed,
+  ±3% pitch per tap.
+- Simulated playtest on proto-7 caves, 1,200 runs (6 types x 20 people x 10): first-run survival 26.8 s, unseen
+  deaths 3%, obstacle deaths 51%, 89% reach x3.

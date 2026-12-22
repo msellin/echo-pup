@@ -32,14 +32,15 @@ A new session needs nothing from the old conversation: everything that matters i
      (Echo Escape) has a "Bat Pup" character; "Echo Pup" is also a creature name in Slime RNG. Not a store/trademark
      clash, but check App Store, Google Play, Steam, trademarks and domain before committing.
    - Cheap test from both reviews: show 5+ strangers the name only, ask "what kind of game is this?"
-2. **Bat character (both visual reviews agree; do it whatever the name):** replace the yellow arrow with a small
+2. **DONE (2026-12-22): bat character** (README "Bat character + chirp"; shape got two ears + a taller wing after a
+   size test, because the one-ear version read as a bird). Original spec, for reference: replace the yellow arrow with a small
    side-on bat. Use review 1's "Dart Pup" spec: body `#FFF04D`, one amber wing `#FF9F1C` (amber only on the bat;
    do NOT use cyan for the wing — cyan means wall), ~31 units long, wing flap on tap (down 0–70 ms, up 70–180 ms),
    wing flat on glide, 50 ms freeze then shards on death. Collision stays the circle of radius 5; ring still
    emitted from the body centre; charge-ring base radius 16 -> 20. Draw it at real size (12–26 px) before judging.
    Body points (facing right): (13,1) (7,-4) (2,-13) (0,-4) (-8,1) (0,5) (7,5); wing (5,-2) (-8,-9) (-18,-5)
    curve to (-13,2) curve to (-5,4). Pure rendering change: no BUILD_ID bump needed.
-3. **Chirp sound:** add a short chirp before the existing ping (sine 2800->1100 Hz over 60 ms, peak 0.16), lower the
+3. **DONE: chirp sound.** Spec was: add a short chirp before the existing ping (sine 2800->1100 Hz over 60 ms, peak 0.16), lower the
    current ping body to peak 0.22, drop the 2400 Hz overtone, ±3% pitch per tap. No cute squeak, no death squeal.
 4. **Title roost:** bat hangs upside down on the title screen; first tap drops it into flight (<200 ms).
 5. **After the name:** rename title, meta + Open Graph/Twitter tags, 1200x630 share image (bat + ring left, title
@@ -49,6 +50,13 @@ A new session needs nothing from the old conversation: everything that matters i
 7. **CrazyGames SDK build** (`PING_TELEMETRY=off`), requirements check, upload. Poki later. Mobile after web traction.
 8. Deferred until playtest data: daily attempts limit, streaks, glide rewards, best-run marker, cave dust.
    Avoid: collectibles, other bats in play, story, permanent light (both reviews: they break the core mechanic).
+
+## Real players so far (live stats, proto-7)
+- "Martin": 1 run, 119 s, 2,284 points. #bh2dmq (a friend on a phone, in Messenger's in-app browser, screen video
+  2026-12-22): 2 short runs, best 32. Died falling to the floor after holding x2 silence ~1.8 s; the cave and the
+  death were visible on screen (a fair, self-inflicted death). Their earlier best was 257.
+- Tagline idea for the title screen / share image / meta description (owner to pick): "Ping to see. The dark comes
+  back." (sells the fading cave); alternatives "Stay silent. Fly blind.", "The less you tap, the more you score."
 
 ## Review prompts
 `docs/review-prompts.md`: Echo Pup visuals, UX/game feel, engagement/portal readiness. Earlier red-team prompts and

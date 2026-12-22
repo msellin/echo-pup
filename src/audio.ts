@@ -47,8 +47,10 @@ function tone(type: OscillatorType, f0: number, f1: number, dur: number, peak: n
 
 export const sfx = {
   ping(nearest: number | null) {
-    tone('sine', 1200, 600, 0.18, 0.35, 0.005, 0.25);
-    tone('sine', 2400, 1200, 0.18, 0.1, 0.005, 0.25);
+    // Bat chirp (short, click-like, not a squeak) on top of a quieter sonar body; ±3% pitch so it never drones.
+    const p = 1 + (Math.random() - 0.5) * 0.06;
+    tone('sine', 2800 * p, 1100 * p, 0.06, 0.16, 0.002, 0.08);
+    tone('sine', 1200 * p, 600 * p, 0.18, 0.22, 0.005, 0.25);
     if (nearest !== null) {
       const f = 400 + 800 * (1 - nearest / CFG.pingRadius);
       const delay = Math.min(0.5, (2 * nearest) / CFG.ringSpeed);

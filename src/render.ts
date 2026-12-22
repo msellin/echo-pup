@@ -3,6 +3,8 @@ import { Seg, distPS } from './cave';
 import { Game } from './game';
 
 // Palette and timings: docs/design.md, upgraded per docs/visual-review.md (items noted as V1..V13).
+/** ?arrow shows the original arrow instead of the bat (for the arrow-vs-bat playtest comparison). */
+const ARROW = typeof location !== 'undefined' && new URLSearchParams(location.search).has('arrow');
 const COL = {
   wall: '#00F5FF',
   wallMemory: '#1E6BFF', // V3: memory fades to deep blue
@@ -12,6 +14,7 @@ const COL = {
   player: '#FFF04D',
   ring: '#CFFFFF',
   death: '#FF2D55',
+  wing: '#FF9F1C', // amber: used only on the bat, so it never mixes with wall/hazard colours
   hud: '#FFFFFF',
   hud2: '#9AA4AD',
   green: '#39FF14',
@@ -421,6 +424,7 @@ export class Renderer {
       ctx.lineWidth = 3 / sc;
       ctx.globalAlpha = 1 - t / 0.3;
       for (let i = 0; i < 14; i++) {
+        ctx.strokeStyle = i < 2 && !ARROW ? COL.wing : COL.death; // two wing pieces
         const h = Math.sin(g.deadAt * 97 + i * 12.9898) * 43758.5453;
         const rnd = h - Math.floor(h);
         const a = (i / 14) * Math.PI * 2 + rnd;
@@ -456,7 +460,7 @@ export class Renderer {
     ctx.strokeStyle = g.mult >= 3 ? COL.green : COL.player;
     ctx.lineWidth = 6 / sc;
     ctx.beginPath();
-    ctx.arc(this.ix, this.iy, 16 + 2 * (g.mult - 1), 0, Math.PI * 2);
+    ctx.arc(this.ix, this.iy, (ARROW ? 16 : 20) + 2 * (g.mult - 1), 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
 
@@ -467,15 +471,63 @@ export class Renderer {
     ctx.translate(this.ix, this.iy);
     ctx.rotate(tilt);
     ctx.scale(pop, pop);
-    ctx.fillStyle = g.lastPingAt >= 0 && sincePing < 0.06 ? '#FFFFFF' : COL.player;
+    const flash = g.lastPingAt >= 0 && sincePing < 0.06;
+    if (ARROW) {
+      ctx.fillStyle = flash ? '#FFFFFF' : COL.player;
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(-9, -8);
+      ctx.lineTo(-5, 0);
+      ctx.lineTo(-9, 8);
+      ctx.closePath();
+      ctx.fill();
+    } else this.drawBat(g, sincePing, flash);
+    ctx.restore();
+  }
+
+  /** The bat (visual review "Dart Pup", with two ears and a taller wing so it reads as a bat, not a bird): side-on, one amber wing. Purely visual; collision stays a
+   *  circle of radius hitR - wallInset at the body centre, and pings still start from the centre. */
+  private drawBat(g: Game, sincePing: number, flash: boolean) {
+    const ctx = this.ctx;
+    // Wing height factor: 1 = held up (glide), negative = pushed down below the body.
+    let f = 1;
+    if (g.phase === 'run' && g.lastPingAt >= 0 && sincePing < 0.18) {
+      f = sincePing < 0.07 ? 1 - 1.7 * (sincePing / 0.07) : -0.7 + 1.7 * ((sincePing - 0.07) / 0.11); // down 70 ms, up 110 ms
+    } else if (g.phase !== 'run') {
+      f = 1 - 0.33 * (0.5 + 0.5 * Math.sin((g.time * Math.PI * 2) / 1.2)); // idle: slow ±3-unit beat
+    }
+    ctx.save();
+    ctx.translate(0, -2);
+    ctx.scale(1, f);
+    ctx.translate(0, 2);
+    ctx.fillStyle = flash ? '#FFFFFF' : COL.wing;
     ctx.beginPath();
-    ctx.moveTo(12, 0);
-    ctx.lineTo(-9, -8);
-    ctx.lineTo(-5, 0);
-    ctx.lineTo(-9, 8);
+    ctx.moveTo(4, -2);
+    ctx.lineTo(-2, -16);
+    ctx.lineTo(-16, -12);
+    ctx.quadraticCurveTo(-13, -8, -12, -4); // three scallops on the trailing edge
+    ctx.quadraticCurveTo(-9, -6, -7, -1);
+    ctx.quadraticCurveTo(-4, -3, -2, 2);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+    ctx.fillStyle = flash ? '#FFFFFF' : COL.player;
+    ctx.beginPath();
+    ctx.moveTo(13, 1); // snout
+    ctx.lineTo(8, -4);
+    ctx.lineTo(7, -11); // front ear
+    ctx.lineTo(4, -5);
+    ctx.lineTo(1, -11); // back ear
+    ctx.lineTo(0, -4);
+    ctx.lineTo(-8, 1);
+    ctx.lineTo(-2, 5);
+    ctx.lineTo(7, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(7.5, -0.5, 1.3, 0, Math.PI * 2); // eye
+    ctx.fill();
   }
 
   private text(s: string, x: number, y: number, px: number, color: string, align: CanvasTextAlign = 'center', alpha = 1) {
