@@ -15,7 +15,7 @@ const template = fs
 // Leaderboard API base: '' = same origin (game served by the Cloudflare Worker), 'off' = no leaderboard,
 // or a full URL for builds hosted elsewhere (itch.io, CrazyGames): PING_API=https://... npm run build
 const api = process.env.PING_API ?? (serve ? 'http://localhost:8787' : '');
-const opts = { entryPoints: ['src/main.ts'], bundle: true, format: 'iife', target: 'es2019', minify: !serve, define: { __API__: JSON.stringify(api), __TELEMETRY__: JSON.stringify(process.env.PING_TELEMETRY ?? 'on'), __PORTAL__: JSON.stringify(portal) } };
+const opts = { entryPoints: ['src/main.ts'], bundle: true, format: 'iife', target: 'es2019', minify: !serve, define: { __API__: JSON.stringify(api), __TELEMETRY__: JSON.stringify(process.env.PING_TELEMETRY ?? 'on'), __PORTAL__: JSON.stringify(portal), __ADS__: JSON.stringify(process.env.PING_ADS ?? 'off') } };
 
 if (serve) {
   fs.mkdirSync('www', { recursive: true });

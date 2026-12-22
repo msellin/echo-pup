@@ -1,6 +1,6 @@
 import { CFG } from './config';
 import { muted, sfx, toggleMute, unlockAudio } from './audio';
-import { PORTAL, adPlaying, initPortal, portalRunEnd, portalRunStart } from './portal';
+import { PORTAL, adPlaying, initPortal, portalPause, portalRunEnd, portalRunStart } from './portal';
 import { setupDebug } from './debug';
 import { Game } from './game';
 import { Renderer } from './render';
@@ -136,7 +136,10 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // Pause when the tab is hidden; the next tap only unpauses.
 const pause = () => {
-  if (game.phase === 'run') game.paused = true;
+  if (game.phase === 'run') {
+    game.paused = true;
+    portalPause();
+  }
 };
 document.addEventListener('visibilitychange', () => document.hidden && pause());
 window.addEventListener('blur', pause);

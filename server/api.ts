@@ -6,7 +6,7 @@
 //     ticket. A score needs that player's unused ticket, issued at least as long ago as the run lasted, < 24 h ago.
 //     Only the newest 3 open tickets per player and 8 per IP (per mode) stay valid, so few can be solved in parallel.
 //  2. Replay: the server re-simulates the taps with the game's own code and stores only the score it computes.
-//  3. Per-IP rate limits, and at most 300 accepted scores per IP per day.
+//  3. Per-IP rate limits, and at most 1000 accepted scores per IP per day (shared networks).
 // NOT prevented: someone who waits out a ticket's run length can solve that cave offline. Review the top by hand.
 import { BUILD_ID } from '../src/config';
 import { RunRecord } from '../src/game';
@@ -40,8 +40,8 @@ export interface Env {
 
 const TICKET_TTL_MS = 24 * 3600 * 1000;
 const OPEN_PER_PLAYER = 3; // per mode: the run being played, the next one fetched ahead, one spare (second tab)
-const OPEN_PER_IP = 8; // per mode
-const SCORES_PER_IP_DAY = 300;
+const OPEN_PER_IP = 64; // per mode; a gym or office shares one IP (owner 2026-12-22: 8 dropped honest scores from ~5 phones)
+const SCORES_PER_IP_DAY = 1000; // shared Wi-Fi: ~30 players x ~30 runs
 const RUNLOG_PER_IP_DAY = 400;
 const DAY_MS = 864e5;
 const MAX_BODY = 100_000;

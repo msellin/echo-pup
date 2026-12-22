@@ -105,9 +105,10 @@ check(page.ok && (await page.text()).includes('<canvas'), 'game page served');
 
 // 10. Rate limits: tickets (60/min) and board reads (120/min) per IP.
 let limited = 0;
-for (let i = 0; i < 75; i++) if ((await fetch(`${BASE}/api/ticket?mode=endless`, { method: 'POST', headers: { 'x-player': id() } })).status === 429) limited++;
-check(limited > 0, '75 tickets in a burst, none limited');
-const reads = await Promise.all(Array.from({ length: 160 }, () => fetch(`${BASE}/api/board?b=all`).then((r) => r.status)));
-check(reads.includes(429), '160 board reads in a burst, none limited');
-console.log(`api: ${fails} failures (rate-limited ${limited}/75 tickets, ${reads.filter((s) => s === 429).length}/160 board reads)`);
+for (let i = 0; i < 260; i++) if ((await fetch(`${BASE}/api/ticket?mode=endless`, { method: 'POST', headers: { 'x-player': id() } })).status === 429) limited++;
+check(limited > 0, '260 tickets in a burst, none limited');
+const reads: number[] = [];
+for (let b = 0; b < 6; b++) reads.push(...(await Promise.all(Array.from({ length: 100 }, () => fetch(`${BASE}/api/board?b=all`).then((r) => r.status))))); // 600 > the 480/min limit
+check(reads.includes(429), '600 board reads in a burst, none limited');
+console.log(`api: ${fails} failures (rate-limited ${limited}/260 tickets, ${reads.filter((s) => s === 429).length}/600 board reads)`);
 process.exit(fails ? 1 : 0);

@@ -181,3 +181,12 @@ title screen says so. Leaderboard names show up in the report if the player set 
 - Touch screens held upright show "↻ Turn your screen sideways to see further ahead" under the tagline for the first
   5 visits (landscape shows more cave ahead). Detected with the `(pointer: coarse)` media query, as CrazyGames asks.
   Checked by eye: phone 375x812 upright, tablet 768x1024 upright (title + mid-run), 1024x768 sideways.
+
+## Shared networks and CrazyGames Basic Launch (2026-12-22, from the review round)
+- Shared Wi-Fi (gym, office): open run tickets per IP 8 → 64, accepted scores per IP per day 300 → 1000, per-minute
+  limits about 4× (wrangler.toml). Reviews measured honest scores dropped as "expired" from ~5 phones on one network.
+  The per-player limit of 3 open tickets is unchanged.
+- CrazyGames build: no ad requests unless built with `PING_ADS=on` (Basic Launch has ads off). The ad counter now
+  counts from the request. Pausing mid-run sends `gameplayStop` (`portalPause`); the resume tap sends the start
+  again. Their SDK delays a start that comes within 1 s of a stop.
+

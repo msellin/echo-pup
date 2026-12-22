@@ -5,6 +5,10 @@
 import { setForcedMute } from './audio';
 
 declare const __PORTAL__: string;
+declare const __ADS__: string;
+/** Ads only in a Full Launch build (PING_ADS=on). CrazyGames Basic Launch has ads off, and asking anyway would
+ *  lock input on each death until the SDK answers. */
+const ADS = __ADS__ === 'on';
 export const PORTAL = __PORTAL__;
 
 type Sdk = {
@@ -67,6 +71,18 @@ function startNow() {
   }
 }
 
+/** The game paused mid-run (tab hidden): CrazyGames wants a stop on every break. The next tap resumes the run, and
+ *  main.ts then calls portalRunStart, which sends the start again. */
+export function portalPause() {
+  if (!sdk || !playing) return;
+  playing = false;
+  try {
+    sdk.game.gameplayStop();
+  } catch {
+    /* ignore */
+  }
+}
+
 /** A run ended. Every few runs, ask for a midgame ad on the death screen (CrazyGames decides the real frequency). */
 export function portalRunEnd() {
   wantPlaying = false;
@@ -77,7 +93,9 @@ export function portalRunEnd() {
   } catch {
     /* ignore */
   }
+  if (!ADS) return;
   if (++runsSinceAd < 3) return; // let a new player get some play in before any ad
+  runsSinceAd = 0; // count from the request, so a refused ad doesn't make every later death ask again
   const done = () => {
     adOn = false;
     adPending = false;
@@ -92,7 +110,6 @@ export function portalRunEnd() {
     sdk.ad.requestAd('midgame', {
       adStarted: () => {
         adOn = true;
-        runsSinceAd = 0;
         applyMute();
       },
       adFinished: done,
