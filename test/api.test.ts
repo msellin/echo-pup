@@ -96,10 +96,11 @@ check(okB.ok && okB.bot === true && Object.values(okB.ranks).every((r) => r === 
 const b1 = await board();
 check(!b1.top.some((r) => r.me) && b1.me === null, 'scripted run is ranked');
 // Without the flag, but the play stats of that run name a made-up input (a page that was already open).
-await fetch(`${BASE}/api/run`, { method: 'POST', body: JSON.stringify({ player: pb, log: { session: 'abc123', run: 1, build: runL.build, input: 'script', score: runL.score } }) });
-const okL = await (await post({ player: pb, name: 'Robot', ticket: tl.ticket, run: runL })).json();
+await fetch(`${BASE}/api/run`, { method: 'POST', body: JSON.stringify({ player: id(), log: { session: 'abc123', run: 1, build: runL.build, input: 'script', score: runL.score, durS: +(runL.ticks / 120).toFixed(1) } }) });
+// The name trick: ticket taken as one player, played as a second, submitted as a third.
+const okL = await (await post({ player: id(), by: pb, name: 'Robot 2', ticket: tl.ticket, run: runL })).json();
 check(okL.ok && okL.bot === true, `run logged as scripted: ${JSON.stringify(okL)}`);
-await fetch(`${BASE}/api/run`, { method: 'POST', body: JSON.stringify({ player: pb, log: { session: 'abc123', run: 1, build: runH.build, input: 'touch', score: runH.score } }) });
+await fetch(`${BASE}/api/run`, { method: 'POST', body: JSON.stringify({ player: pb, log: { session: 'abc123', run: 1, build: runH.build, input: 'touch', score: runH.score, durS: +(runH.ticks / 120).toFixed(1) } }) });
 const okH = await (await post({ player: pb, name: 'Robot', ticket: th.ticket, run: runH })).json();
 check(okH.ok && !okH.bot && okH.ranks.all?.rank > 0 && okH.ranks.all?.score === runH.score, `hand-played run after a bot run: ${JSON.stringify(okH)}`);
 

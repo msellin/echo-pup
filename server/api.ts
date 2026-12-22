@@ -173,15 +173,16 @@ async function rankOf(db: Db, board: string, player: string, now: number) {
   return { rank, score: me.score, total: Math.max(rank, (await topOf(db, board, now)).total) };
 }
 
-/** Did the play stats of this very run (same player and score, last 2 h) name an input no browser uses? Covers pages that
- *  were already open, and scripts that send their taps with a made-up pointer type. */
-async function scriptedRun(db: Db, player: string, score: number, now: number) {
+/** Do the play stats of this very run name an input no browser uses? Covers pages that were already open, and scripts that
+ *  send their taps with a made-up pointer type. Matched by connection, score and length, not by player: a bot can take its
+ *  ticket, play and submit under three different names (2026-12-22, "KaiAI"). */
+async function scriptedRun(db: Db, ip: string, run: RunRecord, now: number) {
   const r = await db
     .prepare(
-      `SELECT 1 AS n FROM runlog WHERE player = ? AND at > ? AND json_extract(data, '$.score') = ?
+      `SELECT 1 AS n FROM runlog WHERE ip = ? AND at > ? AND json_extract(data, '$.score') = ? AND abs(json_extract(data, '$.durS') - ?) < 0.3
        AND json_extract(data, '$.input') NOT IN ('touch', 'mouse', 'pen', 'keyboard', 'pointer') LIMIT 1`,
     )
-    .bind(player, now - 2 * 3600_000, score)
+    .bind(ip, now - DAY_MS, run.score, run.ticks / 120)
     .first<{ n: number }>();
   return !!r;
 }
@@ -279,7 +280,8 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     const row = await db.prepare('SELECT used_at, used_by, void FROM issued WHERE nonce = ?').bind(t.nonce).first<{ used_at: number | null; used_by: string | null; void: number }>();
     if (!row) return json({ error: 'ticket' }, 400);
     const boards = boardsFor(t);
-    const bot = run.auto === true || (await scriptedRun(db, t.p, run.score, now)) ? 1 : 0;
+    const ip = await ipHash(req, env.TICKET_SECRET);
+    const bot = run.auto === true || (await scriptedRun(db, ip, run, now)) ? 1 : 0;
     const done = async () => {
       const ranks: Record<string, unknown> = {};
       for (const b of boards) ranks[b] = await rankOf(db, b, player, now);
@@ -287,7 +289,6 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     };
     if (row.used_at !== null) return row.used_by === player ? done() : json({ error: 'ticket used' }, 409); // a retry after a lost reply
     if (row.void) return json({ error: 'expired' }, 410);
-    const ip = await ipHash(req, env.TICKET_SECRET);
     const today = await db.prepare('SELECT COUNT(*) AS n FROM issued WHERE ip = ? AND used_at > ?').bind(ip, now - DAY_MS).first<{ n: number }>();
     if ((today?.n ?? 0) >= SCORES_PER_IP_DAY) return json({ error: 'slow down' }, 429);
 
