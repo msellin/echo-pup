@@ -9,12 +9,13 @@
   field), group boards `/g/<code>` + challenge links `/c/<id>` + Share, UX review fixes (docs/ux-review-merged.md),
   visual polish (filled hatched rocks that follow the wall, soft light edge, bigger death/new best), first-run rescue
   (30% clock until the 2nd tap; docs/sim-opening-rescue.md). `safeStartX` stays 1600 (owner decision).
-- DONE (not merged): second polish review, commit 90f3d34 on local branch `refs/heads/claude/polish-review-2095e3`:
-  `docs/polish-review-2.md`, 102 screenshots + gallery HTML in `docs/polish-review-2/`. Gallery artifact (old account):
-  https://claude.ai/artifact/ENMqr19XWVM3QPCdb8BCai. Verdict ~70% finished; top 10 must-haves (5-7 days): HTML death
-  panel 2.0, one display font + size scale, title redesign, screen transitions, SVG icons, HUD unit, circular light
-  falloff, sound pass, leaderboard redesign, first-run ceiling hint. Bots: all first-timer deaths were ceiling hits.
-  Owner to pick items; merge the branch only on the owner's OK.
+- DONE and LIVE (995a307, Worker f9dbbfc7): polish review 2 (`docs/polish-review-2.md`) merged and all 10 must-haves
+  built: death panel, Chakra Petch font, title, transitions, SVG icons, HUD, round light, sound, leaderboard, ceiling hint.
+  No session is running. Not checked: sound by ear, a real phone, reduced motion by eye.
+- Next ideas the owner raised: smoother cave lines (round the drawn corners only; collision lines stay), more graphic
+  detail (depth layers, bat detail). "Should"/"later" lists are in docs/polish-review-2.md.
+- Owner's duplicate "Margus" rows (new-address player tquqd6…) deleted 2026-12-22; the kept rows belong to the
+  old-address id xmw9ra…, so his next ranked run from the new address adds a second Margus again unless ids are merged.
 - Owner's view: NOT production-ready yet, "feels raw". Next: owner picks polish items from that review -> build ->
   friends test round -> CrazyGames prep (videos, load recheck, store texts, covers, zip) -> owner submits Basic Launch.
 - CrazyGames: owner created the developer account. Owner still to do: profile + payout/tax, exclusivity decision
