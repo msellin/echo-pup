@@ -1,0 +1,89 @@
+import { CFG } from './config';
+import { muted, sfx, toggleMute, unlockAudio } from './audio';
+import { setupDebug } from './debug';
+import { Game } from './game';
+import { Renderer } from './render';
+import { copyResults } from './stats';
+
+const canvas = document.getElementById('c') as HTMLCanvasElement;
+const game = new Game();
+const renderer = new Renderer(canvas);
+const debug = setupDebug(game);
+(window as unknown as { __ping: Game }).__ping = game; // for console debugging
+const debugAllowed = new URLSearchParams(location.search).has('debug');
+if (debugAllowed) debug.toggle();
+
+game.onPing = (nearest) => sfx.ping(nearest);
+game.onMultUp = (m) => sfx.multUp(m);
+game.onDeath = () => sfx.death();
+game.onNewBest = () => sfx.newBest();
+
+// --- DOM buttons: mute (always) and "Copy my results" (death screen) ---
+const muteBtn = document.getElementById('mute') as HTMLButtonElement;
+const copyBtn = document.getElementById('copy') as HTMLButtonElement;
+const setMuteLabel = () => (muteBtn.textContent = muted ? '🔇' : '🔊');
+setMuteLabel();
+for (const b of [muteBtn, copyBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
+muteBtn.addEventListener('click', () => {
+  unlockAudio();
+  toggleMute();
+  setMuteLabel();
+});
+copyBtn.addEventListener('click', async () => {
+  const ok = await copyResults();
+  copyBtn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+  setTimeout(() => (copyBtn.textContent = 'Copy my results'), 1500);
+});
+
+// --- Input: pointerdown covers mouse, touch and pen without double-firing ---
+function act(type: string) {
+  unlockAudio();
+  game.inputType = type;
+  game.input();
+}
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  act(e.pointerType || 'pointer');
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter') {
+    e.preventDefault();
+    if (!e.repeat) act('keyboard');
+  } else if (debugAllowed && (e.code === 'KeyD' || e.code === 'Backquote')) {
+    debug.toggle();
+  } else if (e.code === 'KeyM') {
+    toggleMute();
+    setMuteLabel();
+  }
+});
+// iOS treats only the end of a touch as a user activation, so unlock audio there too.
+canvas.addEventListener('pointerup', () => unlockAudio());
+canvas.addEventListener('touchend', () => unlockAudio());
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Pause when the tab is hidden; the next tap only unpauses.
+const pause = () => {
+  if (game.phase === 'run') game.paused = true;
+};
+document.addEventListener('visibilitychange', () => document.hidden && pause());
+window.addEventListener('blur', pause);
+
+// --- Fixed-step loop: identical physics at 60 and 120 Hz ---
+const STEP = 1 / 120;
+let acc = 0;
+let last = performance.now();
+function frame(now: number) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  acc += dt;
+  while (acc >= STEP) {
+    game.update(STEP);
+    acc -= STEP;
+  }
+  renderer.draw(game);
+  debug.tick();
+  const showCopy = game.phase === 'dead' && game.time - game.deadAt >= 0.8;
+  copyBtn.style.display = showCopy ? 'block' : 'none';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

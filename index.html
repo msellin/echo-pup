@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <title>PING</title>
+    <meta name="claude:search" content="A one-button arcade game prototype set in a dark cave. Each tap sends a sonar ping that briefly lights the cave walls as neon outlines and also lifts you upward, so you choose between seeing and keeping your line. Black screen, cyan vector lines, synth sounds, like a sonar take on one-tap flying games." />
+    <style>
+      :root { --sat: env(safe-area-inset-top); --sar: env(safe-area-inset-right); }
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
+      body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+      canvas { display: block; touch-action: none; }
+      button { font: 600 14px system-ui, -apple-system, sans-serif; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; touch-action: manipulation; cursor: pointer; }
+      #mute { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 44px; height: 44px; font-size: 18px; opacity: .6; }
+      #copy { position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); padding: 10px 16px; display: none; opacity: .7; }
+      #debug { position: fixed; top: 8px; left: 8px; z-index: 10; background: rgba(0,0,0,.85); color: #9aa4ad; font: 12px ui-monospace, Menlo, monospace; padding: 8px; border: 1px solid #333; border-radius: 6px; max-height: 90vh; overflow: auto; }
+      #debug label { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin: 3px 0; }
+      #debug input[type=range] { width: 120px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <button id="mute" aria-label="Mute"></button>
+    <button id="copy">Copy my results</button>
+    <!--GAME-->
+  </body>
+</html>
