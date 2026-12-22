@@ -3,6 +3,7 @@
 //
 // Links and groups only on our own site and itch (PORTAL === ''): portals forbid links off their site and Poki blocks
 // external requests, so there Share copies text without our URL and no group UI is shown.
+import { ICON } from './icons';
 import { Game } from './game';
 import { PORTAL } from './portal';
 import { API, flushPending, getName, playerId, setName } from './net';
@@ -152,7 +153,7 @@ const CSS = `
 @media (orientation: landscape) and (max-height: 520px) { #gt { top: calc(18px + env(safe-area-inset-top)); max-width: calc(100vw - 300px); } }
 #gt.done { background: #39FF14; box-shadow: 0 0 14px rgba(57,255,20,.55); }
 #gt.info { color: #fff; background: rgba(20,30,36,.92); box-shadow: none; border: 1px solid rgba(255,255,255,.3); }
-#glb { display: block; margin: 0 14px 8px; padding: 9px 10px; font-size: 14px; color: #00F5FF; background: transparent; border: 1px solid rgba(0,245,255,.55); }
+#glb { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 14px 8px; padding: 9px 10px; font-size: 14px; color: #00F5FF; background: transparent; border: 1px solid rgba(0,245,255,.55); }
 `;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = (n: number) => Math.floor(n).toLocaleString('en-US');
@@ -167,7 +168,7 @@ const isOpen = () => panel?.classList.contains('open');
 export const groupsOpen = () => !!isOpen();
 
 function openPanel(html: string) {
-  box.innerHTML = `<button class="x" aria-label="Close">✕</button>${html}`;
+  box.innerHTML = `<button class="x ib" aria-label="Close">${ICON.close}</button>${html}`;
   box.querySelector('.x')!.addEventListener('click', closePanel);
   panel.classList.add('open');
 }
@@ -465,12 +466,13 @@ function showText(text: string) {
 }
 /** The Share button (death screen, every mode): native share sheet, else clipboard, else a text box to copy from. */
 export async function shareRun(btn: HTMLButtonElement) {
-  const label = btn.textContent;
-  btn.textContent = '…';
+  const el = btn.querySelector<HTMLElement>('.lbl') ?? btn; // the label next to an icon, if there is one
+  const label = el.textContent;
+  el.textContent = '…';
   const text = await shareText();
   const done = (t: string) => {
-    btn.textContent = t;
-    setTimeout(() => (btn.textContent = label), 1500);
+    el.textContent = t;
+    setTimeout(() => (el.textContent = label), 1500);
   };
   if (linksOn && typeof navigator.share === 'function') {
     try {
@@ -533,7 +535,11 @@ export function setupGroups(g: Game) {
     const label = () => {
       const mine = myGroup();
       const p = pendingInvite();
-      b.textContent = mine ? `👥 ${mine.name}: group board` : p ? `👥 Join ${p.name}` : '👥 Make a group board (gym, office, friends)';
+      const text = mine ? `${mine.name}: group board` : p ? `Join ${p.name}` : 'Make a group board (gym, office, friends)';
+      if (b.dataset.text !== text) {
+        b.dataset.text = text;
+        b.innerHTML = `${ICON.group}<span>${esc(text)}</span>`;
+      }
     };
     label();
     lbPanel.insertBefore(b, lbPanel.querySelector(':scope > .notice')); // under the list: the board comes first

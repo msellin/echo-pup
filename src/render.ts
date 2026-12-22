@@ -21,7 +21,9 @@ const COL = {
   green: '#39FF14',
 };
 const LEVELS = 10;
-const FONT = (px: number, w = 700) => `${w} ${px}px system-ui, -apple-system, Segoe UI, sans-serif`;
+// Type system (docs/design.md §4b): one display font, Chakra Petch 600/700, inlined by build.mjs; sizes from the scale
+// 12 / 14 / 16 / 20 / 28 / 40 / 64 (the CSS variables --fs-*). The fallbacks cover the first frames before it loads.
+const FONT = (px: number, w = 700) => `${w} ${px}px "Chakra Petch", system-ui, -apple-system, "Segoe UI", sans-serif`;
 
 function hex(c: string): [number, number, number] {
   return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
@@ -189,6 +191,7 @@ export class Renderer {
     this.ix = live ? g.prevPx + (g.px - g.prevPx) * alpha : g.px;
     this.iy = live ? g.prevPy + (g.py - g.prevPy) * alpha : g.py;
     this.calm = !!this.motionQuery?.matches;
+    this.beginTransitions(g);
     if (g.phase !== 'dead') this.prevBest = g.best.score;
     const ctx = this.ctx;
     const dpr = this.dpr;
@@ -366,6 +369,7 @@ export class Renderer {
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawHud(g);
+    this.drawTransitions(g);
   }
 
   /** Fill one rock exactly between its outline and the wall it stands on (the wall's own vertices, walked back), so the
@@ -835,130 +839,137 @@ export class Renderer {
     else this.text('PAUSED · TAP TO RESUME', this.cssW / 2, this.cssH / 2 - 90, 18, COL.hud);
   }
 
-  // V11 death panel: dark plate behind the block, score counts up, pulsing retry.
-  private drawDeathPanel(g: Game, score: number, top: number, portrait: boolean) {
-    const t = g.time - g.deadAt;
-    if (t < CFG.deathLockS) return;
+
+  // Death panel 2.0 (docs/design.md §3): the panel itself is HTML (src/deathpanel.ts). The canvas only places it, so it
+  // never covers the fatal rock or wall piece and the bat. deathpanel.ts sets deathBox (its size) and reads deathAt.
+  deathBox: { w: number; h: number } | null = null;
+  deathAt: { x: number; y: number } | null = null;
+  /** The best before the current run (g.best already includes the score once dead). */
+  get bestBefore() {
+    return this.prevBest;
+  }
+  private drawDeathPanel(g: Game, _score: number, top: number, portrait: boolean) {
+    const box = this.deathBox;
+    if (!box || g.time - g.deadAt < CFG.deathLockS) return;
     const W = this.cssW;
     const H = this.cssH;
-    const ctx = this.ctx;
-    const isBest = g.lastRunNewBest && this.prevBest > 0 && score >= 100;
-    // Big screens (desktop, tablet landscape): larger type, so the panel doesn't shrink to a dot in the middle.
-    const k = W >= 900 && H >= 640 ? 1.3 : 1;
-    const fs = Math.round(14 * k);
-    const maxW = Math.min(Math.round(340 * k), W - 32);
-
+    const pw = Math.min(box.w, W - 16);
+    const ph = box.h;
     const hit = g.hitSeg;
-    const reason = hit ? (hit.kind === 'spike' ? 'HIT A ROCK' : hit.kind === 'ceiling' ? 'TOO HIGH' : 'TOO LOW') : g.py < CFG.worldH / 2 ? 'TOO HIGH' : 'TOO LOW';
-    // A new best leads with the good news; the cause of death steps back to grey.
-    const rows: [string, string][] = isBest ? [[`NEW BEST +${score - this.prevBest}`, COL.green], [reason, COL.hud2]] : [[reason, COL.death]];
-    const target = g.mode === 'daily' ? this.challenge() : null; // a friend's challenge link: their score is the goal
-    const short = this.prevBest - score;
-    if (target) {
-      if (score > target.score) rows.push([`You beat ${target.name}'s ${target.score} ✓`, COL.green]);
-      else if (score === target.score) rows.push([`Tied with ${target.name}'s ${target.score}`, COL.hud]);
-      else rows.push([`${target.score - score} short of ${target.name}'s ${target.score}`, COL.hud]);
-    } else if (!isBest) {
-      if (short > 0 && short <= this.prevBest * 0.25) rows.push([`${short} short of your best`, COL.hud]);
-      else if (this.prevBest > 0) rows.push([`BEST ${g.best.score}`, COL.hud2]);
-    }
-    rows.push([`longest silence ${g.longestSilence.toFixed(1)}s`, COL.hud2]);
-    if (g.mode === 'daily') rows.push([this.nextCave(), COL.hud2]);
-    if (this.rankLine) for (const line of this.wrap(this.rankLine, maxW - 24, fs)) rows.push([line, COL.player]);
-
-    ctx.font = FONT(fs);
-    const widest = Math.max(...rows.map((r) => ctx.measureText(r[0]).width));
-    const pw = Math.min(maxW, Math.max(260 * k, widest + 32));
-    const lowest = H - this.safeBottom - (portrait ? 84 : 66); // the HTML buttons sit under this
-    const highest = portrait ? top + 40 : 8;
-    // The fatal thing (rock or wall piece) and the bat, in screen space: the panel must not cover them.
+    const lowest = H - this.safeBottom - 12;
+    const highest = portrait ? top + 44 : 8 + this.safeTop; // portrait: under the mute button and the BEST label
+    // The fatal thing (rock or wall piece) and the bat, in screen space.
     const parts = hit ? (hit.feat ? hit.feat.parts : [hit]) : [];
     const sx = (v: number) => (v - this.camX) * this.scale;
     const sy = (v: number) => this.offY + clamp(v, 0, CFG.worldH) * this.scale;
     const xs = [g.px - 14, g.px + 14, ...parts.flatMap((q) => [q.x1, q.x2])].map(sx);
     const ys = [g.py - 12, g.py + 12, ...parts.flatMap((q) => [q.y1, q.y2])].map(sy);
     const [x0, x1, y0, y1] = [Math.min(...xs) - 8, Math.max(...xs) + 8, Math.min(...ys) - 4, Math.max(...ys) + 4];
-
-    let head = 62 * k; // score block
-    let line = 20 * k;
-    let foot = 36 * k; // retry prompt
-    let ph = 0;
-    let y = 0;
-    let cx = W / 2;
     const covers = (c: number, yy: number) => c + pw / 2 > x0 && c - pw / 2 < x1 && yy + ph > y0 && yy < y1;
     const clampY = (yy: number) => Math.max(highest, Math.min(yy, lowest - ph));
-    // Landscape: try the middle, then sideways off the rock, then above / below it; tighten the panel if none fits.
-    const placeLandscape = () => {
-      const ysTry = [clampY(H / 2 - 20 - ph / 2), clampY(y0 - 8 - ph), clampY(y1 + 8)];
+    let cx = W / 2;
+    let y = clampY(H / 2 - ph / 2);
+    if (portrait) {
+      // Above or below the fatal thing, wherever there is more room.
+      y = clampY(lowest - y1 > y0 - highest ? y1 + 8 : y0 - 8 - ph);
+    } else {
+      // Landscape: the middle, then sideways off the rock, then above / below it; centred if nothing is clear.
+      const ysTry = [y, clampY(y0 - 8 - ph), clampY(y1 + 8)];
       const cxTry = [W / 2, Math.max(W / 2, x1 + pw / 2), Math.min(W / 2, x0 - pw / 2)].filter((c) => c - pw / 2 >= 8 + this.safeLeft && c + pw / 2 <= W - 8 - this.safeRight);
-      for (const yy of ysTry) for (const c of cxTry) if (!covers(c, yy)) return [c, yy];
-      return null;
-    };
-    for (const compact of [false, true]) {
-      if (compact) {
-        // Small phones and short landscape: tighten the panel before letting it touch the fatal rock.
-        head = 48 * k;
-        line = 17 * k;
-        foot = 30 * k;
-      }
-      ph = head + rows.length * line + foot;
-      if (portrait) {
-        const room = Math.max(lowest - y1, y0 - highest) - 8;
-        if (ph > room && !compact) continue;
-        y = clampY(lowest - y1 > y0 - highest ? y1 + 8 : y0 - 8 - ph);
-        cx = W / 2;
-        break;
-      }
-      const spot = placeLandscape();
-      if (spot) {
-        [cx, y] = spot;
-        break;
-      }
-      cx = W / 2;
-      y = clampY(H / 2 - 20 - ph / 2); // nowhere is clear: centred, compact
+      search: for (const yy of ysTry)
+        for (const c of cxTry)
+          if (!covers(c, yy)) {
+            [cx, y] = [c, yy];
+            break search;
+          }
     }
+    this.deathAt = { x: cx - pw / 2, y };
+  }
 
-    ctx.globalAlpha = 0.6;
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(cx - pw / 2, y, pw, ph, 12);
-    else ctx.rect(cx - pw / 2, y, pw, ph); // Safari < 16
-    ctx.fill();
-    // Thin cyan edge, like the leaderboard panel: the plate is visible on black.
-    ctx.globalAlpha = 0.35;
-    ctx.strokeStyle = COL.wall;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  // --- Screen transitions (docs/polish-review-2.md item 4). Display only: the game state changes on the same tick as
+  // before; these draw the old screen leaving over the new one. Reduced motion: opacity only, 120 ms.
+  private lastPhase = '';
+  private wipe: HTMLCanvasElement | null = null; // the last dead frame, for death → retry
+  private wipeAt = -1;
+  private titleLayer: HTMLCanvasElement | null = null; // the title HUD, for title → run
+  private titleOutAt = -1;
+
+  private layer(c: HTMLCanvasElement | null) {
+    const out = c ?? document.createElement('canvas');
+    out.width = this.canvas.width;
+    out.height = this.canvas.height;
+    return out;
+  }
+
+  /** Called before a frame is cleared: catch a phase change and keep what was on screen. */
+  private beginTransitions(g: Game) {
+    const was = this.lastPhase;
+    this.lastPhase = g.phase;
+    if (g.phase !== 'run' || !was || was === 'run') return;
+    if (was === 'dead') {
+      // The canvas still holds the last dead frame (the fully revealed cave).
+      this.wipe = this.layer(this.wipe);
+      this.wipe.getContext('2d')!.drawImage(this.canvas, 0, 0);
+      this.wipeAt = performance.now();
+    } else if (was === 'ready') {
+      // Draw the title HUD once more into a layer (the game is already running: draw it as the ready screen).
+      this.titleLayer = this.layer(this.titleLayer);
+      const lc = this.titleLayer.getContext('2d')!;
+      lc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      const main = this.ctx;
+      this.ctx = lc;
+      try {
+        this.drawHud(Object.create(g, { phase: { value: 'ready' }, paused: { value: false } }) as Game);
+      } finally {
+        this.ctx = main;
+      }
+      this.titleOutAt = performance.now();
+    }
+  }
+
+  private drawTransitions(g: Game) {
+    const ctx = this.ctx;
+    const now = performance.now();
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // Title → run: title, tagline and prompt fade out and rise 12 px over 200 ms while the first ring launches.
+    if (this.titleLayer && this.titleOutAt >= 0) {
+      const u = (now - this.titleOutAt) / (this.calm ? 120 : 200);
+      if (u >= 1 || g.phase !== 'run') this.titleOutAt = -1;
+      else {
+        ctx.globalAlpha = 1 - u;
+        ctx.drawImage(this.titleLayer, 0, this.calm ? 0 : -12 * (1 - (1 - u) * (1 - u)) * this.dpr);
+      }
+    }
+    // Death → retry: a cyan ring sweeps out from the bat over 280 ms; the old revealed cave fades out behind it.
+    if (this.wipe && this.wipeAt >= 0) {
+      const u = (now - this.wipeAt) / (this.calm ? 120 : 280);
+      if (u >= 1 || g.phase !== 'run') this.wipeAt = -1;
+      else if (this.calm) {
+        ctx.globalAlpha = 1 - u;
+        ctx.drawImage(this.wipe, 0, 0);
+      } else {
+        const cx = this.viewW * this.frac * this.scale * this.dpr;
+        const cy = (this.offY + this.iy * this.scale) * this.dpr;
+        const r = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) * (1 - (1 - u) * (1 - u));
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W, H);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.clip('evenodd'); // outside the ring: the old cave
+        ctx.globalAlpha = 1 - u * 0.7;
+        ctx.drawImage(this.wipe, 0, 0);
+        ctx.restore();
+        ctx.globalAlpha = 0.6;
+        ctx.strokeStyle = COL.wall;
+        ctx.lineWidth = 3 * this.dpr;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
     ctx.globalAlpha = 1;
-
-    const u = clamp((t - CFG.deathLockS) / 0.35, 0, 1);
-    const shown = Math.round(score * (1 - Math.pow(1 - u, 3)));
-    // New best: the score pops 1 -> 1.35 -> 1 over 350 ms with 20 green sparks once the count-up lands.
-    const pt = t - CFG.deathLockS - 0.35;
-    const popping = isBest && !this.calm && u >= 1 && pt < 0.35;
-    const sc = popping ? 1 + 0.35 * Math.sin((Math.PI * pt) / 0.35) : 1;
-    ctx.save();
-    ctx.translate(cx, y + 6);
-    ctx.scale(sc, sc);
-    this.number(shown, 0, 0, head - 14 * k, isBest ? COL.green : COL.hud);
-    ctx.restore();
-    if (isBest && !this.calm && u >= 1 && pt < 0.6) {
-      const v = pt / 0.6;
-      const my = y + 6 + (head - 14 * k) / 2;
-      ctx.strokeStyle = COL.green;
-      ctx.lineWidth = 2;
-      ctx.globalAlpha = 1 - v;
-      ctx.beginPath();
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * Math.PI * 2 + 0.3 * Math.sin(i * 7.1);
-        const d0 = 30 * k + 70 * k * (1 - Math.pow(1 - v, 3)) * (0.7 + 0.3 * Math.sin(i * 3.3));
-        ctx.moveTo(cx + Math.cos(a) * d0 * 1.6, my + Math.sin(a) * d0 * 0.7);
-        ctx.lineTo(cx + Math.cos(a) * (d0 + 8 * k) * 1.6, my + Math.sin(a) * (d0 + 8 * k) * 0.7);
-      }
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-    rows.forEach(([s, color], i) => this.text(s, cx, y + head + i * line, fs, color));
-    this.text('TAP TO RETRY', cx, y + ph - foot + 8 * k, Math.round(16 * k), COL.hud, 'center', this.pulse(t));
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
 }
