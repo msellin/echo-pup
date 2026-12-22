@@ -58,7 +58,7 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
 - Daily cave: same cave for everyone per UTC date (mode button on the title/death screen), separate best per day, Share copies a result line.
 - Playtest summary compares the opening 10 s of runs (pings/sec), survival, longest silence and max multiplier, first 3 vs last 3 runs.
 
-## Live: https://echopup.sellinmargus.workers.dev
+## Live: https://echopup.pages.dev
 
 ## Global leaderboard (proto-3, live since proto-4)
 - Boards: today's daily cave, this week (endless), all time (endless). One best score per player per board.
@@ -287,3 +287,9 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
   and each name keeps one row per board with its best score. Typing a name used before on that device returns to its row.
 - `/api/score` takes `by`: the player the ticket was issued to, when the score goes to another name on the same device.
 - Until the run is posted the rank chip is a preview counted from the public top list. There is no Rename any more.
+
+## Address: echopup.pages.dev (2026-12-22)
+- A Pages project (`edge/pages`) that forwards every request to the game Worker `ping`, as `edge/echopup` did before.
+  Deploy it only when it changes: `cd edge/pages && npx wrangler pages deploy --branch main`. Timed equal to the old one.
+- `echopup.` and `ping.sellinmargus.workers.dev` still answer: `/api` works, previews and images get a 301, and a browser
+  gets a small page that carries its saved name, bests and player id to the new address (`movePage`, src/move.ts).

@@ -1,3 +1,5 @@
+import './move'; // first: brings saved data from the old address before anything reads it
+import { setupHelp } from './help';
 import { t, translatePage } from './i18n';
 import { CFG } from './config';
 import { audioFrame, muted, sfx, toggleMute, unlockAudio } from './audio';
@@ -51,6 +53,7 @@ if (urlMode === 'daily' || urlMode === 'endless') game.setMode(urlMode);
 
 // --- DOM buttons: mute (hidden during a run) and "Copy my results" (death screen) ---
 translatePage();
+const help = setupHelp();
 const langBtn = document.getElementById('lang'); // null in portal builds
 const muteBtn = document.getElementById('mute') as HTMLButtonElement;
 const copyBtn = document.getElementById('copy') as HTMLButtonElement;
@@ -291,7 +294,9 @@ function frame(now: number) {
   }
   startName.style.display = askName ? 'flex' : 'none';
   muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'inline-flex'; // muting is allowed while paused
-  if (langBtn) langBtn.style.display = game.phase === 'ready' && !lb.isOpen() && !groupsOpen() ? 'inline-flex' : 'none';
+  const titleBtns = game.phase === 'ready' && !lb.isOpen() && !groupsOpen() ? 'inline-flex' : 'none';
+  help.btn.style.display = titleBtns;
+  if (langBtn) langBtn.style.display = titleBtns;
   fadeShow(notice, game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen());
   lb.tick();
   renderer.bottomTop = game.phase === 'ready' ? bottomBar.getBoundingClientRect().top : 0;

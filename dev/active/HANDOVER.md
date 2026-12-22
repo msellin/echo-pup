@@ -1,7 +1,7 @@
 # Echo Pup: handover (updated 2026-12-22 afternoon, before the Claude account switch)
 
 ## Read first: state at 2026-12-22 ~14:40 UTC
-- Live: https://echopup.sellinmargus.workers.dev (public address = tiny Worker `echopup` in `edge/echopup/`, forwarding
+- Live: https://echopup.pages.dev (public address = tiny Worker `echopup` in `edge/echopup/`, forwarding
   to the game Worker `ping`). Old `ping.sellinmargus.workers.dev` 301-redirects pages; its /api still answers.
   Repo renamed to github.com/msellin/echo-pup. Folder `~/www/ping` NOT yet renamed (do it last, from a new session
   opened elsewhere: `mv ~/www/ping ~/www/echo-pup`).
@@ -36,7 +36,7 @@ A new session needs nothing from the old conversation: everything that matters i
 
 ## Where things are
 - Code: `~/www/ping`, GitHub https://github.com/msellin/echo-pup (push directly to `main`).
-- Live: https://echopup.sellinmargus.workers.dev (Cloudflare Worker + D1 database `ping`, Workers Paid plan).
+- Live: https://echopup.pages.dev (Cloudflare Worker + D1 database `ping`, Workers Paid plan).
   Deploy: `npm run deploy` (needs `npx wrangler login` on the owner's Cloudflare account).
   Secret `TICKET_SECRET` is set on Cloudflare only (never print or commit it); local dev uses `.dev.vars`
   (`cp .dev.vars.example .dev.vars`). Don't touch the other D1 database `wod2-sync` (a different project).

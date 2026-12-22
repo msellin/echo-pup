@@ -1,13 +1,13 @@
 # Review prompts for external AI reviewers
 
 Paste one prompt per reviewer, together with the repo link (https://github.com/msellin/echo-pup) and the live game
-(https://echopup.sellinmargus.workers.dev). Each prompt is one kind of review, so the answers stay focused.
+(https://echopup.pages.dev). Each prompt is one kind of review, so the answers stay focused.
 
 ## 1. Echo Pup: name and visual direction
 
 ```text
 I'm making an original one-button browser arcade game, currently called PING, and I'm considering renaming it "Echo Pup".
-Play it: https://echopup.sellinmargus.workers.dev. Code: https://github.com/msellin/echo-pup (src/render.ts draws everything; docs/design.md and docs/visual-review.md describe the look).
+Play it: https://echopup.pages.dev. Code: https://github.com/msellin/echo-pup (src/render.ts draws everything; docs/design.md and docs/visual-review.md describe the look).
 
 WHAT IT IS
 You fly through a pitch-black cave. Each tap sends a sonar ping that lifts you and briefly lights the cave walls as an expanding ring. The walls then fade to a faint memory line. Staying silent raises a score multiplier (up to x5), so the skill is tapping as little as possible.
@@ -35,7 +35,7 @@ A short recommendation first (keep the name or not, and the one visual change th
 
 ```text
 Review the user experience and game feel of Echo Pup (formerly PING), a one-button browser arcade game.
-Play it on desktop and on a phone: https://echopup.sellinmargus.workers.dev. Code: https://github.com/msellin/echo-pup (src/render.ts, src/audio.ts, src/game.ts, src/leaderboard.ts; design intent in docs/design.md and docs/product.md).
+Play it on desktop and on a phone: https://echopup.pages.dev. Code: https://github.com/msellin/echo-pup (src/render.ts, src/audio.ts, src/game.ts, src/leaderboard.ts; design intent in docs/design.md and docs/product.md).
 
 CONTEXT
 You fly a small bat through a dark cave. Each tap sends a sonar ping (a short chirp) that lifts you and briefly lights the cave walls; the walls then fade back to dark. Silence raises a multiplier. The title screen shows one of three taglines (a playtest), an optional name field, and on upright phones a hint to turn sideways; the bat hangs upside down until the first tap. The target audience is web-portal players (CrazyGames, Poki) who give a game about 10–30 seconds before leaving.
@@ -57,7 +57,7 @@ Top 5 changes ranked by impact on "a new player keeps playing". Then each findin
 
 ```text
 Review Echo Pup (formerly PING) for engagement, retention and readiness for web portals (CrazyGames first, then Poki, later mobile).
-Play: https://echopup.sellinmargus.workers.dev. Code and docs: https://github.com/msellin/echo-pup (docs/product.md has the playtest gates; docs/roadmap.md the plan; README.md the current features).
+Play: https://echopup.pages.dev. Code and docs: https://github.com/msellin/echo-pup (docs/product.md has the playtest gates; docs/roadmap.md the plan; README.md the current features).
 
 CONTEXT
 A one-button skill game: you fly a small bat through a dark cave; each tap is a sonar ping that lifts you and lights the cave for a moment, then it fades back to dark, and silence raises a score multiplier. It has endless mode, a daily cave, weekly/daily/all-time leaderboards (server-verified scores), an optional name on the start screen, anonymous run stats, and a CrazyGames build with their SDK (gameplay start/stop, mute, midgame ads from the 3rd death). The CrazyGames benchmarks I've heard are about 10+ minutes average play time and 10–15% day-1 return; please correct these if they're wrong.
@@ -88,7 +88,7 @@ running clubs) and knows what makes small browser games spread in Facebook group
 leaderboards, rivalries). Research and propose; be concrete and critical.
 
 THE GAME
-Echo Pup: https://echopup.sellinmargus.workers.dev (play it first, on a phone and on a computer).
+Echo Pup: https://echopup.pages.dev (play it first, on a phone and on a computer).
 Code and docs: https://github.com/msellin/echo-pup (README, docs/, src/).
 - One button. You fly a small bat through a pitch-black cave. Each tap is a sonar ping: it lifts the bat AND lights
   the cave for a moment, then the walls fade back to dark. Not tapping builds a score multiplier (x2..x5), so the

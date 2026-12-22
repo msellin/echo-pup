@@ -1,4 +1,5 @@
 import { hm, t as tr } from './i18n';
+import { loadRuns } from './stats';
 import { CFG, clamp } from './config';
 import { Seg, distPS } from './cave';
 import { Game } from './game';
@@ -23,6 +24,7 @@ const COL = {
   green: '#39FF14',
 };
 const LEVELS = 10;
+const NEWCOMER = loadRuns().length < 3; // the first visits say where to tap ("Do I press the lines?", owner's mom)
 const POOLS = 12; // pings whose light pool the renderer remembers (the game only keeps a ring while it travels)
 
 // Type system (docs/design.md §4b): one display font, Chakra Petch 600/700, inlined by build.mjs; sizes from the scale
@@ -1106,7 +1108,8 @@ export class Renderer {
     if (this.ticketWait()) extra.push(tr('GETTING RANKED CAVE…'));
     const rotate = ROTATE_HINT && portrait ? this.wrap(tr('↻ Turn your screen sideways to see further ahead'), W - 40, 14) : [];
     const pillH = 56;
-    const lowH = pillH + extra.length * 20;
+    const where = NEWCOMER ? this.wrap(tr('Tap anywhere on the screen'), W - 24, 18) : [];
+    const lowH = pillH + where.length * 24 + extra.length * 20;
     const corridorDown: [number, number] = [batY + batR + K, floor - K];
     const belowFloor: [number, number] = [floor + K, botLimit];
     let lBox = fitIn(lowH, ...corridorDown) ?? fitIn(lowH, ...belowFloor);
@@ -1138,6 +1141,10 @@ export class Renderer {
     }
     this.ctaPill(tr('TAP TO PLAY'), W / 2, lBox.y, g.time);
     y = lBox.y + pillH + 6;
+    for (const line of where) {
+      this.text(line, W / 2, y, 18, COL.hud);
+      y += 24;
+    }
     for (const line of extra) {
       this.text(line, W / 2, y, 14, COL.hud2, 'center', 0.9);
       y += 20;

@@ -13,6 +13,16 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'Tap to fly. Ping to see.': 'Puuduta ja lenda. Kaja näitab teed.',
   'The less you tap, the more you score.': 'Mida vähem puudutad, seda rohkem punkte.',
   'TAP TO PLAY': 'PUUDUTA JA MÄNGI',
+  'Tap anywhere on the screen': 'Puuduta ekraani ükskõik kus',
+  // How to play
+  'How to play': 'Kuidas mängida?',
+  'Tap anywhere on the screen.': 'Puuduta ekraani ükskõik kus.',
+  "The bat flies up. When you don't tap, it sinks.": 'Nahkhiir lendab üles. Kui sa ei puuduta, vajub ta alla.',
+  'Each tap lights up the cave.': 'Iga puudutus valgustab koobast.',
+  'The lines are the cave walls. Then it goes dark again.': 'Jooned on koopa seinad. Siis läheb jälle pimedaks.',
+  "Don't hit the walls or the rocks.": 'Ära lenda vastu seinu ega kive.',
+  'The less you tap, the more points you get.': 'Mida vähem puudutad, seda rohkem punkte saad.',
+  'Got it': 'Selge',
   'TAP TO GO': 'PUUDUTA JA LENDA',
   'TAP TO FLY UP': 'PUUDUTA, ET TÕUSTA',
   'EASY — LET IT FALL': 'RAHU — LASE VAJUDA',
@@ -211,7 +221,7 @@ export function translatePage() {
     location.replace(url.href);
   });
   if (LANG === 'en') return;
-  for (const root of Array.from(document.querySelectorAll('#bottom, #dp, #lb'))) {
+  for (const root of Array.from(document.querySelectorAll('#bottom, #dp, #lb, #hp'))) {
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {
       const n = walk.currentNode as Text;
