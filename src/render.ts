@@ -116,8 +116,8 @@ export class Renderer {
     const t = document.createElement('canvas');
     const tc = t.getContext('2d')!;
     tc.font = FONT(px, 800);
-    const letters = 'PING'.split('');
-    const sp = px * 0.3;
+    const letters = 'ECHO PUP'.split('');
+    const sp = px * 0.18;
     const widths = letters.map((ch) => tc.measureText(ch).width);
     const total = widths.reduce((a, b) => a + b, 0) + sp * (letters.length - 1);
     t.width = Math.ceil(total + 24 * this.dpr);
@@ -470,6 +470,23 @@ export class Renderer {
     ctx.translate(this.ix, this.iy);
     ctx.rotate(tilt);
     ctx.scale(pop, pop);
+    if (!ARROW) {
+      // Roost: on the ready screen the bat hangs upside down under a small ledge; the first tap flips it upright
+      // within 160 ms. Visual only: the physics body is the same circle throughout.
+      const sinceStart = g.time - g.runStart;
+      const hang = g.phase === 'ready' ? 1 : g.phase === 'run' && sinceStart < 0.16 ? 1 - sinceStart / 0.16 : 0;
+      if (hang > 0) {
+        ctx.globalAlpha = 0.7 * hang;
+        ctx.strokeStyle = COL.wall;
+        ctx.lineWidth = 2.5 / this.scale;
+        ctx.beginPath();
+        ctx.moveTo(-11, -6.5);
+        ctx.lineTo(9, -6.5);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.scale(1, 1 - 2 * hang); // 1 = upright, -1 = hanging
+      }
+    }
     const flash = g.lastPingAt >= 0 && sincePing < 0.06;
     if (ARROW) {
       ctx.fillStyle = flash ? '#FFFFFF' : COL.player;
@@ -493,7 +510,7 @@ export class Renderer {
     if (g.phase === 'run' && g.lastPingAt >= 0 && sincePing < 0.18) {
       f = sincePing < 0.07 ? 1 - 1.7 * (sincePing / 0.07) : -0.7 + 1.7 * ((sincePing - 0.07) / 0.11); // down 70 ms, up 110 ms
     } else if (g.phase !== 'run') {
-      f = 1 - 0.33 * (0.5 + 0.5 * Math.sin((g.time * Math.PI * 2) / 1.2)); // idle: slow ±3-unit beat
+      f = g.phase === 'ready' ? 0.35 + 0.08 * Math.sin((g.time * Math.PI * 2) / 2.4) : 1 - 0.33 * (0.5 + 0.5 * Math.sin((g.time * Math.PI * 2) / 1.2)); // hanging: wing folded, slow breath
     }
     ctx.save();
     ctx.translate(0, -2);
@@ -570,8 +587,9 @@ export class Renderer {
     if (g.phase === 'ready') {
       if (g.firstRunOfSession && this.title) {
         // V5 title screen.
-        const tw = this.title.width / this.dpr;
-        const th = this.title.height / this.dpr;
+        const fit = Math.min(1, (W * 0.9) / (this.title.width / this.dpr)); // narrow phones: shrink to fit
+        const tw = (this.title.width / this.dpr) * fit;
+        const th = (this.title.height / this.dpr) * fit;
         ctx.drawImage(this.title, W / 2 - tw / 2, H * (portrait ? 0.2 : 0.32) - th / 2, tw, th);
         this.text(TAGLINES[TAGLINE], W / 2, H * (portrait ? 0.2 : 0.32) + th / 2 + 6, portrait ? 15 : 17, COL.hud, 'center', 0.85);
         const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));

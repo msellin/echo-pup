@@ -1,4 +1,4 @@
-# PING — playtest build (proto-3)
+# Echo Pup (formerly PING) — playtest build (proto-3)
 
 One input. Each tap sends a sonar ping that lights the cave **and** kicks you upward. Seeing costs altitude.
 
@@ -147,3 +147,14 @@ title screen says so. Leaderboard names show up in the report if the player set 
   ±3% pitch per tap.
 - Simulated playtest on proto-7 caves, 1,200 runs (6 types x 20 people x 10): first-run survival 26.8 s, unseen
   deaths 3%, obstacle deaths 51%, 89% reach x3.
+
+## Echo Pup rebrand (owner 2026-12-22: "Go with Echo Pup")
+- Title wordmark ECHO PUP (shrinks to fit narrow phones); the page title "Echo Pup: fly the dark by sonar"; meta
+  description, Open Graph and Twitter tags; favicon inlined as SVG; `og.png` (1200x630), `icon-180.png`,
+  `icon-512.png` made from `www/static/*.svg` (`rsvg-convert`) and copied next to the page by `npm run build`.
+- Title screen: the bat hangs upside down under a small ledge and flips upright within 160 ms on the first tap.
+- Unchanged on purpose: the action is still "ping" ("TAP TO PING"), the repo, the Worker and its URL
+  (ping.sellinmargus.workers.dev), BUILD_ID and the leaderboard.
+- Name checks (exact "Echo Pup"/"EchoPup"): none found on Google Play, Apple search, Steam, CrazyGames; itch.io and
+  Poki not properly checked; USPTO/EUIPO trademark search not done (forms don't load for automated checks).
+  Similar: "Echo Puppy" (a virtual dog app on the App Store, unverified), "Echo Pup" creature in Slime RNG.

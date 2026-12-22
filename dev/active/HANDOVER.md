@@ -24,7 +24,8 @@ A new session needs nothing from the old conversation: everything that matters i
 - Real players so far (live DB, 2026-12-22): the owner plus 3 anonymous touch players (36–57 s of play each).
 
 ## Roadmap (in order)
-1. **Name decision (owner).** Candidates checked so far:
+1. **DONE: name is Echo Pup** (owner 2026-12-22; README "Echo Pup rebrand"). Still to do by a person: a USPTO/EUIPO
+   trademark search and a domain, before any store release. History of the name search: Candidates checked so far:
    - Taken: Pingfall, Hushwing (a bat-echolocation cave game on trysomegames: very close, avoid), Echofall,
      Sonarfall, Echo Cave, Echolume, Pingloom, Pingrift, Blinky Bat, Little Echo, Tiny Echo.
    - Clean by exact search (Bing, itch.io, CrazyGames, Poki): **Echo Pup** (owner leaning), **Darkchirp**, Chirpfall.
@@ -43,7 +44,8 @@ A new session needs nothing from the old conversation: everything that matters i
 3. **DONE: chirp sound.** Spec was: add a short chirp before the existing ping (sine 2800->1100 Hz over 60 ms, peak 0.16), lower the
    current ping body to peak 0.22, drop the 2400 Hz overtone, ±3% pitch per tap. No cute squeak, no death squeal.
 4. **Title roost:** bat hangs upside down on the title screen; first tap drops it into flight (<200 ms).
-5. **After the name:** rename title, meta + Open Graph/Twitter tags, 1200x630 share image (bat + ring left, title
+5. **DONE except portal covers: rename, meta/OG tags, share image, favicon/icons, title roost.** Still open:
+   CrazyGames cover (1920x1080, 800x1200, 800x800, with title) and Poki tile (no text). Original list: rename title, meta + Open Graph/Twitter tags, 1200x630 share image (bat + ring left, title
    right), favicon/icon (bat inside a broken ring), CrazyGames cover with title, Poki tile without text.
 6. **Friends playtest** (8–10 people, no instructions) on the live URL; read `npm run results`; A/B arrow vs bat if
    possible (compare restarts and early deaths, not just preference).

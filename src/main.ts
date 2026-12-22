@@ -48,7 +48,7 @@ modeBtn.addEventListener('click', () => {
   setModeLabel();
 });
 shareBtn.addEventListener('click', async () => {
-  const text = `PING daily cave ${game.day}: ${Math.floor(game.score)} · longest silence ${game.longestSilence.toFixed(1)}s`;
+  const text = `Echo Pup daily cave ${game.day}: ${Math.floor(game.score)} · longest silence ${game.longestSilence.toFixed(1)}s`;
   let ok = false;
   try {
     await navigator.clipboard.writeText(text);

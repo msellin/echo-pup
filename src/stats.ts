@@ -112,7 +112,7 @@ export function resultsText(): string {
     `${label}: first 3 runs ${median(first.map(f)).toFixed(d)}` + (last.length ? `, last 3 runs ${median(last.map(f)).toFixed(d)}` : ', last 3 runs n/a (<8 runs)');
   const unseen = runs.filter((r) => r.fatalWall === 'never').length;
   const summary = [
-    `PING playtest results (${BUILD_ID})`,
+    `Echo Pup playtest results (${BUILD_ID})`,
     `runs this build: ${runs.length} (all builds: ${all.length}), total play: ${Math.round(runs.reduce((s, r) => s + r.durS, 0))} s`,
     `best score: ${Math.max(0, ...runs.map((r) => r.score))}`,
     cmp('pings/sec in the opening 10 s', open10),
