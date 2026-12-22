@@ -12,8 +12,14 @@
 - DONE and LIVE (995a307, Worker f9dbbfc7): polish review 2 (`docs/polish-review-2.md`) merged and all 10 must-haves
   built: death panel, Chakra Petch font, title, transitions, SVG icons, HUD, round light, sound, leaderboard, ceiling hint.
   No session is running. Not checked: sound by ear, a real phone, reduced motion by eye.
-- Next ideas the owner raised: smoother cave lines (round the drawn corners only; collision lines stay), more graphic
-  detail (depth layers, bat detail). "Should"/"later" lists are in docs/polish-review-2.md.
+- LIVE later on 2026-12-22 (1bb6935): smooth cave lines, new share poster + covers (art/poster.html), Estonian/English
+  (own site only, `?lang=et`), arcade-style names (README "Names, arcade style").
+- OPEN: owner's rows are currently named "Demo" (he tested the old Rename). He types "Margus" after a run (new id), then
+  move the Demo rows to that id.
+- OPEN: move the public address to `echopup.pages.dev` (no DNS record on 2026-12-22, so probably free) if he says yes; do it before the
+  link is shared and before the CrazyGames zip is final (PING_API is baked in). Browser data restarts on a new address.
+- NEXT, CrazyGames: load-time + SDK check, silent preview videos, store texts, final zip. Covers are done.
+- Ideas for later: depth layers, more bat detail; "should"/"later" lists in docs/polish-review-2.md.
 - Owner's duplicate "Margus" rows: fixed 2026-12-22. Weaker rows deleted, the 4 best rows moved to his current
   player id (tquqd6…), so there is one "Margus" and new runs update it.
 - Owner's view: NOT production-ready yet, "feels raw". Next: owner picks polish items from that review -> build ->
