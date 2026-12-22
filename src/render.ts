@@ -47,6 +47,7 @@ export class Renderer {
   frac = CFG.playerScreenFrac;
   safeTop = 0;
   safeBottom = 0;
+  private camX = 0; // last frame's camera, for placing the death panel beside the fatal rock
   safeRight = 0;
   safeLeft = 0;
   private calm = false; // prefers-reduced-motion: no shake, no pulsing, softer flashes
@@ -188,6 +189,7 @@ export class Renderer {
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
     const camX = this.ix - this.viewW * this.frac;
+    this.camX = camX;
     // V10 shake: ±7 px over 180 ms, ease-out-cubic, after a 50 ms hit-stop.
     let shake = 0;
     const since = g.time - g.deadAt;
@@ -749,12 +751,29 @@ export class Renderer {
       y = lowest - to > from - highest ? to + 8 : from - 8 - ph;
     }
     y = Math.max(highest, Math.min(y, lowest - ph));
+    // Landscape: the cave is wide and the bat sits left of centre, so slide the plate sideways off the fatal rock.
+    let cx = W / 2;
+    if (!portrait) {
+      const parts = hit ? (hit.feat ? hit.feat.parts : [hit]) : [];
+      const sx = (v: number) => (v - this.camX) * this.scale;
+      const sy = (v: number) => this.offY + clamp(v, 0, CFG.worldH) * this.scale;
+      const xs = [g.px - 14, g.px + 14, ...parts.flatMap((q) => [q.x1, q.x2])].map(sx);
+      const ys = [g.py - 12, g.py + 12, ...parts.flatMap((q) => [q.y1, q.y2])].map(sy);
+      const [x0, x1, y0, y1] = [Math.min(...xs) - 8, Math.max(...xs) + 8, Math.min(...ys), Math.max(...ys)];
+      const overlaps = (c: number) => c + pw / 2 > x0 && c - pw / 2 < x1 && y + ph > y0 && y < y1;
+      if (overlaps(cx)) {
+        const right = Math.max(cx, x1 + pw / 2);
+        const left = Math.min(cx, x0 - pw / 2);
+        if (right + pw / 2 <= W - 8 - this.safeRight) cx = right;
+        else if (left - pw / 2 >= 8) cx = left;
+      }
+    }
 
     ctx.globalAlpha = 0.6;
     ctx.fillStyle = '#000';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(W / 2 - pw / 2, y, pw, ph, 12);
-    else ctx.rect(W / 2 - pw / 2, y, pw, ph); // Safari < 16
+    if (ctx.roundRect) ctx.roundRect(cx - pw / 2, y, pw, ph, 12);
+    else ctx.rect(cx - pw / 2, y, pw, ph); // Safari < 16
     ctx.fill();
     ctx.globalAlpha = 1;
 
@@ -762,11 +781,11 @@ export class Renderer {
     const shown = Math.round(score * (1 - Math.pow(1 - u, 3)));
     const sc = isBest && !this.calm && u >= 1 ? 1 + 0.3 * Math.max(0, 1 - (t - CFG.deathLockS - 0.35) / 0.2) : 1;
     ctx.save();
-    ctx.translate(W / 2, y + 6);
+    ctx.translate(cx, y + 6);
     ctx.scale(sc, sc);
     this.number(shown, 0, 0, head - 14, isBest ? COL.green : COL.hud);
     ctx.restore();
-    rows.forEach(([s, color], i) => this.text(s, W / 2, y + head + i * line, 14, color));
-    this.text('TAP TO RETRY', W / 2, y + ph - foot + 8, 16, COL.hud, 'center', this.pulse(t));
+    rows.forEach(([s, color], i) => this.text(s, cx, y + head + i * line, 14, color));
+    this.text('TAP TO RETRY', cx, y + ph - foot + 8, 16, COL.hud, 'center', this.pulse(t));
   }
 }
