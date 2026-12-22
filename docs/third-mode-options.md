@@ -18,3 +18,16 @@ New parts of five caves only if people finish. Size L once, then nothing.
 **5. Friend duel.** Send a cave by link; the friend sees where you crashed and tries to get further or quieter; then it is your turn again. Best of five caves. (Challenge links and group leaderboards already exist.) Endless keeps the way home. Size M.
 
 **6. No third mode, moths in the Daily.** Three moths hang in risky places in the Daily; catching all three in one flight that gets out is a "perfect cave". No points for them, so the leaderboard stays about flying. Endless keeps the way home. Size S-M.
+
+## Scores for the whole product, same five reviewers as docs/two-goals-plan.md
+| Option | Casual | Skilled | Retention | Mobile | Engineer | Average |
+|---|---|---|---|---|---|---|
+| 0 No third mode | 9.1 | 8.0 | 8.4 | 8.6 | 8.7 | 8.6 |
+| 1 Weekly levels | 8.7 | 8.0 | 7.9 | 7.9 | 8.0 | 8.1 |
+| 2 Moth Hunt | 8.7 | 7.9 | 8.2 | 7.8 | 7.8 | 8.1 |
+| **3 Journey of short caves** | 9.3 | 8.5 | 8.8 | 8.7 | 8.3 | **8.7** |
+| 4 Weekend twist | 8.9 | 7.8 | 8.2 | 8.0 | 7.4 | 8.1 |
+| 5 Friend duel | 8.8 | 7.9 | 8.3 | 7.6 | 8.0 | 8.1 |
+| 6 Moths in the Daily | 9.0 | 8.3 | 8.5 | 8.4 | 8.6 | 8.6 |
+
+All five chose 3 as best and named changes that would take it to 9.0-9.5 for them. Those are in docs/three-modes-plan.md.

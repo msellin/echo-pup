@@ -1,4 +1,5 @@
 # Two goals: get out today, get home in the end (version 2, 2026-12-22, a proposal: nothing here is built)
+**Replaced by docs/three-modes-plan.md (2026-12-23); kept for the scores and reasons.**
 Version 1 was scored by five new reviewers: **package 7.9** (casual 8.6, skilled 7.4, retention 7.7, mobile 7.8, engineer 8.0), **Daily 8.2**, **Endless 7.2**. All five would build the Daily; two would not build the way home as it was written.
 The section "Changes after review" overrides the text below it. Version 2 has not been scored; the reviewers guessed 8.7 to 9.3, but earlier guesses came out about one point too high.
 
