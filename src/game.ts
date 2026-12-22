@@ -1,7 +1,8 @@
 import { BUILD_ID, CFG } from './config';
+import { fairSpeedCap, speedAt } from './fairness';
 import { Cave, Seg, distPS } from './cave';
 import { Rng } from './rng';
-import { Mode, SESSION, loadBest, loadMode, loadRuns, saveBest, saveMode, saveRun, setLastRestartDelay, todayUTC } from './stats';
+import { Mode, RunLog, SESSION, loadBest, loadMode, loadRuns, saveBest, saveMode, saveRun, setLastRestartDelay, todayUTC } from './stats';
 
 export const REPLAY_VERSION = 1;
 export interface RunRecord {
@@ -35,18 +36,7 @@ export interface Ring {
 
 export type Phase = 'ready' | 'run' | 'dead';
 
-/**
- * Fastest scroll speed at which a hazard can still be revealed CFG.reactionS before contact.
- * World-anchored ring: reaction = d/v - d/vs  (d = ping radius, the best case for the player).
- * Player-anchored ring: reaction = d/v - d/(vs+v).
- */
-export function fairSpeedCap(): number {
-  const R = CFG.pingRadius;
-  const vs = CFG.ringSpeed;
-  const k = CFG.reactionS;
-  if (CFG.worldAnchored) return 1 / (k / R + 1 / vs);
-  return (-k * vs + Math.sqrt(k * k * vs * vs + 4 * k * R * vs)) / (2 * k);
-}
+export { fairSpeedCap };
 
 export class Game {
   phase: Phase = 'ready';
@@ -150,8 +140,7 @@ export class Game {
   input() {
     if (this.paused) {
       this.paused = false;
-      if (this.phase === 'run') this.unpauses.push(this.tick);
-      if (this.vy > 0) this.vy = 0; // don't resume mid-plunge
+      if (this.phase === 'run') this.unpauses.push(this.tick); // kept in the replay record; pausing no longer changes physics
       return;
     }
     if (this.phase === 'ready') {
@@ -205,8 +194,7 @@ export class Game {
     if (this.phase === 'dead') return;
     this.tick++;
 
-    const ramp = Math.min(1, this.px / CFG.speedRampDist);
-    this.speed = Math.min(fairSpeedCap(), CFG.speedStart + (CFG.speedMax - CFG.speedStart) * ramp);
+    this.speed = speedAt(this.px);
     this.px += this.speed * dt;
     this.vy = Math.min(this.vy + CFG.gravity * dt, CFG.maxFall);
     this.py += this.vy * dt;
@@ -306,8 +294,17 @@ export class Game {
     };
     saveBest(this.best, this.mode);
 
-    let fatal: 'never' | 'memory' | 'bright' = 'never';
-    if (s && s.revealedAt >= 0) fatal = this.time - s.revealedAt <= CFG.fullBrightS + CFG.fadeS ? 'bright' : 'memory';
+    // How visible the fatal wall was at impact: bright (full), fading, memory (faint remembered line) or never seen.
+    let fatal: RunLog['fatalWall'] = 'never';
+    let fatalBrightness = 0;
+    let sinceReveal: number | null = null;
+    if (s && s.revealedAt >= 0) {
+      const age = this.time - s.revealedAt;
+      const mem = s.kind === 'spike' ? CFG.spikeMemory : CFG.memory;
+      fatal = age <= CFG.fullBrightS ? 'bright' : age <= CFG.fullBrightS + CFG.fadeS ? 'fading' : 'memory';
+      fatalBrightness = age < CFG.fullBrightS ? 1 : 1 - (1 - mem) * Math.min(1, (age - CFG.fullBrightS) / CFG.fadeS);
+      sinceReveal = Math.round(age * 1000);
+    }
     const dur = this.time - this.runStart;
     saveRun({
       build: BUILD_ID,
@@ -325,11 +322,13 @@ export class Game {
       maxMult: this.maxMult,
       deathCause: s ? s.kind : 'out',
       fatalWall: fatal,
+      fatalBrightness: +fatalBrightness.toFixed(2),
+      sinceRevealMs: sinceReveal,
       revealToImpactMs: s && s.firstRevealedAt >= 0 ? Math.round((this.time - s.firstRevealedAt) * 1000) : null,
       restartDelayMs: null,
       mode: this.mode,
       day: this.mode === 'daily' ? this.day : null,
-      cfg: { pingRadius: CFG.pingRadius, memory: CFG.memory, anchored: CFG.worldAnchored },
+      cfg: { ...CFG },
     });
     this.onDeath(newBest);
   }

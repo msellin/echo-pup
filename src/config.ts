@@ -28,7 +28,8 @@ export const CFG = {
   spikeMemory: 0.22, // hazards are remembered brighter (visual-review V2; A/B in playtest)
   ambientR: 40,
 
-  reactionS: 0.7, // minimum reveal-to-contact time the generator guarantees
+  reactionS: 0.7,
+  enforceFairness: true, // generator refuses any obstacle that cannot be revealed reactionS before contact (src/fairness.ts)
   silenceStepS: 0.7,
   maxMult: 5,
 
@@ -56,7 +57,7 @@ export const CFG = {
 };
 export type Cfg = typeof CFG;
 
-export const BUILD_ID = 'proto-3';
+export const BUILD_ID = 'proto-4';
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

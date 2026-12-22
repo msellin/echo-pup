@@ -16,12 +16,14 @@ export interface RunLog {
   longestSilenceS: number;
   maxMult: number;
   deathCause: 'ceiling' | 'floor' | 'spike' | 'out';
-  fatalWall: 'never' | 'memory' | 'bright';
+  fatalWall: 'never' | 'memory' | 'fading' | 'bright';
+  fatalBrightness: number; // 0..1 brightness of the fatal wall at impact
+  sinceRevealMs: number | null; // time since that wall was last lit
   revealToImpactMs: number | null;
   restartDelayMs: number | null; // filled in when the next run starts
   mode: Mode;
   day: string | null;
-  cfg: { pingRadius: number; memory: number; anchored: boolean };
+  cfg: Record<string, unknown>; // full tuning config of this build
 }
 
 const RUNS = 'ping.runs.v1';
@@ -85,24 +87,25 @@ const median = (a: number[]) => {
 };
 
 export function resultsText(): string {
-  const runs = loadRuns();
-  // Learning check on equal footing (docs/product.md G4): compare the same opening 10 s of each run,
-  // not whole-run averages, which shift with terrain and run length.
+  const all = loadRuns();
+  // Compare like with like: only runs from this build (older builds had different tuning).
+  const runs = all.filter((r) => r.build === BUILD_ID);
   const first = runs.slice(0, 3);
-  const last = runs.length >= 6 ? runs.slice(-3) : [];
+  const last = runs.length >= 8 ? runs.slice(-3) : [];
   const open10 = (r: RunLog) => r.pingsFirst10s / Math.max(0.1, Math.min(r.durS, 10));
   const cmp = (label: string, f: (r: RunLog) => number, d = 2) =>
-    `${label}: first 3 runs ${median(first.map(f)).toFixed(d)}` + (last.length ? `, last 3 runs ${median(last.map(f)).toFixed(d)}` : ', last 3 runs n/a (<6 runs)');
+    `${label}: first 3 runs ${median(first.map(f)).toFixed(d)}` + (last.length ? `, last 3 runs ${median(last.map(f)).toFixed(d)}` : ', last 3 runs n/a (<8 runs)');
   const unseen = runs.filter((r) => r.fatalWall === 'never').length;
   const summary = [
     `PING playtest results (${BUILD_ID})`,
-    `runs: ${runs.length}, total play: ${Math.round(runs.reduce((s, r) => s + r.durS, 0))} s`,
+    `runs this build: ${runs.length} (all builds: ${all.length}), total play: ${Math.round(runs.reduce((s, r) => s + r.durS, 0))} s`,
     `best score: ${Math.max(0, ...runs.map((r) => r.score))}`,
     cmp('pings/sec in the opening 10 s', open10),
     cmp('survival s', (r) => r.durS, 1),
     cmp('longest silence s', (r) => r.longestSilenceS, 1),
     cmp('max multiplier', (r) => r.maxMult, 0),
     `deaths to never-revealed walls: ${unseen}/${runs.length}`,
+    `fatal wall at impact: ${(['bright', 'fading', 'memory', 'never'] as const).map((k) => `${k} ${runs.filter((r) => r.fatalWall === k).length}`).join(', ')}`,
   ].join('\n');
   return `${summary}\n\n${JSON.stringify(runs)}`;
 }

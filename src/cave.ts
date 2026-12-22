@@ -1,4 +1,5 @@
 import { CFG, clamp, lerp } from './config';
+import { bestWarning } from './fairness';
 import { Rng } from './rng';
 
 export type SegKind = 'ceiling' | 'floor' | 'spike';
@@ -68,6 +69,8 @@ export class Cave {
   private gT = 380;
   private hold = 0;
   private lastSpikeX = 0;
+  /** Obstacles the fairness rule refused to place (should stay 0 with current tuning). */
+  refused = 0;
 
   constructor(private rng: Rng) {}
 
@@ -172,10 +175,14 @@ export class Cave {
       const sg = mk(px, py, X, Y, 'spike');
       sg.feat = feat;
       feat.parts.push(sg);
-      this.segs.push(sg);
       px = X;
       py = Y;
     }
+    if (CFG.enforceFairness && bestWarning(feat.parts, this.segs) < CFG.reactionS) {
+      this.refused++;
+      return;
+    }
+    for (const p of feat.parts) this.segs.push(p);
     this.lastSpikeX = x;
   }
 }

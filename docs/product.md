@@ -8,7 +8,7 @@
 - One input (tap / click / space): sonar ring at emit point (~900 px/s, radius ≤ ~50% screen width) plus upward recoil; gravity.
 - Walls: full bright 0.4 s, fade over 1.5 s to 12% memory, kept until off-screen. ~40 px always-lit area.
 - Generator: every hazard revealable ≥700 ms before contact.
-- Score = distance × silence multiplier (+1 step per 1 s silent, max x5; a ping drops one step). Show longest silence.
+- Score = distance × silence multiplier (+1 step per 0.7 s silent (CFG.silenceStepS, tuned from 1 s in proto-2), max x5; a ping drops one step). Show longest silence.
 - Collision = death, instant restart (<250 ms).
 - Local run log with a "Copy my results" button on the death screen (not a menu).
 

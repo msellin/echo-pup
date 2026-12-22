@@ -66,3 +66,13 @@ All px are logical (CSS) px; canvas backing = css × min(devicePixelRatio, 2). W
 
 - Echo: d = distance to nearest wall in the forward cone (±30°), only if d < Rmax; delay = 2d/900 s after ping (compressed to max 500 ms).
 - Keyboard: Space = ping (ignore `repeat`), M = mute. Use `pointerdown` (not click), `touch-action:none`.
+
+## Collision (as built, proto-4)
+- The player collides as a circle of radius `hitR - wallInset` = 7 - 2 = **5 world units** around its centre.
+  `hitR` 7 is the nominal body size; `wallInset` 2 is deliberate forgiveness so a dart whose drawn tip or tail
+  (12 units forward, 9 back) visibly brushes a line does not die. Grazes are forgiven; the centre passing within 5 kills.
+- To revisit only with real players watching grazing deaths, not from numbers alone.
+
+## Fatal-wall visibility labels (run log)
+- `bright`: revealed ≤ 0.4 s before impact (full brightness). `fading`: 0.4–1.9 s. `memory`: older, at memory level.
+  `never`: never lit. The log also stores the actual brightness at impact (0–1) and ms since the wall was last lit.

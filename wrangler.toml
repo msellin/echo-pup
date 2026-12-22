@@ -11,7 +11,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "ping"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "2c35d0d7-8653-4e73-b1c2-3e95ba234b0b"
 
 [limits]
 cpu_ms = 30000

@@ -51,7 +51,9 @@ npm run test:api  # with `npm run server` running: real HTTP tests of the leader
 - Daily cave: same cave for everyone per UTC date (mode button on the title/death screen), separate best per day, Share copies a result line.
 - Playtest summary compares the opening 10 s of runs (pings/sec), survival, longest silence and max multiplier, first 3 vs last 3 runs.
 
-## Global leaderboard (proto-3)
+## Live: https://ping.sellinmargus.workers.dev
+
+## Global leaderboard (proto-3, live since proto-4)
 - Boards: today's daily cave, this week (endless), all time (endless). One best score per player per board.
 - No accounts: an anonymous random id in the browser + a nickname (2–14 chars, rude words filtered).
 - Anti-cheat: the game records its seed and the physics step of every tap. The server (`server/api.ts`) re-plays the run
@@ -59,6 +61,15 @@ npm run test:api  # with `npm run server` running: real HTTP tests of the leader
   Bots that really play can still post; made-up scores cannot.
 - Hosting: one Cloudflare Worker serves the game (`dist/`) and `/api/*`, with a D1 database (`server/schema.sql`).
   Needs Workers Paid (free plan's 10 ms CPU limit is too tight for long replays).
-- Builds for other hosts: `PING_API=https://<worker-url> npm run build` (itch.io, CrazyGames). `PING_API=off` hides the leaderboard.
+- Builds for other hosts: `npm run build:itch` makes dist/ping-itch.zip pointed at the live server. `PING_API=off` hides the leaderboard.
 - Deploy: `npx wrangler login`, `npx wrangler d1 create ping`, paste the id into wrangler.toml, `npm run deploy`.
 - wrangler is pinned to 4.86 because newer versions need Node 22 (this machine has Node 20).
+
+## proto-4 (ChatGPT audit fixes)
+- Fairness is now enforced by the generator: an obstacle that cannot be revealed 0.7 s before contact by the best possible
+  ping is never placed (src/fairness.ts, shared with `npm run fairness`). Current tuning: 0 refused, 0 violations in 10,000 caves;
+  with a stricter 0.95 s rule the guard refuses ~12% of rocks and still leaves 0 violations.
+- Pausing no longer zeroes downward speed (it was a free move via tab switching).
+- Death log: fatal wall is bright / fading / memory / never, plus brightness at impact and ms since last lit; full config per run.
+- Results summary only compares runs of the current build, needs 8 runs for first-vs-last.
+- Collision size documented in docs/design.md (5-unit circle, deliberate graze forgiveness).

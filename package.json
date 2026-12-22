@@ -12,7 +12,8 @@
     "db:local": "wrangler d1 execute ping --local --file=server/schema.sql",
     "server": "npm run build && npm run db:local && wrangler dev --port 8787",
     "deploy": "npm run build && wrangler d1 execute ping --remote --file=server/schema.sql && wrangler deploy",
-    "test:api": "esbuild test/api.test.ts --bundle --platform=node --format=esm --outfile=test/.api.mjs --log-level=warning && node test/.api.mjs"
+    "test:api": "esbuild test/api.test.ts --bundle --platform=node --format=esm --outfile=test/.api.mjs --log-level=warning && node test/.api.mjs",
+    "build:itch": "PING_API=https://ping.sellinmargus.workers.dev node build.mjs && cd dist && rm -f ping-itch.zip && zip -q ping-itch.zip index.html && cd .. && node build.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",

@@ -35,7 +35,7 @@ Targets: desktop (Chrome, Safari, Firefox), iOS Safari, Android Chrome. Single H
 - [ ] High-DPI (DPR 2 and 3): crisp outlines; game speed and difficulty unchanged by DPR
 - [ ] Safe areas / iOS toolbar collapse do not cover the player or HUD
 - [ ] 60 Hz vs 120 Hz (and throttled 30 fps): same seed + input timestamps give the same trajectory, ring radius, fades and score
-- [ ] Hide tab / lock phone / switch apps mid-run: pauses, dt clamped, no death or score jump on return
+- [ ] Hide tab / lock phone / switch apps mid-run: pauses, dt clamped, no death or score jump on return; resuming keeps the exact velocity (pausing must never change physics: it would be a free move on the leaderboard)
 
 ## Performance and size
 - [ ] Stable 60 fps on a mid-range phone with several rings and many faded walls
