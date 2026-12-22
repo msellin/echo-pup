@@ -1,6 +1,10 @@
 # Echo Pup: handover (updated 2026-12-22 afternoon, before the Claude account switch)
 
-## NEXT SESSION STARTS HERE (2026-12-22 evening)
+## CrazyGames package READY (2026-12-22)
+`docs/crazygames.md` has everything. Waiting on the owner: privacy text + contact address, Poki/exclusivity, sound
+check on a phone, the upload. Re-record videos if the game's look changes.
+
+## Earlier: next-session note (2026-12-22 evening)
 Everything is live at https://echopup.pages.dev and pushed. Address, "?" help, arcade names, Estonian/English, smooth
 lines, poster: all done (README has a section for each). The "OPEN" items below about "Demo" and the address are DONE.
 

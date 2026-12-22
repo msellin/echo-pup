@@ -171,6 +171,8 @@ title screen says so. Leaderboard names show up in the report if the player set 
   only: physics, cave generation and BUILD_ID are unchanged.
 
 ## CrazyGames build and portal covers (2026-12-22)
+- Submission kit (their requirements, checks, store texts, upload steps): `docs/crazygames.md`. Preview videos:
+  `art/video/` (frame-by-frame renders of real play, tapped by an autopilot; no leaderboard traffic).
 - `npm run build:crazygames` -> `dist-crazygames/index.html` + `echo-pup-crazygames.zip` (upload this). Our play stats
   off, leaderboard on (our own server: allowed for a Basic Launch, which forbids only external logins, app-store links
   and cross-promotion). Loads the CrazyGames SDK v3 in <head>; src/portal.ts: `gameplayStart` on run start,
