@@ -537,7 +537,7 @@ export function setupGroups(g: Game, play: (e: MouseEvent) => void) {
     const label = () => {
       const mine = myGroup();
       const p = pendingInvite();
-      const text = mine ? t('{name}: group board', { name: mine.name }) : p ? t('Join {name}', { name: p.name }) : t('Make a group board (gym, office, friends)');
+      const text = mine ? t('{name}: group board', { name: mine.name }) : p ? t('Join {name}', { name: p.name }) : t('Make a group board');
       if (b.dataset.text !== text) {
         b.dataset.text = text;
         b.innerHTML = `${ICON.group}<span>${esc(text)}</span>`;

@@ -12,7 +12,7 @@ import { ICON } from './icons';
 import { cleanName, nameHelp } from './names';
 import { flushPending, getName, useName } from './net';
 import { nextGoal } from './places';
-import type { setupLeaderboard } from './leaderboard';
+import { ASK_FROM, type setupLeaderboard } from './leaderboard';
 
 const ARM_S = 0.6; // after the death lock, the submit screen's buttons wait this long: late taps must not press them
 const CALM_MS = 300; // ...and this long after the last tap
@@ -22,7 +22,6 @@ export interface DeathPanelHooks {
   share: (btn: HTMLButtonElement) => void;
   board: () => void;
   setMode: (m: Mode) => void;
-  install: { result: (on: boolean) => void };
   /** Another overlay (leaderboard, group panel) is open on top: the panel stays, but keys belong to that overlay. */
   covered: () => boolean;
 }
@@ -48,7 +47,6 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   const input = $<HTMLInputElement>('input');
   const clear = $<HTMLButtonElement>('.clear');
   const send = $<HTMLButtonElement>('.send');
-  const sendAs = $('.send small');
   const no = $<HTMLButtonElement>('.decline');
   const again = $<HTMLButtonElement>('.again');
   const shareBtn = $<HTMLButtonElement>('.share');
@@ -56,6 +54,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   const other = $<HTMLButtonElement>('.other');
   const otherText = $('.other b');
 
+  clear.innerHTML = ICON.close;
   again.insertAdjacentHTML('afterbegin', ICON.replay);
   shareBtn.insertAdjacentHTML('afterbegin', ICON.share);
   boardBtn.insertAdjacentHTML('afterbegin', ICON.trophy);
@@ -106,9 +105,6 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     showLabel();
   };
   const nameChanged = () => {
-    const name = input.value.trim();
-    sendAs.textContent = name ? tr('{n} as {name}', { n: Math.floor(game.score), name }) : '';
-    sendAs.hidden = !name;
     clear.hidden = !input.value;
   };
   input.addEventListener('input', () => {
@@ -121,10 +117,6 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     nameChanged();
     input.focus();
   });
-  // While typing, the link empties the field; otherwise it opens the field for another name.
-  const clearLabel = () => (clear.textContent = tr(document.activeElement === input ? 'Clear' : 'Not you?'));
-  input.addEventListener('focus', clearLabel);
-  input.addEventListener('blur', clearLabel);
   let viaField = false;
   input.addEventListener('keydown', (e) => (viaField = e.key === 'Enter'));
   send.addEventListener('pointerdown', () => (viaField = false));
@@ -160,7 +152,6 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   function fill(score: number, isBest: boolean, prevBest: number) {
     const hit = game.hitSeg;
     cause.textContent = tr(hit?.kind === 'spike' ? 'You hit a rock' : (hit ? hit.kind === 'ceiling' : game.py < CFG.worldH / 2) ? 'You flew too high' : 'You flew too low');
-    if (game.maxMult > 1) cause.textContent += ` · ${tr('reached x{n}', { n: game.maxMult })}`;
     bestChip.textContent = !isBest ? '' : prevBest ? tr('NEW BEST +{n}', { n: score - prevBest }) : tr('NEW BEST');
     bestChip.hidden = !isBest;
     card.classList.toggle('best', isBest);
@@ -174,12 +165,13 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
       ctxEl.classList.toggle('good', score > target.score);
     } else {
       ctxEl.classList.remove('good');
-      // One next goal: the best score when it was close, else the next named place.
+      // One next goal: the best score when it was close, else the next named place. A new best needs none.
       const close = prevBest >= 100 && !isBest && prevBest - score <= prevBest * 0.25;
       ctxEl.classList.toggle('next', !close); // the submit screen leaves the next place out
-      line = close ? tr('{n} to beat your best', { n: prevBest - score + 1 }) : nextGoal(game.px, game.cave.firstRockEnd);
+      line = close ? tr('{n} to beat your best', { n: prevBest - score + 1 }) : isBest ? '' : nextGoal(game.px, game.cave.firstRockEnd);
     }
     ctxEl.textContent = line;
+    cause.hidden = score < ASK_FROM && !!line; // a short run: only the next goal
     const daily = game.mode === 'daily';
     modeEl.textContent = tr(daily ? 'Daily cave' : 'Endless');
     otherText.textContent = tr(daily ? 'Switch to Endless' : 'Try the daily cave');
@@ -217,7 +209,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
       s.kind === 'sending'
         ? ['wait', ICON.dots, tr('Sending score…'), tr('as {name}', { name: s.name })]
         : s.kind === 'sent'
-          ? ['ok', ICON.check, tr('{n} submitted as {name}', { n: Math.floor(game.score), name: s.name }), s.big, s.small]
+          ? ['ok', ICON.check, tr('Submitted as {name}', { name: s.name }), s.big, s.small]
           : s.kind === 'bot'
             ? ['no', ICON.robot, tr('Nice bot!'), tr('Robots are listed, but not ranked.')]
           : s.kind === 'later'
@@ -228,7 +220,6 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     // After submitting, the card holds the place, not the next goal; in the Daily cave, the reason to come back.
     card.classList.toggle('sent', s.kind === 'sent');
     tomorrow.hidden = !(s.kind === 'sent' && s.daily);
-    $('#inst span').textContent = tr(tomorrow.hidden ? 'New cave tomorrow. Keep it on your phone' : 'Keep it on your phone');
     statusNote.textContent = note ?? '';
     statusNote.hidden = !note;
     statusEl.hidden = s.kind === 'off';
@@ -286,7 +277,6 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
       }
       setStatus();
       if (screen === 'submit') showLabel(); // the line arrives a moment after the screen
-      hooks.install.result(screen === 'result' && lb.status().kind === 'sent');
       // A keyboard and no name yet: the field is ready to type in. Never on touch, where it would cover the screen.
       if (screen === 'submit' && !focused && settledIn()) {
         focused = true;

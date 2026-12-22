@@ -1,7 +1,6 @@
-// Home-screen app (docs/roadmap.md §2, owner's idea): our own site only. Registers the service worker and offers it in
-// two places: a line at the bottom of the start screen once the device has finished a run, and on the result screen after
-// a submitted run (docs/start-screen-plan.md). One shared "closed", never both in one visit. Android and desktop Chrome:
-// the browser's own window. iPhone and iPad have none, so a short picture guide opens instead.
+// Home-screen app (docs/roadmap.md §2, owner's idea): our own site only. Registers the service worker and offers it with
+// a line at the bottom of the start screen once the device has finished five runs (docs/start-screen-plan.md), and in My
+// stats. Android and desktop Chrome: the browser's own window. iPhone and iPad have none, so a short picture guide opens instead.
 import { PORTAL } from './portal';
 import { loadRuns } from './stats';
 import { API, getName } from './net';
@@ -46,7 +45,6 @@ export function homeState(): 'open' | 'added' | undefined {
 
 export function setupInstall() {
   const startRow = document.getElementById('keep') as HTMLDivElement;
-  const resultRow = document.getElementById('inst') as HTMLDivElement;
   const guide = document.getElementById('ih') as HTMLDivElement;
   const ok = guide.querySelector('button') as HTMLButtonElement;
   const close = () => guide.classList.remove('open');
@@ -77,10 +75,8 @@ export function setupInstall() {
       ok.focus({ preventScroll: true });
     }
   }
-  for (const row of [startRow, resultRow]) {
-    row.querySelector('.add')!.addEventListener('click', () => void add());
-    row.querySelector('.nope')!.addEventListener('click', () => finish());
-  }
+  startRow.querySelector('.add')!.addEventListener('click', () => void add());
+  startRow.querySelector('.nope')!.addEventListener('click', () => finish());
   guide.addEventListener('pointerdown', (e) => e.stopPropagation());
   guide.addEventListener('click', (e) => {
     if (e.target !== guide && e.target !== ok) return;
@@ -96,22 +92,14 @@ export function setupInstall() {
     },
     true,
   );
-  let where: 'start' | 'result' | null = null; // never both in one visit
   let played = false;
-  function offer(row: HTMLDivElement, at: 'start' | 'result', on: boolean) {
-    const show = on && !done && works() && (where === null || where === at);
-    if (show) where = at;
-    row.hidden = !show;
-  }
   return {
     /** Every frame. */
     start(on: boolean) {
-      if (on && !played) played = loadRuns().length > 0;
-      offer(startRow, 'start', on && played);
+      if (on && !played) played = loadRuns().length >= 5; // not among someone's first runs
+      startRow.hidden = !(on && played && !done && works());
     },
     startShown: () => !startRow.hidden,
-    /** Every frame of the result screen: `on` = the run was submitted. */
-    result: (on: boolean) => offer(resultRow, 'result', on),
     /** For My stats: stays available after "closed". */
     works,
     add,

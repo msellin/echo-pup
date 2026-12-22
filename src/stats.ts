@@ -40,6 +40,7 @@ export interface Records {
   mult: number;
   days: string[]; // days played, this week only (local dates)
   score?: number; // best score of any run
+  daily?: number; // best Daily cave score, any day
 }
 
 const RUNS = 'ping.runs.v1';
@@ -132,16 +133,18 @@ export function loadRecords(): Records {
   const days = new Set(runs.map((x) => localDay(new Date(x.start))).filter((d) => d >= monday()));
   return { m: Math.floor(max((x) => x.dist) / 20), silence: max((x) => x.longestSilenceS), mult: max((x) => x.maxMult), days: [...days] };
 }
-/** The records with the best score filled in (older ones were saved without it). */
-export function deviceRecords(): Records & { score: number } {
+/** The records with the best Daily and Endless scores filled in (older ones were saved without them). */
+export function deviceRecords(): Records & { score: number; daily: number; endless: number } {
   const r = loadRecords();
-  const score = r.score ?? Math.max(0, loadBest('endless').score, loadBest('daily').score, ...loadRuns().map((x) => x.score || 0));
-  return { ...r, score };
+  const daily = r.daily ?? Math.max(0, loadBest('daily').score, ...loadRuns().map((x) => (x.mode === 'daily' ? x.score || 0 : 0)));
+  const endless = loadBest('endless').score;
+  return { ...r, daily, endless, score: Math.max(r.score ?? 0, daily, endless) };
 }
-export function addToRecords(m: number, silence: number, mult: number, score: number) {
+export function addToRecords(m: number, silence: number, mult: number, score: number, mode: Mode) {
   const r = deviceRecords();
   const today = localDay(new Date());
-  write(RECORDS, { score: Math.max(r.score, score), m: Math.max(r.m, m), silence: Math.max(r.silence, silence), mult: Math.max(r.mult, mult), days: r.days.includes(today) ? r.days : [...r.days, today] });
+  const daily = mode === 'daily' ? Math.max(r.daily, score) : r.daily;
+  write(RECORDS, { score: Math.max(r.score, score), daily, m: Math.max(r.m, m), silence: Math.max(r.silence, silence), mult: Math.max(r.mult, mult), days: r.days.includes(today) ? r.days : [...r.days, today] });
 }
 
 export function setLastRestartDelay(ms: number) {

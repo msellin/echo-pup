@@ -15,8 +15,8 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 
 /** From this score the submit screen opens by itself; shorter runs go straight to the result, with a Submit button. */
 export const ASK_FROM = 100;
-/** Under this height the switch and tabs share a row and the top three are ordinary rows. */
-const COMPACT = 520;
+/** Under this height the top three are ordinary rows (a podium would be cut in half). */
+const COMPACT = 600;
 
 /** What happened to the run on the death panel. 'off' = no leaderboard in this build. */
 export type RunStatus =
@@ -77,7 +77,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
     howBtn.hidden = tab !== 'points';
     if (tab !== 'points') how.hidden = true;
   };
-  const BAT = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><path fill="#FFF04D" transform="translate(60 60) scale(1.5) translate(-60 -60)" d="M56 55l-2-7 5 5h2l5-5-2 7c2 1 2 3 2 5 6-6 14-8 22-4-6 2-8 6-8 10-4-3-9-3-12 0-2-3-5-4-8-4s-6 1-8 4c-3-3-8-3-12 0 0-4-2-8-8-10 8-4 16-2 22 4 0-2 0-4 2-5z"/></svg>`;
+  const BAT = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><use href="#hbat" transform="translate(57 64) scale(3)"/></svg>`;
 
   // --- My stats ----------------------------------------------------------------------------------------------------
   const dl = q<HTMLDListElement>('.statsbox dl');
@@ -87,10 +87,9 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
     const r = deviceRecords();
     const place = placeAt(r.m);
     const rows: [string, string][] = [
-      [t('Best score'), String(r.score)],
-      [t('Deepest'), `${t('{n} m', { n: r.m })}${place ? ` (${place})` : ''}`],
-      [t('Longest silence'), t('{n} s', { n: r.silence.toFixed(1) })],
-      [t('Best multiplier'), `x${r.mult}`],
+      [t('Best Daily'), r.daily ? String(r.daily) : '–'],
+      [t('Best Endless'), r.endless ? String(r.endless) : '–'],
+      [t('Farthest'), `${t('{n} m', { n: r.m })}${place ? ` (${place})` : ''}`],
       [t('Days this week'), String(r.days.length)],
     ];
     dl.innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
@@ -114,7 +113,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
     you.hidden = true;
     const shown = tab;
     const mode = modeOfTab(shown);
-    title.textContent = t(shown === 'points' ? 'Points' : 'Score');
+    title.textContent = t('Leaderboard');
     sw.forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
     tabs.forEach((b, i) => {
       b.dataset.tab = TABS[mode][i][0];
@@ -138,7 +137,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
     }
     const bots = data.bots ?? [];
     const meText = data.me
-      ? t('You · {rank} of {total}', { rank: `<b>#${data.me.rank}</b>`, total: data.me.total })
+      ? t('You · {rank} of {total}', { rank: `<b>${nth(data.me.rank)}</b>`, total: data.me.total })
       : mode === 'daily'
         ? t(hasSubmitted() ? 'You: play today for 10 points' : 'You: play today for your first 10 points')
         : getName() && !bots.some((r) => r.me)
@@ -149,6 +148,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
       you.hidden = !meText;
     };
     if (!data.top.length && !bots.length) {
+      if (shown === 'week' || shown === 'all') line.textContent = '';
       const msg = shown === 'daily' ? "No one has flown today's cave yet." : shown === 'points' ? 'No points yet this week.' : shown === 'week' ? 'No Endless runs this week yet.' : 'No Endless runs yet.';
       const play = mode === 'daily' ? "Play today's cave" : 'Play Endless';
       list.innerHTML = `<div class="empty">${BAT}<div><p>${t(msg)}<br>${t('Your first run takes #1.')}</p><button class="play">${t(play)}</button></div></div>`;
@@ -165,14 +165,16 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
     const clash = new Set(names.filter((n, i) => names.indexOf(n) !== i));
     const who = (r: BoardRow) => `${esc(r.name)}${clash.has(r.name.trim().toLowerCase()) ? ` <small class="tag">#${esc(r.tag)}</small>` : ''}`;
     const rankOf = (r: BoardRow, i: number) => r.rank ?? i + 1;
-    const days = (r: BoardRow) => (r.days ? `<small class="d">${t('{n}/7 days', { n: r.days })}</small>` : '');
+    // Your own row also says what the next place needs.
+    const extra = (r: BoardRow, i: number) =>
+      r.me && i > 0 ? `<small class="d">${t('{n} more for {place}', { n: data.top[i - 1].score - r.score + 1, place: nth(rankOf(data.top[i - 1], i - 1)) })}</small>` : '';
     const top3 = innerHeight < COMPACT ? [] : data.top.slice(0, 3);
     podium.innerHTML = top3
-      .map((r, i) => `<div class="pc p${i + 1}${r.me ? ' me' : ''}" style="animation-delay:${[60, 0, 120][i]}ms"><span class="r">${rankOf(r, i)}</span><span class="n">${who(r)}</span><span class="s">${r.score}</span>${days(r)}</div>`)
+      .map((r, i) => `<div class="pc p${i + 1}${r.me ? ' me' : ''}" style="animation-delay:${[60, 0, 120][i]}ms"><span class="r">${rankOf(r, i)}</span><span class="n">${who(r)}</span><span class="s">${r.score}</span></div>`)
       .join('');
     list.innerHTML = data.top
       .slice(top3.length)
-      .map((r, j) => `<li class="${r.me ? 'me' : ''}" style="animation-delay:${Math.min(j + top3.length, 12) * 25}ms"><span class="r">${rankOf(r, j + top3.length)}</span><span class="n">${who(r)}</span>${days(r)}<span class="s">${r.score}</span></li>`)
+      .map((r, j) => `<li class="${r.me ? 'me' : ''}" style="animation-delay:${Math.min(j + top3.length, 12) * 25}ms"><span class="r">${rankOf(r, j + top3.length)}</span><span class="n">${who(r)}</span>${extra(r, j + top3.length)}<span class="s">${r.score}</span></li>`)
       .join('');
     // Runs played by a script: after everyone else, with a robot instead of a place.
     if (bots.length)
@@ -212,7 +214,10 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
   root.addEventListener('click', (e) => e.target === root && close());
   tabs.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab as BoardTab)));
   sw.forEach((b) => b.addEventListener('click', () => show(TABS[b.dataset.mode as Mode][0][0])));
-  howBtn.addEventListener('click', () => (how.hidden = !how.hidden));
+  howBtn.addEventListener('click', () => {
+    how.hidden = !how.hidden;
+    if (!how.hidden) body.scrollTop = 0; // the list may be scrolled down to your row
+  });
   addEventListener('resize', () => open && !stats && void render());
   setInterval(() => open && !stats && subLine(), 30000);
   if (enabled) {
@@ -255,28 +260,24 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
     if (id !== deaths) return;
     const p = data?.preview;
     const best = data?.me?.score ?? 0;
-    const reason = daily ? t("Add your name: 10 points in this week's race") : t('Save your {n} and try to beat it', { n });
+    const reason = daily ? t('Add your name for 10 points') : t('Save your score and try to beat it');
     if (best >= n) pitch = t(daily ? 'Your best today is {n}' : 'Your best this week is {n}', { n: best });
     // A place worth hearing: the better half, or hardly anyone yet (or the 10 points are already in).
     else if (p && (p.total - 1 < 4 || p.rank * 2 <= p.total || (daily && data?.me))) pitch = t(daily ? 'This would be {place} today' : 'This would be {place} this week', { place: nth(p.rank) });
     else pitch = reason;
   }
 
-  /** The two lines after submitting: the place big and who is next, or for the lower half what was gained. */
+  /** The two lines after submitting: the place, then the one thing worth knowing. */
   function sentLines(rec: RunRecord, r: SubmitResult): { big: string; small: string } {
     const daily = rec.mode === 'daily';
     const row: Rank | null | undefined = Object.entries(r.ranks ?? {}).find(([b]) => b.startsWith(daily ? 'daily' : 'week'))?.[1];
     if (!row) return { big: '', small: '' };
     const place = t(daily ? '{place} today' : '{place} this week', { place: nth(row.rank) });
-    const lower = row.total > 1 && row.rank * 2 > row.total;
-    if (lower) {
-      const big = !daily ? t('Your best: {n}', { n: row.score }) : r.points?.added ? t('+10 points') : t('Your best today: {n}', { n: row.score });
-      return { big, small: place };
-    }
+    if (daily && r.points?.added) return { big: place, small: t('+10 points in the week race') };
     if (row.rank === 1) return { big: place, small: t(daily ? 'You lead today' : 'You lead this week') };
+    if (row.score > rec.score) return { big: place, small: t(daily ? 'Your best today: {n}' : 'Your best this week: {n}', { n: row.score }) };
     const next = r.next;
-    const near = next && next.gap <= row.score * 0.25;
-    return { big: place, small: near ? t('{n} more passes {name}', { n: next.gap, name: next.name }) : t(daily ? 'Your best today: {n}. Beat it!' : 'Your best this week: {n}. Beat it!', { n: row.score }) };
+    return { big: place, small: next && next.gap <= row.score * 0.25 ? t('{n} more passes {name}', { n: next.gap, name: next.name }) : '' };
   }
 
   // Today's place in the Daily cave, for its start button.

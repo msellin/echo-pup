@@ -608,7 +608,7 @@ export class Renderer {
   private drawRings(g: Game) {
     const ctx = this.ctx;
     const sc = this.scale;
-    const R = CFG.pingRadius;
+    const R = this.attract ? 95 : CFG.pingRadius; // start screen: the ring stays round the bat, clear of the title
     ctx.strokeStyle = COL.ring;
     const quiet = !this.attract ? 1 : this.tall() ? 0.2 : 0; // start screen: the demo ping stays behind the text
     for (const ring of g.rings) {
@@ -751,7 +751,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(this.ix, this.iy);
     ctx.rotate(tilt);
-    const big = this.attract ? 3 : 1; // start screen: a bigger bat, no ring round it (it looked like a button)
+    const big = this.attract ? (this.tall() ? 3.8 : 3) : 1; // start screen: a bigger bat, no ring round it (it looked like a button)
     ctx.scale(pop * big, pop * big);
     if (!ARROW) {
       // Roost: on the ready screen the bat hangs upside down under a small ledge; the first tap flips it upright
@@ -1133,7 +1133,7 @@ export class Renderer {
     const K = this.tall() ? 18 : 12; // keep-out from wall lines
     const sc = this.scale;
     const batY = this.offY + g.py * sc;
-    const batR = Math.max(22, 26 * sc); // the bat and its charge ring
+    const batR = Math.max(22, 44 * sc); // the big bat of the start screen
     const topLimit = Math.max(top + (W < 700 ? 48 : 0), this.titleTop + 8); // clear of mute and a challenge pill
     const botLimit = (this.bottomTop || H - 64) - 8;
     const span = Math.min(W - 24, Math.max(wm.width / this.dpr, 320));

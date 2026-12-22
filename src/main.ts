@@ -40,7 +40,7 @@ let handTaps = 0; // taps in this run that came from a real finger, mouse or key
 game.onDeath = () => {
   if (game.lastRecord && game.taps.length - handTaps > 2) game.lastRecord.auto = true; // a script: listed, not ranked
   sfx.death();
-  addToRecords(metres(game.px), game.longestSilence, game.maxMult, Math.floor(game.score));
+  addToRecords(metres(game.px), game.longestSilence, game.maxMult, Math.floor(game.score), game.mode);
   lb.onDeath();
   telemetry.onDeath();
   portalRunEnd();
@@ -194,7 +194,6 @@ const deathPanel = setupDeathPanel(game, renderer, lb, {
   share: (b) => void lb.settled().then(() => shareRun(b)), // src/groups.ts: best of today, challenge link
   board: () => void lb.settled().then(() => lbBtn.click()),
   setMode: switchMode,
-  install,
   covered: () => lb.isOpen() || groupsOpen(),
 });
 

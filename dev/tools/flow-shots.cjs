@@ -12,25 +12,25 @@ const MIN_ROWS = { '320x568': 5, '320x460': 3, '568x320': 3 };
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 fs.mkdirSync(out, { recursive: true });
 setTimeout(() => { console.error('timed out'); process.exit(2); }, 150000).unref();
-const names = ['Eveli', 'Kristi', 'Martin', 'Leiff', 'WWWWMMMMWWWWMM', 'Jaanika', 'Tõnu', 'Rasmus', 'Mari-Liis', 'Siim', 'Karl', 'Anu'];
-const rows = (points) => names.map((name, i) => ({ name, tag: 'ab' + i, rank: i + 1, score: points ? 180 - i * 9 : 6000 - i * 420, ...(points ? { days: Math.max(1, 7 - (i >> 1)) } : {}), me: i === 6 }));
+const names = ['Eveli', 'Kristi', 'Martin', 'Leiff', 'WWWWMMMMWWWWMM', 'Jaanika', 'Mari', 'Rasmus', 'Liisa', 'Siim', 'Karl', 'Anu'];
+const rows = (points, mine) => names.map((name, i) => ({ name, tag: 'ab' + i, rank: i + 1, score: points ? 118 - i * 8 : i < 6 ? mine + (6 - i) * (6 - i) * 23 + 14 : mine - (i - 6) * 19, ...(points ? { days: Math.max(1, 5 - (i >> 1)) } : {}), me: i === 6 }));
 (async () => {
   const b = await chromium.launch({ executablePath: exe, headless: true });
   await Promise.all(sizes.map(async ([w, h]) => {
     const size = `${w}x${h}`, n = `${size}-${lang}`, phone = w < 1000;
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone, ...(phone ? { userAgent: IPHONE } : {}) });
     const p = await ctx.newPage(); p.setDefaultTimeout(8000); const errs = [], rowsSeen = {};
-    let lower = false, empty = false;
+    let lower = false, empty = false, days = 0; const sent = {};
     p.on('pageerror', (e) => errs.push(e.message));
     await p.route('**/api/**', async (r) => {
-      const u = new URL(r.request().url()); const send = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+      const u = new URL(r.request().url()); if (u.pathname === '/api/score') sent[r.request().postDataJSON().run.mode] = true; const send = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
       const day = new Date().toISOString().slice(0, 10);
       if (u.pathname === '/api/ticket') { const m = u.searchParams.get('mode'); return send({ ticket: Buffer.from(JSON.stringify({ p: 'x'.repeat(20) })).toString('base64') + '.' + Math.random(), seed: 7, day: m === 'daily' ? day : null, build: 'proto-8' }); }
-      if (u.pathname === '/api/score') { const d = r.request().postDataJSON(); const rank = lower ? 9 : 7; const k = { score: d.run.score, total: 12, rank }; return send({ ok: true, ranks: d.run.mode === 'daily' ? { ['daily:' + day]: k } : { 'week:x': k, all: k }, next: { name: 'Eveli', gap: 20 }, ...(d.run.mode === 'daily' ? { points: { total: 30, added: true } } : {}) }); }
+      if (u.pathname === '/api/score') { const d = r.request().postDataJSON(); const daily = d.run.mode === 'daily'; const k = { score: daily ? 317 : 512, total: 12, rank: 7 }; return send({ ok: true, ranks: d.run.mode === 'daily' ? { ['daily:' + day]: k } : { 'week:x': k, all: k }, next: { name: 'Jaanika', gap: 38 }, ...(d.run.mode === 'daily' ? { points: { total: 70, added: !days++ } } : {}) }); }
       if (u.pathname === '/api/board') {
         const id = u.searchParams.get('b'), points = id.startsWith('points');
-        const top = empty ? [] : rows(points);
-        return send({ top, bots: id === 'all' && !empty ? [{ name: 'Robo', tag: 'r', score: 9000, me: false }] : [], me: empty ? null : { rank: 7, score: top[6].score, total: 12, tag: 'ab6' }, ...(points ? { last: { name: 'Eveli', score: 180 } } : {}), ...(u.searchParams.get('score') ? { preview: { rank: 3, total: 12 } } : {}) });
+        const top = empty ? [] : rows(points, id.startsWith('daily') ? 317 : 512);
+        return send({ top, bots: id === 'all' && !empty ? [{ name: 'Robo', tag: 'r', score: 9000, me: false }] : [], me: empty || (!points && !(id.startsWith('daily') ? sent.daily : sent.endless)) ? null : { rank: 7, score: top[6].score, total: 12, tag: 'ab6' }, ...(points ? { last: { name: 'Eveli', score: 164 } } : {}), ...(u.searchParams.get('score') ? { preview: { rank: 7, total: 12 } } : {}) });
       }
       return send({ ok: true });
     });
@@ -57,9 +57,12 @@ const rows = (points) => names.map((name, i) => ({ name, tag: 'ab' + i, rank: i 
       if (await p.evaluate((kb) => ['.send', '#dpname', 'label'].some((q) => document.querySelector('#dp ' + q).getBoundingClientRect().bottom > innerHeight - kb), kb)) errs.push('line, field or Submit under the keyboard');
       await p.evaluate(() => { delete visualViewport.height; document.querySelector('#kb').remove(); document.activeElement.blur(); }); await p.waitForTimeout(300);
     }
+    await press('#dp .send'); await p.waitForTimeout(300); await s('04b-no-name'); await over('no name');
+    await press('#dp .decline'); await p.waitForTimeout(700); await s('04c-not-submitted'); await over('not submitted'); await press('#dp .late'); await p.waitForTimeout(500);
+    await p.locator('#dpname').fill('Mari'); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(200); await s('04d-name-typed'); await over('name typed');
     await submit('Mari'); await s('05-sent-daily'); await over('sent'); await small('sent');
     await press('#dp .board'); await p.waitForTimeout(700); await s('06-board-after-run'); await lists('1-list-');
-    await press('#lb .tabs [data-tab=week]').catch(() => {}); await press('#lb .sw [data-mode=daily]'); await press('#lb .tabs [data-tab=points]'); await press('#lb .tabnote button'); await s('07-points-how'); await over('how');
+    await press('#lb .tabs [data-tab=week]').catch(() => {}); await press('#lb .sw [data-mode=daily]'); await press('#lb .tabs [data-tab=points]'); await press('#lb .tabnote button'); await p.waitForTimeout(400); if (!(await p.evaluate(() => { const b = document.querySelector('#lb .body').getBoundingClientRect(), q = document.querySelector('#lb li.me').getBoundingClientRect(); return (q.top < b.bottom - 10 && q.bottom > b.top) || document.querySelector('#lb .you').offsetParent; }))) errs.push('own place not visible with ? open'); await s('07-points-how'); await over('how');
     await press('#lb .mine'); await p.waitForTimeout(300); await s('08-mystats'); await over('stats');
     await press('#lb .close');
     lower = true; await press('#dp .again'); await die(250); await p.waitForTimeout(1500); await submit(); await s('09-sent-lower'); await over('lower'); lower = false;

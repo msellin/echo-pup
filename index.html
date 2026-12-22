@@ -88,11 +88,12 @@
       #notice { display: none; font-size: 15px !important; color: #C3CDD4 !important; max-width: calc(100vw - 32px); text-wrap: balance; }
       #share { display: none; }
       #lbbtn { display: none; }
-      #lb { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+      #lb { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.94); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
       #lb.open { display: flex; }
       #lb .panel { position: relative; width: min(420px, calc(100vw - 24px)); --room: calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: min(680px, var(--room)); display: flex; flex-direction: column; color: #fff; font: 600 15px var(--font-display); background: linear-gradient(180deg, rgba(0,40,50,.92), rgba(0,6,10,.96)); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; box-shadow: 0 0 24px rgba(0,245,255,.25), inset 0 0 30px rgba(0,245,255,.08); overflow: hidden; animation: lbIn .22s cubic-bezier(.2,1.4,.4,1); }
       #lb .panel::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,245,255,.035) 0 1px, transparent 1px 4px); }
       #lb .panel::after { content: ''; position: absolute; left: 0; right: 0; height: 60px; top: -60px; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(0,245,255,.12), transparent); animation: lbScan 3.2s linear infinite; }
+      #lb h2, #lb .ctl, #lb .tabnote, #lb .foot { flex: none; }
       #lb h2 { margin: 16px 56px 6px; min-height: 1.3em; text-align: center; font: 800 clamp(22px, 7vw, 28px) var(--font-display); letter-spacing: .04em; color: #00F5FF; text-shadow: 0 0 12px rgba(0,245,255,.8); }
       #lb .tabnote { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 28px; margin: 0 14px 4px; text-align: center; font-size: 15px; font-weight: 600; color: #C9FBFF; }
       #lb .tabnote button { position: relative; flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; color: var(--cyan); border-color: rgba(0,245,255,.6); }
@@ -101,13 +102,13 @@
       #lb .how { margin: 0 4px 8px; padding: 10px 12px; border: 1px solid rgba(0,245,255,.35); border-radius: 10px; font: 600 14px/1.35 var(--font-display); color: #DCE2E6; }
       #lb .how p { margin: 0 0 6px; } #lb .how p:last-child { margin: 0; }
       #lb [hidden] { display: none !important; }
-      #lb .lastweek { margin: 4px 4px 0; padding: 7px 10px; border-radius: 8px; text-align: center; font-size: 14px; color: #FFF04D; background: rgba(255,240,77,.1); }
-      #lb .d { font-size: 12px; font-weight: 600; color: #9AA4AD; white-space: nowrap; }
+      #lb .lastweek { margin: 10px 4px 0; padding: 7px 10px; border-radius: 8px; text-align: center; font-size: 14px; color: #FFF04D; background: rgba(255,240,77,.1); }
+      #lb .d { font-size: 13px; font-weight: 600; color: #C3CDD4; white-space: nowrap; }
       #lb .ctl { display: flex; flex-direction: column; gap: 6px; margin: 0 14px 6px; }
       #lb .sw, #lb .tabs { display: flex; padding: 2px; gap: 2px; background: rgba(0,0,0,.45); border: 1px solid rgba(0,245,255,.3); border-radius: 10px; }
       #lb .sw button, #lb .tabs button { flex: 1 1 auto; height: 44px; padding: 0 4px; font-size: 14px; white-space: nowrap; color: #AEB8C0; background: none; border: 0; border-radius: 7px; }
       #lb .sw button.on { color: #00F5FF; background: rgba(0,245,255,.16); box-shadow: inset 0 0 0 1px var(--cyan); }
-      #lb .tabs button.on { color: #000; background: #00F5FF; box-shadow: 0 0 12px rgba(0,245,255,.6); }
+      #lb .tabs button.on { color: #00F5FF; background: rgba(0,245,255,.16); box-shadow: inset 0 0 0 1px var(--cyan); }
       #lb .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 10px 8px; }
       /* Podium: 2 · 1 · 3, first raised by 12px */
       /* One size whatever the list holds (owner 2026-12-22): only the list scrolls; an empty board is centred. */
@@ -147,8 +148,9 @@
       #lb .empty .ring { fill: none; stroke: #00F5FF; stroke-width: 2; opacity: 0; transform-origin: 60px 60px; animation: lbRing 2.4s ease-out infinite; }
       #lb .empty .ring:nth-of-type(2) { animation-delay: .8s; }
       #lb .empty .ring:nth-of-type(3) { animation-delay: 1.6s; }
+      #lb .empty div { display: flex; flex-direction: column; align-items: center; gap: 18px; }
       #lb .empty p { margin: 0; max-width: 280px; }
-      #lb .empty .play { height: 44px; padding: 0 20px; color: #000; background: #00F5FF; border-color: #00F5FF; box-shadow: 0 0 14px rgba(0,245,255,.5); }
+      #lb .empty .play { height: 52px; font-size: 18px; padding: 0 20px; color: #000; background: #00F5FF; border-color: #00F5FF; box-shadow: 0 0 14px rgba(0,245,255,.5); }
       #lb .empty.err { padding: 28px 16px; color: #9AA4AD; }
       #lb .close, #lb .mine { position: absolute; top: 8px; width: 44px; height: 44px; z-index: 1; }
       #lb .close { right: 8px; } #lb .mine { left: 8px; }
@@ -161,11 +163,13 @@
       #lb dt { color: #AEB8C0; } #lb dd { margin: 0; text-align: right; font-weight: 800; }
       #lb .statsbox .home { flex: none; min-height: 44px; font-size: 14px; color: #A9F6FF; border-color: rgba(0,245,255,.45); }
       #lb .statsbox .notice { text-align: left; font: 400 13px/1.4 var(--font-body); }
+      #lb .statsbox summary { cursor: pointer; font: 600 15px/44px var(--font-display); color: #A9F6FF; }
+      #lb.stats .panel { height: auto; }
       #lb .grp:empty { display: none; }
-      @media (max-height: 640px) { #lb h2 { margin-top: 12px; margin-bottom: 4px; } }
+      @media (max-height: 640px) { #lb h2 { margin-top: 14px; margin-bottom: 14px; font-size: 24px; line-height: 32px; min-height: 0; } }
       @media (max-height: 520px) {
         #lb .panel { width: min(560px, calc(100vw - 16px)); --room: calc(100vh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-        #lb h2 { margin-top: 14px; margin-bottom: 8px; font-size: 20px; }
+        #lb h2 { margin-top: 12px; margin-bottom: 14px; font-size: 20px; line-height: 32px; }
         #lb .ctl { flex-direction: row; margin: 0 8px 2px; gap: 4px; }
         #lb .sw, #lb .tabs { flex: 1 1 auto; min-width: 0; }
         #lb .sw button, #lb .tabs button { font-size: 13px; padding: 0 3px; letter-spacing: 0; }
@@ -179,6 +183,13 @@
         #lb dl { grid-template-columns: 1fr 1fr; } #lb dl div { padding: 6px 10px; }
       }
       @media (max-width: 379px) { #lb .ctl { margin-left: 8px; margin-right: 8px; } #lb .sw button, #lb .tabs button { font-size: 12.5px; padding: 0 2px; letter-spacing: 0; } }
+      /* Large screens: as wide as the result card, and as easy to read. */
+      @media (min-width: 900px) and (min-height: 700px) {
+        #lb .panel { width: 543px; height: min(820px, var(--room)); font-size: 19px; } #lb h2 { font-size: 34px; margin-top: 18px; margin-bottom: 12px; }
+        #lb .ctl { margin: 0 20px 8px; } #lb .sw button, #lb .tabs button { height: 48px; font-size: 18px; } #lb .tabnote { font-size: 18px; } #lb .body { padding: 0 16px 10px; }
+        #lb .pc .n { font-size: 18px; } #lb .pc .s { font-size: 28px; } #lb .d { font-size: 16px; } #lb small.tag { font-size: 14px; } #lb .how, #lb .lastweek { font-size: 17px; } #lb li { padding: 11px 14px; } #lb dl div { padding: 12px 16px; }
+        #lb .statsbox { padding: 0 20px 20px; } #lb .statsbox .home, #lb .statsbox .grp button { font-size: 17px; } #lb .statsbox .notice { font-size: 16px; } #lb .empty p { max-width: 400px; } #lb .empty .play { height: 52px; font-size: 18px; }
+      }
       @keyframes lbIn { from { transform: scale(.9); opacity: 0; } }
       @keyframes lbRow { from { transform: translateX(-14px); opacity: 0; } }
       @keyframes lbScan { to { top: 100%; } }
@@ -235,17 +246,15 @@
       #dp form { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; }
       #dp label { font: 600 var(--fs-16)/1.2 var(--font-display); }
       #dp .field { position: relative; }
-      #dp input { width: 100%; height: 52px; box-sizing: border-box; padding: 0 16px; font: 700 var(--fs-20) var(--font-display); text-align: left; color: #fff; background: rgba(0,0,0,.5); border: 1.5px solid rgba(255,255,255,.6); border-radius: 12px; outline: none; user-select: text; -webkit-user-select: text; }
+      #dp input { width: 100%; height: 52px; box-sizing: border-box; padding: 0 52px 0 16px; font: 700 var(--fs-20) var(--font-display); text-align: left; color: #fff; background: rgba(0,0,0,.5); border: 1.5px solid rgba(255,255,255,.6); border-radius: 12px; outline: none; user-select: text; -webkit-user-select: text; }
       #dp input:focus { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,245,255,.35); }
       #dp input::placeholder { color: #9AA4AD; font-weight: 600; }
-      #dp label { text-wrap: balance; } #dp .lab { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px; min-height: 40px; } #dp .lab:has(.clear[hidden]) { min-height: 24px; } 
-      #dp .clear { flex: none; height: 40px; padding: 0 12px; font: 700 var(--fs-16) var(--font-display); letter-spacing: 0; color: #A9F6FF; background: none; border: 1px solid rgba(0,245,255,.6); border-radius: 10px; position: relative; }
-      #dp .clear::after { content: ""; position: absolute; inset: -4px 0; } /* 48 px to tap */
-      #dp .priv { text-align: left; text-wrap: pretty; font: 400 16px/1.3 var(--font-body); color: #C3CDD4; }
-      #dp .bad label { color: #FF9DB0; } #dp .bad input { border: 2px solid #FF5C7A; box-shadow: none; }
+      #dp label { display: block; text-wrap: balance; } #dp .lab { text-align: left; min-height: 24px; }
+      #dp .clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; display: grid; place-items: center; color: #C3CDD4; background: none; border: 0; }
+      #dp .priv { text-align: center; text-wrap: balance; font: 400 14px/1.3 var(--font-body); color: #AEB8C0; }
+      #dp .bad label { color: #FF9DB0; } #dp .bad input::placeholder { color: transparent; } #dp .bad input { border: 2px solid #FF5C7A; box-shadow: none; }
       #dp .send { min-height: 68px; margin-top: 8px; color: #000; background: var(--cyan); border: 0; border-radius: 14px; box-shadow: 0 0 0 2px rgba(0,245,255,.35), 0 0 18px rgba(0,245,255,.45); transition: opacity .2s; }
       #dp .send b { display: block; font: 700 22px/1.15 var(--font-display); }
-      #dp .send small { display: block; margin-top: 2px; font: 700 var(--fs-16)/1.2 var(--font-display); }
       #dp .decline { height: 48px; font-size: 18px; color: #fff; background: none; border: 1px solid rgba(255,255,255,.5); border-radius: 12px; transition: opacity .2s; }
       #dp .decline { margin-top: 6px; }
       #dp .send:focus-visible, #dp .again:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -259,38 +268,37 @@
       #dp .row3 button { flex: 0 1 auto; min-height: 44px; padding: 4px 10px; font-size: var(--fs-16); letter-spacing: 0; color: #A9F6FF; background: none; border: 0; }
       #dp .row3 b { font: inherit; } #dp .row3 .ico { width: 18px; height: 18px; }
       #dp .late { flex: none; height: 44px; padding: 0 16px; font-size: var(--fs-16); color: var(--cyan); background: rgb(0,20,26); border: 1px solid var(--cyan); border-radius: 9px; }
-      #dp .typing .info { display: none; } #dp .card.typing { padding-top: 8px; padding-bottom: 12px; } #dp .typing form { margin: 0; }
+      /* While typing: the score, the field and Submit. The rest is back when the keyboard closes. */
+      #dp .typing .top, #dp .typing .why, #dp .typing .priv, #dp .typing .decline { display: none; } #dp .card.typing .score { font-size: 34px; }
+      @media (max-height: 520px) { #dp .card.typing .info { display: none; } }
+      #dp .card.typing { padding-top: 16px; padding-bottom: 12px; } #dp .typing form { margin: 0; }
       #dp .card.typing { max-height: var(--kbroom, none); overflow-y: auto; }
-      @media (max-height: 520px) and (orientation: landscape) { #dp .card.typing { display: block; width: min(560px, calc(100vw - 16px)); padding: 8px 14px 10px; } #dp .typing form { display: grid; grid-template-columns: 1.6fr 1fr; gap: 5px 10px; } #dp .typing .lab, #dp .typing .priv, #dp .typing .decline { grid-column: 1 / -1; } #dp .typing .lab { min-height: 32px; } #dp .typing .clear { height: 32px; } #dp .typing .priv { font-size: 14px; } #dp .typing input { height: 46px; } #dp .typing .send { min-height: 0; height: 46px; margin: 0; } #dp .typing .send b { font-size: 16px; } #dp .typing .send small { display: none; } #dp .typing .decline { height: 44px; margin: 0; } }
+      @media (max-height: 520px) and (orientation: landscape) { #dp .card.typing { display: block; width: min(560px, calc(100vw - 16px)); padding: 8px 14px 10px; } #dp .typing form { display: grid; grid-template-columns: 1.6fr 1fr; gap: 5px 10px; } #dp .typing .lab, #dp .typing .priv, #dp .typing .decline { grid-column: 1 / -1; } #dp .typing .lab { min-height: 32px; } #dp .typing .priv { font-size: 14px; } #dp .typing input { height: 46px; } #dp .typing .send { min-height: 0; height: 46px; margin: 0; } #dp .typing .send b { font-size: 16px; } #dp .typing .send small { display: none; } #dp .typing .decline { height: 44px; margin: 0; } }
       @media (max-height: 640px) and (orientation: portrait) { #dp .card { gap: 10px; padding: 12px 14px 14px; } #dp .score { font-size: 48px; } #dp .send { min-height: 60px; } }
       @media (max-height: 500px) and (orientation: portrait) { #dp .card { gap: 6px; padding: 8px 12px 10px; } #dp .info { gap: 4px; } #dp .score { font-size: 38px; } #dp .top { min-height: 0; } #dp .cause { display: none; } #dp .status { min-height: 50px; padding: 4px 10px; } #dp .status.ok span { font-size: 22px; } #dp .acts { gap: 6px; } #dp .again { height: 52px; } #dp .row2 button { height: 44px; } #dp form { gap: 6px; margin: 2px 0 0; } #dp input { height: 46px; } #dp .send { min-height: 54px; margin-top: 2px; } #dp .decline { height: 44px; margin-top: 0; } #dp .newbest { padding: 3px 10px; } #dp .row3 { margin-bottom: -4px; } }
       /* Short landscape: what happened on the left, what to do on the right. */
       @media (max-height: 520px) and (orientation: landscape) {
         #dp .card { width: min(620px, calc(100vw - 16px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto; gap: 8px 16px; padding: 14px; }
         #dp .info { min-width: 0; justify-content: center; } #dp .card[data-screen="result"] .info { min-height: 0; } #dp .card[data-screen="submit"] .info { grid-row: 1 / 3; } #dp form, #dp .acts { grid-column: 2; grid-row: 1 / 3; } #dp .status { grid-column: 1; grid-row: 2; }
-        #dp .score { font-size: 60px; } #dp input { height: 46px; } #dp form { gap: 6px; margin: 0; } #dp .acts { justify-content: center; } #dp .send { min-height: 58px; } #dp .decline { height: 44px; margin-top: 2px; }
+        #dp .score { font-size: 60px; } #dp .status.ok span { font-size: 22px; } #dp input { height: 46px; } #dp form { gap: 6px; margin: 0; } #dp .acts { justify-content: center; } #dp .send { min-height: 58px; } #dp .decline { height: 44px; margin-top: 2px; }
       }
       /* Large screens: the same card, bigger. */
       @media (min-width: 900px) and (min-height: 700px) {
-        #dp .again .ico { width: 26px; height: 26px; } #dp .row2 .ico, #dp .row3 .ico { width: 22px; height: 22px; } #dp .newbest { font-size: 17px; } #dp .clear { font-size: 18px; }
+        #dp .again .ico { width: 26px; height: 26px; } #dp .row2 .ico, #dp .row3 .ico { width: 22px; height: 22px; } #dp .newbest { font-size: 17px; }
         #dp .card { width: 543px; padding: 28px 31px 31px; gap: 21px; } #dp .score { font-size: 109px; } #dp .where, #dp .cause, #dp .ctx, #dp label { font-size: 22px; }
-        #dp .status { min-height: 80px; } #dp .status b { font-size: 21px; } #dp .status.ok span { font-size: 34px; } #dp .status em, #dp .tomorrow { font-size: 20px; } #dp input { height: 68px; font-size: 28px; } #dp .priv { font-size: 19px; }
-        #dp .send { min-height: 92px; } #dp .send b, #dp .again { font-size: 31px; } #dp .send small { font-size: 21px; } #dp .again { height: 83px; } #dp .row2 button, #dp .decline { height: 64px; font-size: 21px; } #dp .row3 button { font-size: 21px; }
+        #dp .status { min-height: 80px; } #dp .status b { font-size: 21px; } #dp .status.ok span { font-size: 34px; } #dp .status em, #dp .tomorrow { font-size: 20px; } #dp input { height: 68px; font-size: 28px; } #dp .priv { font-size: 17px; }
+        #dp .send { min-height: 92px; } #dp .send b, #dp .again { font-size: 31px; } #dp .again { height: 83px; } #dp .row2 button, #dp .decline { height: 64px; font-size: 21px; } #dp .row3 button { font-size: 21px; }
       }
 
       /* How to play (src/help.ts): large text and one big button, for any age. */
       #help.ib { width: auto; padding: 0 13px; display: none; }
       #help i { font: inherit; font-size: 20px; color: var(--cyan); } #help span { margin-left: 6px; } #help .long { display: none; }
-      @media (max-width: 379px) { #dp label { font-size: 15px; } #dp .clear { padding: 0 8px; font-size: 15px; } #help.ib { padding: 0 9px; font-size: 15px; } #help span { margin-left: 3px; } #links button { font-size: 15px !important; padding: 0 9px !important; } #links .ico { display: none; } }
+      @media (max-width: 379px) { #dp label { font-size: 15px; } #help.ib { padding: 0 9px; font-size: 15px; } #help span { margin-left: 3px; } #links button { font-size: 15px !important; padding: 0 9px !important; } #links .ico { display: none; } }
       #lang .long { display: none; }
       @media (min-width: 390px) { #lang .long { display: inline; } #lang .short { display: none; } #lang.ib { width: 66px; padding: 0; } body:has(#lang) #help.ib { left: calc(138px + var(--sal)); } html[lang="et"] #lang.ib { width: 78px; } html[lang="et"] body:has(#lang) #help.ib { left: calc(150px + var(--sal)); } }
       @media (min-width: 640px) { #help .long, #lang .long { display: inline; } #help .short, #lang .short { display: none; } #lang.ib { width: 88px !important; } body:has(#lang) #help.ib { left: calc(160px + var(--sal)) !important; } }
       #help.ib { position: fixed; z-index: 2; display: none; left: calc(116px + var(--sal)); top: calc(12px + var(--sat)); font: 700 16px var(--font-display); color: #fff; pointer-events: auto; }
       body:not(:has(#lang)) #help.ib { left: calc(64px + var(--sal)); }
-      #inst { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 4px; font: 600 15px/1.2 var(--font-display); color: #DCE2E6; text-align: left; } #inst[hidden] { display: none; }
-      #dp #inst .add { min-height: 44px; padding: 4px 14px; font: 600 var(--fs-16) var(--font-display); color: #A9F6FF; background: none; border: 1px solid rgba(0,245,255,.45); border-radius: 10px; }
-      #dp #inst .nope { width: 44px; min-width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--dim); }
-      @media (max-height: 520px) { #inst { display: none !important; } } /* a phone held sideways: the card is full */
       #ih { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); } #ih.open { display: flex; }
       #ih .panel { box-sizing: border-box; width: min(400px, calc(100vw - 16px)); padding: 18px; color: #fff; font-family: var(--font-display); background: linear-gradient(180deg, #002832, #00060A); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; }
       #ih h2 { margin: 0 0 14px; font-size: 24px; color: var(--cyan); } #ih ol { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; }
@@ -300,22 +308,24 @@
       #ih button { width: 100%; min-height: 56px; font: 700 22px var(--font-display); color: #000; background: var(--cyan); border: 0; border-radius: 12px; }
       #hp { position: fixed; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); }
       #hp.open { display: flex; animation: fadeIn 180ms ease-out both; }
-      #hp .panel { position: relative; box-sizing: border-box; width: min(480px, calc(100vw - 16px)); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 18px; color: #fff; font-family: var(--font-display); background: linear-gradient(180deg, #002832, #00060A); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; box-shadow: 0 0 24px rgba(0,245,255,.25); }
-      #hp h2 { margin: 4px 48px 12px 0; font-size: 28px; line-height: 1.15; color: var(--cyan); }
+      #hp .panel { position: relative; box-sizing: border-box; width: min(480px, calc(100vw - 16px)); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); display: flex; flex-direction: column; padding: 18px; color: #fff; font-family: var(--font-display); background: linear-gradient(180deg, #002832, #00060A); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; box-shadow: 0 0 24px rgba(0,245,255,.25); }
+      #hp .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+      #hp h2 { flex: none; margin: 4px 48px 12px 0; font-size: 28px; line-height: 1.15; color: var(--cyan); }
       #hp .x.ib { position: absolute; top: 12px; right: 12px; }
       #hp .step { display: grid; grid-template-columns: 128px 1fr; align-items: center; gap: 14px; margin-bottom: 12px; }
       #hp .step svg { width: 128px; height: 96px; background: #000; border: 1px solid rgba(0,245,255,.3); border-radius: 12px; }
       #hp p { margin: 0; font: 400 18px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; } #hp b { display: block; font-weight: 700; }
-      #hp .caves { display: grid; gap: 8px; margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(0,245,255,.3); }
+      #hp .tip { margin: 0 0 12px; text-align: center; font-weight: 700; color: #FFF04D; }
+      #hp .caves { display: grid; gap: 8px; margin: 0 0 4px; padding-top: 12px; border-top: 1px solid rgba(0,245,255,.3); }
       #hp .caves b { display: block; color: #fff; font-family: var(--font-display); }
-      @media (max-height: 520px) and (orientation: landscape) { #hp .caves { grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; padding-bottom: 8px; } #hp .caves p { font-size: 16px; line-height: 1.25; } }
+      @media (max-height: 520px) and (orientation: landscape) { #hp .caves { grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; padding-top: 6px; } #hp .tip { margin-bottom: 6px; } #hp .caves p { font-size: 16px; line-height: 1.25; } }
       #hp .w { fill: none; stroke: #00F5FF; stroke-width: 3; stroke-linecap: round; } #hp .d { fill: none; stroke: #FFF04D; stroke-width: 2.5; stroke-dasharray: 1 6; stroke-linecap: round; }
       #hp .s { fill: none; stroke: #EFFFFF; stroke-width: 2.5; } #hp .s2 { opacity: .55; } #hp .s3 { opacity: .28; }
       #hp .r { fill: #3A0A2E; stroke: #FF3DCB; stroke-width: 3; } #hp .no { stroke: #FF2D55; stroke-width: 6; stroke-linecap: round; }
       #hp .hand { fill: #fff; } #hp .tap { fill: none; stroke: #fff; stroke-width: 2; } #hp .tap2 { fill: none; stroke: #fff; stroke-width: 1.5; opacity: .45; }
-      #hp .ok { position: sticky; bottom: 0; box-shadow: 0 0 0 8px #00060A; width: 100%; min-height: 56px; margin-top: 4px; font: 700 22px var(--font-display); color: #000; background: var(--cyan); border: 0; border-radius: 12px; }
-      @media (max-width: 360px) { #hp .step { grid-template-columns: 96px 1fr; gap: 10px; } #hp .step svg { width: 96px; height: 72px; } #hp p { font-size: 16px; } #hp .panel { padding: 14px; } }
-      @media (max-height: 520px) and (orientation: landscape) { #hp .panel { width: min(820px, calc(100vw - 16px)); padding: 12px 16px; } #hp h2 { font-size: 22px; margin-bottom: 8px; } #hp .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; } #hp .step { grid-template-columns: 1fr; gap: 6px; margin: 0 0 8px; align-content: start; } #hp .step svg { width: 100%; height: 62px; } #hp p { font-size: 16px; line-height: 1.25; } #hp .ok { min-height: 48px; } }
+      #hp .ok { flex: none; width: 100%; min-height: 56px; margin-top: 12px; font: 700 22px var(--font-display); color: #000; background: var(--cyan); border: 0; border-radius: 12px; }
+      @media (max-width: 360px) { #hp .step { grid-template-columns: 84px 1fr; gap: 10px; margin-bottom: 8px; } #hp .step svg { width: 84px; height: 62px; } #hp p { font-size: 16px; } #hp .panel { padding: 14px; } }
+      @media (max-height: 520px) and (orientation: landscape) { #hp .panel { width: min(820px, calc(100vw - 16px)); padding: 12px 16px; } #hp h2 { font-size: 20px; line-height: 44px; margin: 0 48px 4px 0; } #hp .x.ib { top: 7px; } #hp .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; } #hp .step { grid-template-columns: 1fr; gap: 6px; margin: 0 0 8px; align-content: start; } #hp .step svg { width: 100%; height: 46px; } #hp p { font-size: 16px; line-height: 1.25; } #hp .ok { min-height: 44px; margin-top: 6px; } #hp .panel { padding: 8px 16px; } #hp .step { margin-bottom: 4px; } #hp .tip { margin-bottom: 4px; } #hp .caves b { display: inline; } #hp .caves p { font-size: 14px; } }
 
       /* Transitions (docs/design.md §7). Overlays: enter scale .96→1 + fade 180 ms, exit fade 120 ms (src/ui.ts keeps them
          shown while it plays). Bottom-row items fade over 150 ms (fadeShow). Reduced motion: opacity only, 120 ms. */
@@ -356,7 +366,7 @@
         <div id="keep" hidden><span>Keep Echo Pup on your phone</span><button class="add">Add</button><button class="nope ib" aria-label="No thanks">✕</button></div>
         <div id="links"><button id="lbbtn">Leaderboard</button><button id="share"><span class="lbl">Share</span></button></div>
       </div>
-      <p id="notice" class="notice">Anonymous play stats are sent to help improve the game</p>
+      <p id="notice" class="notice">Play stats are sent to help improve the game</p>
     </div>
     <div id="dp" aria-live="polite">
       <div class="card" role="group" aria-label="Run over" data-screen="result">
@@ -366,19 +376,18 @@
           <div class="why"><p class="cause"></p><p class="ctx"></p></div>
         </div>
         <form class="on1" novalidate>
-          <div class="lab"><label for="dpname" role="status">Name for today's board</label><button type="button" class="clear">Not you?</button></div>
-          <div class="field"><input id="dpname" maxlength="14" placeholder="Type your name" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="send" /></div>
-          <button type="submit" class="send"><b>Submit score</b><small></small></button>
-          <p class="priv">Saved with your score: this name and a random player ID.</p>
+          <div class="lab"><label for="dpname" role="status">Name for today's board</label></div>
+          <div class="field"><input id="dpname" maxlength="14" placeholder="Type your name" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="send" /><button type="button" class="clear" aria-label="Clear the name"></button></div>
+          <button type="submit" class="send"><b>Submit score</b></button>
           <button type="button" class="decline">Don't submit</button>
+          <p class="priv">Your name is public, saved with a random player ID.</p>
         </form>
         <div class="status on2"><i aria-hidden="true"></i><div><b></b><span></span><em></em></div><button class="late" aria-label="Submit score">Submit</button></div>
         <div class="acts on2">
           <button class="again">Play again</button>
-          <p class="tomorrow" hidden>New cave tomorrow: 10 more points</p>
+          <p class="tomorrow" hidden>New cave tomorrow</p>
           <div class="row2"><button class="board">Leaderboard</button><button class="share"><span class="lbl">Share</span></button></div>
           <div class="row3"><button class="other"><b></b></button></div>
-          <div id="inst" hidden><span></span><button class="add">Add</button><button class="nope ib" aria-label="No thanks">✕</button></div>
         </div>
       </div>
     </div>
@@ -386,7 +395,7 @@
       <div class="panel">
         <button class="mine ib" aria-label="My stats"></button>
         <button class="close" aria-label="Close">✕</button>
-        <h2>Score</h2>
+        <h2>Leaderboard</h2>
         <div class="ctl">
           <div class="sw" role="group" aria-label="Game mode"><button data-mode="daily">Daily cave</button><button data-mode="endless">Endless</button></div>
           <div class="tabs" role="group" aria-label="Board"><button></button><button></button></div>
@@ -394,20 +403,19 @@
         <div class="tabnote"><span></span> <button aria-label="How points work">?</button></div>
         <div class="body">
           <div class="how" hidden>
-            <p><b>10 points a day + up to 20 for a top place</b></p>
-            <p>A day's top ten: 20, 15, 12, 10, 8, 6, 4, 3, 2, 1. At most 4 for each player you beat.</p>
-            <p>A missed day costs only that day. Points belong to your name on one device.</p>
+            <p>10 points for each day you play.</p>
+            <p>Top ten each day: up to 20 more, less when few play.</p>
           </div>
-          <p class="lastweek" hidden></p>
           <div class="podium"></div>
           <ol></ol>
+          <p class="lastweek" hidden></p>
         </div>
         <div class="foot"><div class="you" hidden></div></div>
         <div class="statsbox">
           <dl></dl>
           <div class="grp"></div>
           <button class="home">Add to home screen</button>
-          <p class="notice">Anonymous play stats are sent to help improve the game: when and how long you played, score, taps, what you hit, touch or mouse, your leaderboard name and random IDs.</p>
+          <details class="notice"><summary>Privacy</summary>Play stats are sent to help improve the game: when and how long you played, score, taps, what you hit, touch or mouse, your leaderboard name and random IDs.</details>
         </div>
       </div>
     </div>
@@ -426,24 +434,25 @@
       <div class="panel">
         <button class="x ib" aria-label="Close"></button>
         <h2>How to play</h2>
-        <div class="caves">
-          <p><b>Daily cave</b> The same cave for everyone. A new one every day. 10 points a day in the week race.</p>
-          <p><b>Endless</b> A new cave every time you play.</p>
-        </div>
-        <div class="steps">
+        <div class="scroll"><div class="steps">
           <div class="step">
             <svg viewBox="0 0 120 90" aria-hidden="true"><path class="w" d="M4 10q28 8 56 1t56 3M4 80q28-7 56-1t56-3"/><path class="d" d="M22 66q18-2 26-20"/><use href="#hbat" transform="translate(58 34) rotate(-16) scale(1.25)"/><circle class="tap" cx="88" cy="60" r="9"/><circle class="tap2" cx="88" cy="60" r="15"/><path class="hand" d="M85 58v21l-6-4q-4-2-5 1l10 13h16q4-3 4-9v-8q0-3-3-3t-3 1q0-3-3-3t-3 1q0-3-3-3v-7q0-3-2-3t-2 3z"/></svg>
-            <p><b>Tap anywhere on the screen.</b> The bat flies up. When you don't tap, it sinks.</p>
+            <p><b>Tap anywhere: the bat flies up.</b></p>
           </div>
           <div class="step">
             <svg viewBox="0 0 120 90" aria-hidden="true"><path class="w" d="M4 13q28 8 56 1t56 3M4 78q28-7 56-1t56-3"/><circle class="s" cx="40" cy="46" r="20"/><circle class="s s2" cx="40" cy="46" r="33"/><circle class="s s3" cx="40" cy="46" r="47"/><use href="#hbat" transform="translate(39 46) scale(1.05)"/></svg>
-            <p><b>Each tap lights up the cave.</b> The lines are the cave walls. Then it goes dark again.</p>
+            <p><b>Each tap lights up the cave.</b></p>
           </div>
           <div class="step">
             <svg viewBox="0 0 120 90" aria-hidden="true"><path class="w" d="M4 12q28 8 56 1t56 3M4 79q28-7 56-1t56-3"/><path class="r" d="M58 79c14 0 14-38 26-38s12 37 28 36z"/><use href="#hbat" transform="translate(32 44) scale(1.05)"/><path class="no" d="M75 18l18 18M93 18l-18 18"/></svg>
-            <p><b>Don't hit the walls or the rocks.</b> The less you tap, the more points you get.</p>
+            <p><b>Don't hit the walls or the rocks.</b></p>
           </div>
         </div>
+        <p class="tip">Fewer taps, more points.</p>
+        <div class="caves">
+          <p><b>Daily cave</b> Same for everyone, new every day.</p>
+          <p><b>Endless</b> A new cave every time.</p>
+        </div></div>
         <button class="ok">Got it</button>
       </div>
       <svg width="0" height="0" style="position:absolute" aria-hidden="true"><g id="hbat"><path fill="#FF9F1C" d="M4-2-2-16-16-12Q-13-8-12-4-9-6-7-1-4-3-2 2z"/><path fill="#FFF04D" d="M13 1 8-4 7-11 4-5 1-11 0-4-8 1-2 5H7z"/><circle cx="7.5" cy="-.5" r="1.3"/></g></svg>
