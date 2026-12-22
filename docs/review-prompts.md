@@ -56,11 +56,11 @@ Top 5 changes ranked by impact on "a new player keeps playing". Then each findin
 ## 3. Engagement, retention and portal readiness
 
 ```text
-Review PING for engagement, retention and readiness for web portals (CrazyGames first, then Poki, later mobile).
+Review Echo Pup (formerly PING) for engagement, retention and readiness for web portals (CrazyGames first, then Poki, later mobile).
 Play: https://ping.sellinmargus.workers.dev. Code and docs: https://github.com/msellin/ping (docs/product.md has the playtest gates; docs/roadmap.md the plan; README.md the current features).
 
 CONTEXT
-A one-button skill game: each tap is a sonar ping that lifts you and lights the cave for a moment, and silence raises a score multiplier. It has endless mode, a daily cave, weekly/daily/all-time leaderboards and anonymous run stats. The CrazyGames benchmarks I've heard are about 10+ minutes average play time and 10–15% day-1 return; please correct these if they're wrong.
+A one-button skill game: you fly a small bat through a dark cave; each tap is a sonar ping that lifts you and lights the cave for a moment, then it fades back to dark, and silence raises a score multiplier. It has endless mode, a daily cave, weekly/daily/all-time leaderboards (server-verified scores), an optional name on the start screen, anonymous run stats, and a CrazyGames build with their SDK (gameplay start/stop, mute, midgame ads from the 3rd death). The CrazyGames benchmarks I've heard are about 10+ minutes average play time and 10–15% day-1 return; please correct these if they're wrong.
 
 QUESTIONS
 1. Session loop: what makes someone play run 2, run 10, run 30? Where does motivation drop? What short-term goals between deaths would help (next rank, personal best, a target score)?
@@ -80,7 +80,7 @@ The 3 features most likely to raise retention, ranked, each with the expected ef
 
 ---
 
-## Prompt 4: Challenge and community (CrossFit Facebook group)
+## 4. Challenge and community (CrossFit Facebook group)
 
 ```
 You are a game designer and community manager who has run challenges for fitness communities (CrossFit boxes,
@@ -139,6 +139,6 @@ WHAT I WANT FROM YOU
 
 FORMAT
 - Start with a 5-line recommendation: the first 3 things to build, in order, and the first post.
-- Then sections 1–6. Be specific (numbers, wording, screens). Mark guesses as guesses.
+- Then sections 1–7. Be specific (numbers, wording, screens). Mark guesses as guesses.
 - If you checked the live game or code, say what you saw; don't invent features that aren't there.
 ```
