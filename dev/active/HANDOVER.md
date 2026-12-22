@@ -1,8 +1,9 @@
 # Echo Pup: handover (updated 2026-12-22 evening, before the Claude account switch)
 
 ## START HERE
-**New start, submit and result screens are live (2026-12-22), see `docs/death-flow.md`.** **Built, NOT deployed yet:** proto-8 = soft walls,
-next goal, places, records, home-screen app (README last section, docs/sim-soft-walls.md). Wait for the owner's go-ahead, then `npm run deploy`.
+**New start, submit and result screens are live (2026-12-22), see `docs/death-flow.md`.** **LIVE since 2026-12-22:** proto-8 = soft walls,
+next goal, places, records, home-screen app (README last section, docs/sim-soft-walls.md). The owner is posting it to their CrossFit community
+(posters: `node scripts/post.cjs`); check `npm run results` a day later. Next: Levels.
 The owner's scores were removed at their request on 2026-12-22 (backup: ~/.claude-helper/backups/); do not restore them.
 
 Nothing is half-built: all work is committed, pushed and live at https://echopup.pages.dev. No session needs to continue.
