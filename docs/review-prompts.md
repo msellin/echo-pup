@@ -175,7 +175,7 @@ My ideas: (1) a Levels mode, fixed caves with an end and 0-3 stars; (2) the bat 
 
 
 ## Prompt 6: a mode with power-ups and curses (owner's idea, 2026-12-22)
-Status: not sent yet. Paste the text below into ChatGPT and Claude separately, in new chats. Use web search.
+Status: both replies received 2026-12-22 (`docs/replies/`, `docs/power-ups-review.md`). Use web search.
 
 You are a senior game designer who has shipped small arcade games with power-ups. Be critical and specific; I want an honest
 assessment, not encouragement. "Don't build this" is a valid answer. Play Echo Pup first if you can: https://echopup.pages.dev

@@ -1,5 +1,5 @@
-# Echo Pup roadmap: next tasks (2026-12-22, from both Prompt 5 replies)
-Why each item is here: `docs/new-modes-review.md`. Nothing below is approved or started; the owner picks. One at a time,
+# Echo Pup roadmap: next tasks (2026-12-22, from both Prompt 5 and both Prompt 6 replies)
+Why each item is here: `docs/new-modes-review.md`, and `docs/power-ups-review.md` for section 4. Nothing below is approved or started; the owner picks. One at a time,
 tested with real people before the next. Sizes: S = hours, M = a day or two, L = more.
 
 ## 1. First: beginners survive the start
@@ -23,24 +23,32 @@ Go on when at least 60% of new players pass the first rock within 5 runs.
       hand-picked, finishing opens the next, offer to skip after 5 fails. *Both.*
 - [ ] **Decide the stars on paper first (S):** finish + score target + moths, or tap targets with downhill caves and warm air. Silence
       goals must stay under about 2.2 s without warm air.
-- [ ] **Moths (M):** seen only when pinged, then a faint glow; on the natural sinking line. Test "next tap is free" against a small
-      bonus. Levels first, not Endless. *Both, plus the owner's idea.*
+- [ ] **Moths (M):** seen only when pinged, then a faint glow; on the natural sinking line. Test 10 x multiplier points (Prompt 6) against
+      "next tap is free". Levels and the test in section 4, not Endless. *Both, plus the owner's idea.*
 - [ ] **Warm air columns (M):** carry the bat without taps, so silence and darkness get long. One hand-made cave first. *Claude.*
 - [ ] Grow to 12-15 levels only if at least 40% of those who start level 1 finish level 5.
 
-## 4. Friends and the Daily
+## 4. New mode: Moth Hunt (working name; the owner's power-up idea)
+- [ ] **Moths only, behind a hidden link, no leaderboard (M).** Same moths as in Levels. 5-10 friends: 5 minutes of Endless, 5 of moths,
+      then free choice. Stop if fewer than half choose moths, or their average multiplier drops by more than 0.15. *Claude; ours to start with.*
+- [ ] **Then Hush and Soft Wings with one free tap (S each).** Three free taps is too strong. *Claude, corrected by us.*
+- [ ] **Later: True Dark (S), a "less sight for a reward" pickup (S).** Always the player's choice, never a surprise. *Both.*
+- [ ] Own leaderboard and server replay (M) only if the test works. Endless and Daily stay as they are.
+
+## 5. Friends and the Daily
 - [ ] **Mark where a friend died in the challenge cave (S), then their ghost (M),** seen only when your ping hits it. Risk: it shows the
       safe route. *Both.*
 - [ ] **Daily twist or daily mission (M):** one named rule or goal a day, same for all; try three over a week. *Both, in different forms.*
 - [ ] Shared group distance (M): only if a hand-made version in the training group is fun. *Claude.*
 
-## 5. Later, only with returning players
+## 6. Later, only with returning players
 - [ ] Cosmetic bats earned by playing (S-M), never with different physics.
 - [ ] Themes and seasons (S-M), best with a new cave rule. No Christmas this year.
 - [ ] Unlock systems, more than 15 levels, mobile apps.
 
 **Decided against (both replies):** streaks that reset, energy, lives, paid continues, random boxes, nagging notifications, fake
-near-misses, bats with better abilities, insects as plain coins.
+near-misses, bats with better abilities, insects as plain coins,
+pickups that light the whole cave, purely bad or surprise pickups.
 
 ---
 
@@ -117,7 +125,7 @@ Only if Gate 1 says Continue. Ship order:
 
 ## Cut list (tempting, don't build)
 - **Coins, currencies, shops, upgrade trees, skins store:** they muddy a pure skill score and cost weeks. The old plan agreed.
-- **Power-ups (shields, radar):** they remove the core tension of "can you afford to look?".
+- **Power-ups (shields, radar):** they remove the core tension of "can you afford to look?". (Moth Hunt above avoids these.)
 - **Levels or hand-made stages:** the daily seed already gives a shared, fresh cave for almost no work.
 - **Accounts, cloud saves, own server leaderboards:** use portal and store services if needed.
 - **Story, characters, multiple biomes:** one biome done well. A second palette at most, after Gate 3.

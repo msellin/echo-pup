@@ -15,8 +15,8 @@ Owner has two "Margus" rows again on today, week and all time (his phone is a se
 **NEW MODES: both replies are in (2026-12-22).** Full texts in `docs/replies/`, comparison in `docs/new-modes-review.md`, tasks in
 `docs/roadmap.md` (first section). Owner: "store it all in the roadmap, then we see what to develop further". Nothing approved yet.
 Our recommendation is the first task: soft walls in the opening. It replaces the older "gentler start" (slower clock) idea.
-**Owner's newest idea (2026-12-22): a separate mode with power-ups and curses.** Prompt 6 in `docs/review-prompts.md` is ready for the
-owner to send to ChatGPT and Claude. When the replies come: save them in `docs/replies/`, compare, then update the roadmap.
+**Power-up mode (owner's idea): both Prompt 6 replies are in (2026-12-22).** Compared in `docs/power-ups-review.md`, tasks in
+`docs/roadmap.md` section 4. Both say: soft start, then Levels, then test this small. Our pick: moths only first. Not approved.
 **Real people so far, without the owner and test runs:** 8 phone players. 4 never lasted 4 seconds (one of them tried 27 times), 4 did
 well (290, 1002, 1738, 2284).
 **CrazyGames kit is final for this version** (privacy line in, six statements listed in `docs/crazygames.md`, two not true or not checked
