@@ -26,21 +26,33 @@ All px are logical (CSS) px; canvas backing = css × min(devicePixelRatio, 2). W
 - Ring: starts r=14, +900 px/s, world-anchored at emit point. Rmax = 0.5×W. α = 1 to 0.6 Rmax, then linear to 0 at Rmax. Core width 4→2. Draw leading edge only; max 4 rings alive.
 
 ## 3. Feedback
-**Death (300 ms total; input ignored for first 150 ms, restart live by 250 ms):**
-- 0–60 ms: all on-screen walls snap to α 1, so the player sees what hit them; the struck segment turns `#FF2D55`.
-- 0–250 ms: player replaced by 10 line shards (8 px, red), 220 px/s outward, fading.
-- 0–150 ms: screen shake ±6 px decaying. No full-screen flash.
-- Then hold the revealed cave with score + `TAP` (16 px, `#9AA4AD`). A tap restarts instantly (same frame, no fade). That tap does not also ping.
+**Death (input ignored for 400 ms, so the player sees what hit them):**
+- 0–60 ms: all on-screen walls snap to α 1; the struck segment (or whole rock) turns `#FF2D55`.
+- 50–350 ms: the bat breaks into shards and an expanding red ring (visual-review V10).
+- 0–230 ms: screen shake ±7 px decaying. No full-screen flash.
+- From 400 ms: death panel over the revealed cave, then **one tap retries**: it resets and starts the run with its
+  opening ping, the same as the first tap. (Until 2026-12-22 the restart tap only reset to a hover; reviews found
+  that the extra stop breaks the retry loop.) The longer lock keeps a fast tapper from skipping past the death.
+- Panel, top to bottom: score (48 px), reason (`TOO HIGH` ceiling / `TOO LOW` floor / `HIT A ROCK`), one of
+  `NEW BEST +212`, `41 short of your best` (only within 25% of it) or `BEST 1234` (nothing before a best exists),
+  longest silence, in daily mode `New cave in 6h 12m`, rank line, `TAP TO RETRY`. Width at most screen − 32 px,
+  long lines wrap. In portrait the panel sits above or below the red fatal geometry, never on it (when it fits).
 
-**New best:** during play, the first frame score > best: BEST label turns green, "NEW BEST" 14 px under score for 900 ms, two-note chime. On death screen: score green, scale 1.3→1.0 over 200 ms.
+**New best:** needs an earlier best and a score of 100 or more. During play, the first frame score > best: BEST
+label turns green, "NEW BEST" 14 px under score for 900 ms, two-note chime. On death screen: score green, scale
+1.3→1.0 over 200 ms, margin shown.
 
 ## 4. HUD (font `700 system-ui, sans-serif`, tabular digits; respect `env(safe-area-inset-*)`, margin 16)
 | Element | Landscape | Portrait |
 |---|---|---|
 | Score, 32 px | top centre, y=16 | top centre, y=16 |
 | Multiplier, 24 px + meter | top left | centred under score, y=58 |
-| Best, 14 px secondary (`BEST 1234`) | top right | top right |
+| Best, 14 px secondary (`BEST 1234`), hidden until a best exists | top right | top right |
 
+- Canvas text is never under 14 px. The left safe-area inset (`--sal`) applies to the multiplier (notch in landscape).
+- When the multiplier rises, `x3` (etc.) also shows beside the bat for 400 ms.
+- Daily mode: `New cave in 6h 12m` (time to the next UTC midnight) on the ready screen and the death panel.
+- Reduced motion (`prefers-reduced-motion`): no shake, no pulsing or pop animations, much softer flashes.
 - Show score as integer. HUD draws on top of walls with a black 4 px text stroke.
 - Multiplier meter: `x2` in green with a bar 64×6 beneath. Bar fills 0→100% over 1000 ms of silence; on full, level +1, number pops 1.4→1.0 (150 ms), tick plays, bar empties. At x5 bar stays full and pulses α .6–1 at 2 Hz.
 - On ping: bar resets to 0, level −1 (min x1), number flashes white 100 ms.
@@ -48,6 +60,7 @@ All px are logical (CSS) px; canvas backing = css × min(devicePixelRatio, 2). W
 
 ## 5. Onboarding (no tutorial screen)
 - Start state: black screen, player hovering (no gravity, no scroll), one line centred below: **TAP TO PING** (18 px, white, pulses α .5–1 at 1 Hz).
+- The anonymous-stats notice is in the page HTML, not on the canvas.
 - First tap: ring lights a wide, easy tunnel, player hops, gravity and scroll start. This teaches lift + light together. Text fades in 300 ms, never returns this session.
 - First 5 s: flat wide corridor (gap ≥ 55% H), no spikes. First spike appears ahead of where it can be revealed by one ping.
 - Never explain the multiplier; the filling bar and tick do it.
