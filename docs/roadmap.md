@@ -7,6 +7,7 @@ The earlier 21-day plan (physics, obstacles, feel, release, retention) had the r
 ## Phase 0: done (honest)
 - Grey-box proto-2 (TypeScript + Canvas, about 21 KB single file): procedural cave, ping = light + recoil, wall memory fade, silence multiplier, instant restart, local run log with "Copy my results", debug sliders.
 - Simulated playtest (`npm run sim`): bots with human reaction delays. It is a sanity check only; no real stranger has played yet.
+- Opening length and first-run rescue experiments (`npm run opening`): [sim-opening-rescue.md](sim-opening-rescue.md). Nothing shipped yet.
 - On GitHub and as a shareable link. Not yet tested on real phones against docs/test-plan.md.
 - **Known problem:** players first see deadly spikes about 0.46 s before impact. That breaks our own 0.7 s rule (docs/product.md) and would fail G3 ("I couldn't see it"). It is being fixed now.
 - "Days 1–3: physics" from the old plan is about 80% done. Feel is tuned by bots, not by hands.

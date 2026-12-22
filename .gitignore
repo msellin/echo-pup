@@ -2,6 +2,7 @@ node_modules/
 www/
 sim/.humans.cjs
 sim/.fairness.cjs
+sim/.opening.cjs
 test/.replay.cjs
 .wrangler/
 test/.api.mjs
