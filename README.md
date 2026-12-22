@@ -178,7 +178,9 @@ title screen says so. Leaderboard names show up in the report if the player set 
   the 3rd death on (CrazyGames decides the real frequency; ads only run under a Full Implementation). During an ad the
   game is muted and ignores taps. Off their domain the SDK reports "disabled" and the game runs as normal.
   Tested with `?useLocalSdk=true` on localhost: start/stop paired per run, test ad on the 3rd death, play resumes after.
-- Covers in `art/` (SVG sources + PNG): `cover-1920x1080`, `cover-800x1200`, `cover-800x800` (title only, no borders,
+- Share picture and covers come from one source, `art/poster.html`; `scripts/art.sh` renders every size. After changing
+  `og.png`, raise `?v=` in index.html so Facebook and Messenger fetch it again. `share-square.png` is for Instagram posts.
+- Covers in `art/`: `cover-1920x1080`, `cover-800x1200`, `cover-800x800` (title only, no borders,
   logos or other text, per CrazyGames' cover rules) and `poki-tile-800` (no text, for Poki).
 - Their docs also ask for a privacy notice if a game collects personal data beyond their SDK events: our leaderboard
   stores a chosen nickname and a random player id (no stats in this build). Decide before submitting.
