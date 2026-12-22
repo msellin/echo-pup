@@ -1,4 +1,5 @@
 # The way out: a Daily cave you can finish (version 3, 2026-12-22, a proposal: nothing here is built)
+**Replaced by docs/two-goals-plan.md (same day); kept for the scores and reasons.**
 Version 2 was scored by five reviewers: **step 1 7.7** (casual 7.6, skilled 7.6, retention 8.1, mobile 7.8, engineer 7.6; all five would build it with fixes), **step 2 6.4** (7.1, 5.4, 6.9, 6.2, 6.3; four of five not as written).
 This version has their main fixes in. It has not been scored again.
 

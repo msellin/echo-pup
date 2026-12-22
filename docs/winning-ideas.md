@@ -49,3 +49,5 @@ be played for the step (not for the leaderboard). New path on the 1st. Kept on t
 
 A and B were then reworked into docs/way-out-plan.md and scored again: A 7.7, B 6.4. The estimated 9.0 did not hold up.
 
+Second round, same day: five reviewers improved the plan and each proposed a companion. All five chose a change to Endless, none a new mode. The package (docs/two-goals-plan.md) was scored by five new reviewers: 7.9 together, Daily 8.2,
+Endless 7.2. Several said a score clearly above 9 needs real players coming back, not more features on paper.
