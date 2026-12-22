@@ -9,6 +9,9 @@ npm run dev     # http://localhost:5173 (add ?debug for tuning sliders; D toggle
 npm run build   # dist/index.html — one self-contained file to share (dist/ping-itch.zip for itch.io)
 npm run sim       # simulated playtest: 6 player types x 8 people x 10 runs (people=20, key=value to try settings)
 npm run fairness  # geometric check over 10,000 caves: every obstacle revealable >= 0.7 s before contact
+npm test          # replay check: 60 bot runs replay exactly; edited scores/taps/seeds are rejected
+npm run server    # game + leaderboard API + local D1 database on http://localhost:8787 (no Cloudflare account needed)
+npm run test:api  # with `npm run server` running: real HTTP tests of the leaderboard API
 ```
 
 ## Code map
@@ -47,3 +50,15 @@ npm run fairness  # geometric check over 10,000 caves: every obstacle revealable
 - Visuals (docs/visual-review.md V1–V13): title screen with demo pings, magenta hazards remembered at 22%, wall memory fading to deep blue at 16%, filled rock behind revealed walls, contact flash, echo ring, trail, dust, vignette, hit-stop + shards death, death panel with count-up, multiplier pips, steady digits. Portrait shows a narrower world slice so the cave fills the screen.
 - Daily cave: same cave for everyone per UTC date (mode button on the title/death screen), separate best per day, Share copies a result line.
 - Playtest summary compares the opening 10 s of runs (pings/sec), survival, longest silence and max multiplier, first 3 vs last 3 runs.
+
+## Global leaderboard (proto-3)
+- Boards: today's daily cave, this week (endless), all time (endless). One best score per player per board.
+- No accounts: an anonymous random id in the browser + a nickname (2–14 chars, rude words filtered).
+- Anti-cheat: the game records its seed and the physics step of every tap. The server (`server/api.ts`) re-plays the run
+  with the same game code (`src/replay.ts`) and stores only the score it computed itself. A 9.5-minute run replays in ~70 ms.
+  Bots that really play can still post; made-up scores cannot.
+- Hosting: one Cloudflare Worker serves the game (`dist/`) and `/api/*`, with a D1 database (`server/schema.sql`).
+  Needs Workers Paid (free plan's 10 ms CPU limit is too tight for long replays).
+- Builds for other hosts: `PING_API=https://<worker-url> npm run build` (itch.io, CrazyGames). `PING_API=off` hides the leaderboard.
+- Deploy: `npx wrangler login`, `npx wrangler d1 create ping`, paste the id into wrangler.toml, `npm run deploy`.
+- wrangler is pinned to 4.86 because newer versions need Node 22 (this machine has Node 20).

@@ -16,3 +16,9 @@ Next steps: see ping-launch-tasks.md.
 - ChatGPT review applied: geometric fairness check, test-plan formula, opening-10 s learning summary. Rejected: screen-relative ping radius (would give portrait players less warning).
 - Fairness check proves an adequate ping exists for each obstacle (best-case); it does not prove a given player pings in time. Human playtest decides that.
 - Next: friends playtest (8–10 people, no instructions), then CrazyGames SDK check. Leaderboard backend waits on owner decision.
+
+## 2026-12-22 leaderboard
+- Built: src/replay.ts, src/net.ts, src/leaderboard.ts, src/boards.ts, server/{api,worker}.ts, server/schema.sql, wrangler.toml.
+- Verified: npm test (replay), npm run test:api against local wrangler dev + D1, browser flow at :8787.
+- Hosting decision: Cloudflare Workers Paid (owner has some paid Cloudflare plan, exact plan unknown). Replay 70 ms worst case.
+- Next: owner runs `npx wrangler login` (their account), then D1 create + deploy. Then rebuild itch/CrazyGames zips with PING_API.

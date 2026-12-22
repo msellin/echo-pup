@@ -1,0 +1,17 @@
+# Game + leaderboard on one Cloudflare Worker. Local: npm run server (no account needed).
+# Deploy: wrangler login; wrangler d1 create ping; paste the id below; npm run deploy.
+name = "ping"
+main = "server/worker.ts"
+compatibility_date = "2026-05-01"
+
+[assets]
+directory = "./dist"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ping"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[limits]
+cpu_ms = 30000

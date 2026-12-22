@@ -17,3 +17,13 @@ Follows docs/roadmap.md (phases + gates). Owner asked to "move on with the whole
 ## Risks
 - Visual polish can hurt readability (Gate 2 rule): re-run sims + phone check after visuals.
 - Sim bots are not people; friends playtest still decides.
+
+## Phase 2a — global leaderboard (owner asked 2026-12-22: "full build")
+- Boards: today's daily cave, this ISO week (endless), all-time (endless). Best score per player per board.
+- Identity: anonymous random player id in localStorage + chosen nickname (2–14 chars, filtered). No accounts.
+- Anti-cheat: game records seed + physics-step of every tap/unpause; server replays (src/replay.ts, shared code) and
+  stores only the score it computes itself. Math.cos replaced by a polynomial so every JS engine builds identical caves.
+  Bots can still play; fabricated scores cannot. Replay cost measured: 574 s run = 73 ms.
+- Hosting: Cloudflare Worker (serves dist/ + /api) + D1. Workers Paid $5/mo (30 s CPU default) — free plan's 10 ms is too tight for long runs. Server logic is a plain Request→Response handler over a tiny SQL interface so it can move to Node+SQLite.
+- Client: submit on death, retry the unsent best on next load, rank on death panel, leaderboard overlay (3 tabs).
+- Risks: bot farming of top spots (mitigation later: report/purge tool); D1 id needs owner's account at deploy.

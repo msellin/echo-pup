@@ -1,0 +1,118 @@
+// Leaderboard overlay (DOM, neon styled in index.html) + score submission after each death.
+import { Game } from './game';
+import { Renderer } from './render';
+import { BoardTab } from './boards';
+import { API, Rank, fetchBoard, flushPending, getName, setName, submit } from './net';
+
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
+
+export function setupLeaderboard(game: Game, renderer: Renderer) {
+  const root = $<HTMLDivElement>('#lb');
+  const btn = $<HTMLButtonElement>('#lbbtn');
+  const list = root.querySelector('ol') as HTMLOListElement;
+  const hint = root.querySelector('.hint') as HTMLDivElement;
+  const form = root.querySelector('form') as HTMLFormElement;
+  const input = form.querySelector('input') as HTMLInputElement;
+  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tabs button'));
+  let tab: BoardTab = game.mode === 'daily' ? 'daily' : 'week';
+  let open = false;
+
+  const enabled = API !== null;
+  for (const el of [root, btn]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
+  root.addEventListener('keydown', (e) => e.stopPropagation());
+
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const rankText = (ranks: Record<string, Rank | null> | undefined) => {
+    if (!ranks) return '';
+    const parts: string[] = [];
+    for (const [b, r] of Object.entries(ranks)) {
+      if (!r) continue;
+      const label = b.startsWith('daily') ? 'today' : b.startsWith('week') ? 'this week' : 'all time';
+      parts.push(`#${r.rank} ${label}`);
+    }
+    return parts.join(' · ');
+  };
+
+  async function render() {
+    tabs.forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
+    const name = getName();
+    input.value = name;
+    form.querySelector('button')!.textContent = name ? 'Rename' : 'Save';
+    if (!name) hint.textContent = 'Pick a name to put your best runs on the world board.';
+    list.innerHTML = '<li class="gap">loading…</li>';
+    const data = await fetchBoard(tab);
+    if (!open) return;
+    if (!data) {
+      list.innerHTML = '<div class="empty">Leaderboard unreachable. Your runs are kept and sent later.</div>';
+      return;
+    }
+    if (!data.top.length) {
+      list.innerHTML = '<div class="empty">No scores yet. Be the first.</div>';
+      return;
+    }
+    const row = (i: number, r: { name: string; score: number; me: boolean }) =>
+      `<li class="${i < 3 ? `p${i + 1}` : ''} ${r.me ? 'me' : ''}" style="animation-delay:${Math.min(i, 12) * 25}ms"><span class="r">${i + 1}</span><span class="n">${esc(r.name)}</span><span class="s">${r.score}</span></li>`;
+    let html = data.top.map((r, i) => row(i, r)).join('');
+    if (data.me && !data.top.some((r) => r.me)) {
+      html += `<li class="gap">⋯</li>` + row(data.me.rank - 1, { name: getName() || 'you', score: data.me.score, me: true }).replace(/class="p\d /, 'class="');
+    }
+    list.innerHTML = html;
+    if (name) hint.textContent = data.me ? `You: #${data.me.rank} of ${data.me.total}` : 'No run on this board yet.';
+  }
+
+  function show(t?: BoardTab) {
+    if (!enabled) return;
+    if (t) tab = t;
+    open = true;
+    root.classList.add('open');
+    void render();
+  }
+  function close() {
+    open = false;
+    root.classList.remove('open');
+    input.blur();
+  }
+
+  btn.addEventListener('click', () => show(game.mode === 'daily' ? 'daily' : 'week'));
+  root.querySelector('.close')!.addEventListener('click', close);
+  root.addEventListener('click', (e) => e.target === root && close());
+  tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab as BoardTab)));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const n = input.value.replace(/\s+/g, ' ').trim();
+    if (n.length < 2) {
+      hint.textContent = 'Name needs 2–14 letters or numbers.';
+      return;
+    }
+    setName(n);
+    hint.textContent = 'Saved.';
+    input.blur();
+    const r = await flushPending();
+    if (r && !r.ok && r.error === 'name') {
+      setName('');
+      hint.textContent = 'That name is not allowed. Try another.';
+      return;
+    }
+    if (r?.ok) renderer.rankLine = rankText(r.ranks);
+    void render();
+  });
+
+  if (enabled) void flushPending();
+
+  return {
+    isOpen: () => open,
+    close,
+    async onDeath() {
+      renderer.rankLine = '';
+      const rec = game.lastRecord;
+      if (!enabled || !rec || rec.score <= 0) return;
+      const r = await submit(rec);
+      if (r.ok) renderer.rankLine = rankText(r.ranks);
+      else if (r.error === 'noname') renderer.rankLine = 'Add your name in 🏆 to join the board';
+    },
+    tick() {
+      btn.style.display = enabled ? 'block' : 'none';
+      if (game.phase === 'run') renderer.rankLine = '';
+    },
+  };
+}

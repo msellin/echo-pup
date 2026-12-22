@@ -4,6 +4,7 @@ import { setupDebug } from './debug';
 import { Game } from './game';
 import { Renderer } from './render';
 import { copyResults } from './stats';
+import { setupLeaderboard } from './leaderboard';
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const game = new Game();
@@ -15,7 +16,10 @@ if (debugAllowed) debug.toggle();
 
 game.onPing = (nearest) => sfx.ping(nearest);
 game.onMultUp = (m) => sfx.multUp(m);
-game.onDeath = () => sfx.death();
+game.onDeath = () => {
+  sfx.death();
+  lb.onDeath();
+};
 game.onNewBest = () => sfx.newBest();
 game.onDemoPing = () => sfx.ping(null); // silent until the first tap unlocks audio
 
@@ -58,6 +62,8 @@ copyBtn.addEventListener('click', async () => {
   setTimeout(() => (copyBtn.textContent = 'Copy my results'), 1500);
 });
 
+const lb = setupLeaderboard(game, renderer);
+
 // --- Input: pointerdown covers mouse, touch and pen without double-firing ---
 function act(type: string) {
   unlockAudio();
@@ -69,6 +75,10 @@ canvas.addEventListener('pointerdown', (e) => {
   act(e.pointerType || 'pointer');
 });
 window.addEventListener('keydown', (e) => {
+  if (lb.isOpen()) {
+    if (e.code === 'Escape') lb.close();
+    return;
+  }
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter') {
     e.preventDefault();
     if (!e.repeat) act('keyboard');
@@ -108,8 +118,9 @@ function frame(now: number) {
   const showCopy = game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   copyBtn.style.display = showCopy ? 'block' : 'none';
   const between = game.phase === 'ready' || (game.phase === 'dead' && game.time - game.deadAt >= 0.8);
-  modeBar.style.display = between && !game.paused ? 'flex' : 'none';
+  modeBar.style.display = between && !game.paused && !lb.isOpen() ? 'flex' : 'none';
   shareBtn.style.display = game.phase === 'dead' && game.mode === 'daily' ? 'block' : 'none';
+  lb.tick();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

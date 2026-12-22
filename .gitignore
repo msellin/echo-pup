@@ -2,3 +2,6 @@ node_modules/
 www/
 sim/.humans.cjs
 sim/.fairness.cjs
+test/.replay.cjs
+.wrangler/
+test/.api.mjs

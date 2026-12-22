@@ -8,3 +8,7 @@
 - [ ] Rebuild, update link/zip, commit + push
 - [ ] Leaderboard backend (needs owner's Cloudflare decision)
 - [x] ChatGPT review: fairness check, test-plan formula, opening-10s learning summary
+- [x] Leaderboard: deterministic replay + `npm test` (60 runs, tamper cases)
+- [x] Leaderboard: Worker + D1 API, local wrangler test (`npm run test:api` 0 failures)
+- [x] Leaderboard: client name prompt, overlay, rank on death panel (checked in Chrome + 3 phone sizes)
+- [ ] Deploy: owner creates Cloudflare account / Workers Paid, `wrangler login`, D1 create

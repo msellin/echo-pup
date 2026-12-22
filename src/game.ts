@@ -3,6 +3,20 @@ import { Cave, Seg, distPS } from './cave';
 import { Rng } from './rng';
 import { Mode, SESSION, loadBest, loadMode, loadRuns, saveBest, saveMode, saveRun, setLastRestartDelay, todayUTC } from './stats';
 
+export const REPLAY_VERSION = 1;
+export interface RunRecord {
+  v: number;
+  build: string;
+  mode: Mode;
+  day: string | null;
+  seed: number;
+  taps: number[]; // physics step at which each ping happened (0 = the tap that started the run)
+  unpauses: number[];
+  ticks: number; // physics steps survived
+  score: number;
+  silence: number;
+}
+
 /** Same seed for everyone on a UTC date (FNV-1a of the date string). */
 export function dailySeed(day: string): number {
   let h = 0x811c9dc5;
@@ -80,14 +94,25 @@ export class Game {
   onDemoPing: () => void = () => {};
   private lastDemo = -9;
 
-  constructor() {
+  // Replay record (server re-simulates it to verify leaderboard scores): seed + physics-step numbers of inputs.
+  seed = 0;
+  tick = 0;
+  taps: number[] = [];
+  unpauses: number[] = [];
+  lastRecord: RunRecord | null = null;
+
+  constructor(private fixedSeed: number | null = null) {
     this.reset();
   }
 
   private reset() {
     this.day = todayUTC();
-    const seed = this.mode === 'daily' ? dailySeed(this.day) : (Math.random() * 2 ** 32) >>> 0;
+    const seed = this.fixedSeed ?? (this.mode === 'daily' ? dailySeed(this.day) : (Math.random() * 2 ** 32) >>> 0);
+    this.seed = seed;
     this.cave = new Cave(new Rng(seed));
+    this.tick = 0;
+    this.taps = [];
+    this.unpauses = [];
     this.best = loadBest(this.mode);
     this.cave.ensure(2400);
     this.px = 0;
@@ -125,6 +150,7 @@ export class Game {
   input() {
     if (this.paused) {
       this.paused = false;
+      if (this.phase === 'run') this.unpauses.push(this.tick);
       if (this.vy > 0) this.vy = 0; // don't resume mid-plunge
       return;
     }
@@ -144,6 +170,7 @@ export class Game {
   }
 
   private ping() {
+    this.taps.push(this.tick);
     this.vy = -CFG.impulse;
     this.rings.push({ id: ++this.ringId, cx: this.px, cy: this.py, t0: this.time, r: 0, done: false });
     if (this.rings.length > 4) this.rings.shift();
@@ -176,6 +203,7 @@ export class Game {
       return;
     }
     if (this.phase === 'dead') return;
+    this.tick++;
 
     const ramp = Math.min(1, this.px / CFG.speedRampDist);
     this.speed = Math.min(fairSpeedCap(), CFG.speedStart + (CFG.speedMax - CFG.speedStart) * ramp);
@@ -259,6 +287,18 @@ export class Game {
     this.hitSeg = s;
     const score = Math.floor(this.score);
     const newBest = score > this.best.score;
+    this.lastRecord = {
+      v: REPLAY_VERSION,
+      build: BUILD_ID,
+      mode: this.mode,
+      day: this.mode === 'daily' ? this.day : null,
+      seed: this.seed,
+      taps: this.taps.slice(),
+      unpauses: this.unpauses.slice(),
+      ticks: this.tick,
+      score,
+      silence: +this.longestSilence.toFixed(2),
+    };
     this.lastRunNewBest = newBest;
     this.best = {
       score: Math.max(this.best.score, score),

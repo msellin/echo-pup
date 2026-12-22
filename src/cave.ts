@@ -24,6 +24,28 @@ function mk(x1: number, y1: number, x2: number, y2: number, kind: SegKind): Seg 
   return { x1, y1, x2, y2, minX: Math.min(x1, x2), maxX: Math.max(x1, x2), kind, revealedAt: -1, firstRevealedAt: -1, ring: -1 };
 }
 
+/** cos() from + and * only, so every JS engine (browser, Cloudflare) builds bit-identical caves for replays. */
+export function dcos(x: number): number {
+  const TAU = 2 * Math.PI;
+  x = x - TAU * Math.floor(x / TAU + 0.5); // to [-pi, pi]
+  let sign = 1;
+  if (x > Math.PI / 2) {
+    x = Math.PI - x;
+    sign = -1;
+  } else if (x < -Math.PI / 2) {
+    x = -Math.PI - x;
+    sign = -1;
+  }
+  const x2 = x * x;
+  let t = 1;
+  let sum = 1;
+  for (let k = 1; k <= 10; k++) {
+    t *= -x2 / ((2 * k - 1) * (2 * k));
+    sum += t;
+  }
+  return sign * sum;
+}
+
 export function distPS(px: number, py: number, s: Seg): number {
   const dx = s.x2 - s.x1;
   const dy = s.y2 - s.y1;
@@ -145,7 +167,7 @@ export class Cave {
       const k = Math.min(n - 1, n - cols + Math.floor((X - x0) / DX));
       const f = (X - this.xs[k]) / DX;
       const b = base[k] + (base[k + 1] - base[k]) * f;
-      const prof = rounded ? 0.5 - 0.5 * Math.cos(2 * Math.PI * u) : 1 - Math.abs(2 * u - 1);
+      const prof = rounded ? 0.5 - 0.5 * dcos(2 * Math.PI * u) : 1 - Math.abs(2 * u - 1);
       const Y = b + dir * h * prof;
       const sg = mk(px, py, X, Y, 'spike');
       sg.feat = feat;

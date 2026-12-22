@@ -55,6 +55,7 @@ export class Renderer {
   private motes: Mote[] = [];
   private motesFor: unknown = null;
   private digitW = 0;
+  rankLine = ''; // set by the leaderboard after a score is accepted
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
@@ -212,6 +213,19 @@ export class Renderer {
         ctx.closePath();
       }
       ctx.globalAlpha = 0.9 * (lvl / LEVELS);
+      ctx.fill();
+    }
+
+    // The wall that killed you is drawn red later, but keep its rock fill (no black notch).
+    const hs = g.hitSeg;
+    if (hs && hs.kind !== 'spike') {
+      const e = hs.kind === 'ceiling' ? edgeTop : edgeBot;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(hs.x1 - 0.5, hs.y1);
+      ctx.lineTo(hs.x2 + 0.5, hs.y2);
+      ctx.lineTo(hs.x2 + 0.5, e);
+      ctx.lineTo(hs.x1 - 0.5, e);
       ctx.fill();
     }
 
@@ -551,8 +565,8 @@ export class Renderer {
       if (t >= CFG.deathLockS) {
         // V11 death panel: dark plate behind the block, score counts up, pulsing retry.
         const isBest = g.lastRunNewBest;
-        const pw = 240;
-        const ph = 160;
+        const pw = 260;
+        const ph = this.rankLine ? 186 : 160;
         const cy = H / 2 - 20;
         ctx.globalAlpha = 0.6;
         ctx.fillStyle = '#000';
@@ -570,9 +584,10 @@ export class Renderer {
         ctx.restore();
         this.text(isBest ? 'NEW BEST' : `BEST ${g.best.score}`, W / 2, cy - 4, 14, isBest ? COL.green : COL.hud2);
         this.text(`longest silence ${g.longestSilence.toFixed(1)}s`, W / 2, cy + 18, 14, COL.hud2);
+        if (this.rankLine) this.text(this.rankLine, W / 2, cy + 40, 14, COL.player);
         if (t > 0.4) {
           const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2));
-          this.text('TAP TO RETRY', W / 2, cy + 46, 16, COL.hud, 'center', a);
+          this.text('TAP TO RETRY', W / 2, cy + (this.rankLine ? 66 : 46), 16, COL.hud, 'center', a);
         }
       }
     }

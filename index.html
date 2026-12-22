@@ -17,6 +17,37 @@
       #modebar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: none; gap: 8px; }
       #modebar button { padding: 10px 14px; }
       #share { display: none; }
+      #lbbtn { display: none; }
+      #lb { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+      #lb.open { display: flex; }
+      #lb .panel { position: relative; width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; color: #fff; font: 600 15px system-ui, -apple-system, sans-serif; background: linear-gradient(180deg, rgba(0,40,50,.92), rgba(0,6,10,.96)); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; box-shadow: 0 0 24px rgba(0,245,255,.25), inset 0 0 30px rgba(0,245,255,.08); overflow: hidden; animation: lbIn .22s cubic-bezier(.2,1.4,.4,1); }
+      #lb .panel::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,245,255,.035) 0 1px, transparent 1px 4px); }
+      #lb .panel::after { content: ''; position: absolute; left: 0; right: 0; height: 60px; top: -60px; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(0,245,255,.12), transparent); animation: lbScan 3.2s linear infinite; }
+      #lb h2 { margin: 18px 44px 4px; text-align: center; font: 800 clamp(19px, 6vw, 26px) system-ui, sans-serif; letter-spacing: .25em; color: #00F5FF; text-shadow: 0 0 12px rgba(0,245,255,.8); }
+      #lb .tabs { display: flex; gap: 6px; padding: 10px 14px; }
+      #lb .tabs button { flex: 1; padding: 9px 4px; font-size: 13px; color: #9AA4AD; }
+      #lb .tabs button.on { color: #000; background: #00F5FF; border-color: #00F5FF; box-shadow: 0 0 12px rgba(0,245,255,.6); }
+      #lb .namebox { display: flex; gap: 6px; padding: 4px 14px 8px; }
+      #lb .namebox input { flex: 1; min-width: 0; padding: 9px 10px; font: 600 15px system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.5); border: 1px solid rgba(255,240,77,.6); border-radius: 8px; outline: none; }
+      #lb .namebox input:focus { box-shadow: 0 0 10px rgba(255,240,77,.5); }
+      #lb .namebox button { padding: 9px 12px; color: #000; background: #FFF04D; border-color: #FFF04D; }
+      #lb .hint { padding: 0 16px 6px; font-size: 12px; color: #9AA4AD; min-height: 15px; }
+      #lb ol { list-style: none; margin: 0; padding: 4px 10px 10px; overflow-y: auto; }
+      #lb li { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; padding: 8px 10px; margin: 3px 0; border-radius: 8px; background: rgba(255,255,255,.03); font-variant-numeric: tabular-nums; animation: lbRow .3s both; }
+      #lb li .r { color: #9AA4AD; font-weight: 800; }
+      #lb li .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #lb li .s { font-weight: 800; }
+      #lb li.p1 .r, #lb li.p1 .s { color: #FFF04D; text-shadow: 0 0 10px rgba(255,240,77,.8); }
+      #lb li.p2 .r, #lb li.p2 .s { color: #00F5FF; text-shadow: 0 0 10px rgba(0,245,255,.7); }
+      #lb li.p3 .r, #lb li.p3 .s { color: #FF3DCB; text-shadow: 0 0 10px rgba(255,61,203,.7); }
+      #lb li.p1 { background: rgba(255,240,77,.08); }
+      #lb li.me { outline: 1px solid #39FF14; background: rgba(57,255,20,.10); }
+      #lb li.gap { background: none; justify-content: center; display: block; text-align: center; color: #9AA4AD; padding: 0; }
+      #lb .empty { padding: 24px; text-align: center; color: #9AA4AD; }
+      #lb .close { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; z-index: 1; }
+      @keyframes lbIn { from { transform: scale(.9); opacity: 0; } }
+      @keyframes lbRow { from { transform: translateX(-14px); opacity: 0; } }
+      @keyframes lbScan { to { top: 100%; } }
       #debug { position: fixed; top: 8px; left: 8px; z-index: 10; background: rgba(0,0,0,.85); color: #9aa4ad; font: 12px ui-monospace, Menlo, monospace; padding: 8px; border: 1px solid #333; border-radius: 6px; max-height: 90vh; overflow: auto; }
       #debug label { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin: 3px 0; }
       #debug input[type=range] { width: 120px; }
@@ -26,7 +57,17 @@
     <canvas id="c"></canvas>
     <button id="mute" aria-label="Mute"></button>
     <button id="copy">Copy my results</button>
-    <div id="modebar"><button id="mode"></button><button id="share">Share</button></div>
+    <div id="modebar"><button id="mode"></button><button id="lbbtn">🏆 Leaderboard</button><button id="share">Share</button></div>
+    <div id="lb" role="dialog" aria-label="Leaderboard">
+      <div class="panel">
+        <button class="close" aria-label="Close">✕</button>
+        <h2>LEADERBOARD</h2>
+        <div class="tabs"><button data-tab="daily">Today's cave</button><button data-tab="week">This week</button><button data-tab="all">All time</button></div>
+        <form class="namebox"><input maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done" /><button type="submit">Save</button></form>
+        <div class="hint"></div>
+        <ol></ol>
+      </div>
+    </div>
     <!--GAME-->
   </body>
 </html>
