@@ -1,0 +1,80 @@
+// npm run test:pool: the cave pool against a real local D1 (Miniflare), and the simulation's cave cache.
+import { readFileSync } from 'node:fs';
+import { Miniflare } from 'miniflare';
+import { cacheCaves } from '../sim/cavecache';
+import { PROFILES, makePerson, playRun, setSeed } from '../sim/players';
+import { cavesLeft, poolSeed } from '../server/pool';
+import type { Db } from '../server/api';
+
+let fails = 0;
+const check = (c: boolean, m: string) => {
+  if (!c) {
+    fails++;
+    console.log('FAIL', m);
+  }
+};
+const statements = (file: string) =>
+  readFileSync(file, 'utf8')
+    .split('\n')
+    .map((l) => l.replace(/--.*/, ''))
+    .join(' ')
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
+const table = (file: string) => statements(file).find((s) => s.includes('TABLE IF NOT EXISTS caves'))?.replace(/\s+/g, ' ');
+
+async function main() {
+  const mf = new Miniflare({ modules: true, script: 'export default {}', d1Databases: ['DB', 'EMPTY'] });
+  const db = (await mf.getD1Database('DB')) as unknown as Db;
+  const empty = (await mf.getD1Database('EMPTY')) as unknown as Db;
+
+  check((await poolSeed(empty, '2030-01-01')) === null, 'missing table: null');
+  check((await cavesLeft(empty)) === 0, 'missing table: none left');
+
+  check(table('server/schema.sql') === table('server/migrations/0004_caves.sql'), 'schema.sql and the migration differ');
+  for (const s of statements('server/migrations/0004_caves.sql')) await db.prepare(s).run();
+  check((await poolSeed(db, '2030-01-01')) === null, 'empty pool: null');
+
+  // Seeds above 2^31 must come back unsigned.
+  const seeds = [7, 4294967295, 3000000000];
+  for (const s of seeds) await db.prepare('INSERT INTO caves (seed, out_pct, star2_pct, star1_pct, quiet) VALUES (?, 60, 70, 90, 900)').bind(s).run();
+  check((await cavesLeft(db)) === 3, 'three left');
+
+  const race = await Promise.all(Array.from({ length: 20 }, () => poolSeed(db, '2030-01-01')));
+  check(new Set(race).size === 1 && seeds.includes(race[0]!), `racing requests got different caves`);
+  check((await cavesLeft(db)) === 2, 'a race used one cave only');
+  check((await poolSeed(db, '2030-01-01')) === race[0], 'same day, same cave');
+
+  const [d2, d3] = await Promise.all([poolSeed(db, '2030-01-02'), poolSeed(db, '2030-01-03')]);
+  check(new Set([race[0], d2, d3]).size === 3 && seeds.includes(d2!) && seeds.includes(d3!), 'a cave was reused');
+  check((await poolSeed(db, '2030-01-04')) === null, 'used-up pool: null, no reuse');
+  check((await cavesLeft(db)) === 0, 'none left');
+  const days = await db.prepare('SELECT day FROM caves ORDER BY day').all<{ day: string }>();
+  check(days.results.map((r) => r.day).join() === '2030-01-01,2030-01-02,2030-01-03', 'a day that was not asked for got a cave');
+
+  const broken = {
+    prepare: () => {
+      throw new Error('D1_ERROR: network lost');
+    },
+  } as unknown as Db;
+  check(await poolSeed(broken, '2030-01-01').then(() => false, () => true), 'a database error must not look like an empty pool');
+  await mf.dispose();
+
+  // The cached cave must fly exactly like a freshly generated one.
+  let differ = 0;
+  for (let i = 0; i < 24; i++) {
+    const run = (cached: boolean) => {
+      cacheCaves(cached);
+      setSeed(i);
+      const who = makePerson(PROFILES[1 + (i % 3)]);
+      setSeed(i * 7);
+      return JSON.stringify(playRun(who, i % 5, { cave: 1000 + (i % 6), stopPx: 10000 }));
+    };
+    if (run(false) !== run(true)) differ++;
+  }
+  check(differ === 0, `${differ} of 24 runs differ with the cave cache`);
+
+  console.log(fails ? `${fails} FAILED` : 'pool tests passed');
+  process.exit(fails ? 1 : 0);
+}
+void main();

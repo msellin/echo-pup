@@ -8,6 +8,8 @@ npm install
 npm run dev     # http://localhost:5173 (add ?debug for tuning sliders; D toggles them; PORT=5199 npm run dev for a second copy)
 npm run build   # dist/index.html — one self-contained file to share (dist/ping-itch.zip for itch.io)
 npm run sim       # simulated playtest: 6 player types x 8 people x 10 runs (people=20, key=value to try settings)
+npm run pool      # about-equal Daily caves -> server/.pool/caves.sql, secret, never committed (docs/sim-pool.md)
+npm run test:pool # cave pool on a local D1
 npm run fairness  # independent check, 2,000 caves: 0.7 s warning, escape search (first 10 caves), wall bends near rocks
 npm test          # name rules + ISO weeks, 60 bot replays, tamper cases, golden replays (physics change without BUILD_ID bump fails)
 cp .dev.vars.example .dev.vars   # once, on a fresh clone
@@ -29,6 +31,7 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
 | src/icons.ts | the SVG icon set (no emoji in the UI) |
 | src/ui.ts | shared overlay motion (exit fades, bottom-row fades) and the UI click-sound hook |
 | art/fonts/ | Chakra Petch 600/700, subset woff2, inlined by build.mjs (licence: art/fonts/OFL.txt) |
+| server/pool.ts, sim/pool.ts | the pool of checked Daily caves: serving it, making it (docs/sim-pool.md) |
 | server/groups.ts, server/pages.ts | group + challenge API; /g and /c pages with per-link Open Graph tags |
 
 ## Team docs
