@@ -144,7 +144,7 @@ FORMAT
 ```
 
 ## Prompt 5: levels, collectibles, seasons and staying power (owner's ideas, 2026-12-22)
-Status: written, reply not received yet. Check the reply against the code before building anything. Use web search.
+Status: both replies received 2026-12-22 (`docs/replies/`, `docs/new-modes-review.md`). Use web search.
 
 You are a senior game designer specialising in retention for small one-button web and mobile games. Be critical and
 specific; I want an honest assessment, not encouragement. Play Echo Pup first: https://echopup.pages.dev (Endless and Daily).

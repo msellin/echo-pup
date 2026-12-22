@@ -1,3 +1,49 @@
+# Echo Pup roadmap: next tasks (2026-12-22, from both Prompt 5 replies)
+Why each item is here: `docs/new-modes-review.md`. Nothing below is approved or started; the owner picks. One at a time,
+tested with real people before the next. Sizes: S = hours, M = a day or two, L = more.
+
+## 1. First: beginners survive the start
+- [ ] **Soft walls in the opening (M).** Until the first rock the walls bounce the bat instead of ending the run; a touch drops the
+      multiplier to x1. Same caves. New BUILD_ID, golden replays, server deploy, fairness and beginner simulations, new CrazyGames
+      zip. *Both agree on the problem; the solution is Claude's.*
+- [ ] **Then test a shorter opening (S)** together with soft walls, in the simulation first. Alone it made things worse.
+- [ ] **Watch 5 new people play without explaining (owner),** including the 70-year-old. Count runs until the first rock.
+- [ ] **Numbers in `npm run results` (S):** new players past the first rock within 5 runs, runs in the first session, visits over 1
+      minute, next-day return, taps per second.
+
+Go on when at least 60% of new players pass the first rock within 5 runs.
+
+## 2. Then: visible progress
+- [ ] **Multiplier reached + one "next goal" line on the death panel (S).** *Both.*
+- [ ] **Named depth marks (S):** First Rock, The Narrows, Deep Dark: "12 m from The Narrows", deepest place on the title. *Claude.*
+- [ ] **Personal records (S):** longest silence, best multiplier, days played this week (never a streak that resets). *Both.*
+
+## 3. New mode: Levels
+- [ ] **Five test levels behind a private link (M).** 12-30 s each, start close to the action, one lesson each, generated and then
+      hand-picked, finishing opens the next, offer to skip after 5 fails. *Both.*
+- [ ] **Decide the stars on paper first (S):** finish + score target + moths, or tap targets with downhill caves and warm air. Silence
+      goals must stay under about 2.2 s without warm air.
+- [ ] **Moths (M):** seen only when pinged, then a faint glow; on the natural sinking line. Test "next tap is free" against a small
+      bonus. Levels first, not Endless. *Both, plus the owner's idea.*
+- [ ] **Warm air columns (M):** carry the bat without taps, so silence and darkness get long. One hand-made cave first. *Claude.*
+- [ ] Grow to 12-15 levels only if at least 40% of those who start level 1 finish level 5.
+
+## 4. Friends and the Daily
+- [ ] **Mark where a friend died in the challenge cave (S), then their ghost (M),** seen only when your ping hits it. Risk: it shows the
+      safe route. *Both.*
+- [ ] **Daily twist or daily mission (M):** one named rule or goal a day, same for all; try three over a week. *Both, in different forms.*
+- [ ] Shared group distance (M): only if a hand-made version in the training group is fun. *Claude.*
+
+## 5. Later, only with returning players
+- [ ] Cosmetic bats earned by playing (S-M), never with different physics.
+- [ ] Themes and seasons (S-M), best with a new cave rule. No Christmas this year.
+- [ ] Unlock systems, more than 15 levels, mobile apps.
+
+**Decided against (both replies):** streaks that reset, energy, lives, paid continues, random boxes, nagging notifications, fake
+near-misses, bats with better abilities, insects as plain coins.
+
+---
+
 # PING roadmap: prototype to portal hit to mobile
 
 The owner works on this in spare time. Effort is counted in **evenings** (about 2–3 h) and **weekends** (about 2 days). Each phase ends with a **GATE**: the evidence needed to go on, and what makes us stop. Don't start a phase before the previous gate passes. Numbers marked *provisional* are the owner's own targets, not industry benchmarks.

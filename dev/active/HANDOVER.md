@@ -12,14 +12,21 @@ said he played all day without appearing: no player in the stats has that much p
 12:20, elku 290 at 18:03), so people do skip the name. Owner asked to find out the friend's score, device and link.
 Owner has two "Margus" rows again on today, week and all time (his phone is a separate player; tquqd6 posted 4103 on the daily).
 
+**NEW MODES: both replies are in (2026-12-22).** Full texts in `docs/replies/`, comparison in `docs/new-modes-review.md`, tasks in
+`docs/roadmap.md` (first section). Owner: "store it all in the roadmap, then we see what to develop further". Nothing approved yet.
+Our recommendation is the first task: soft walls in the opening. It replaces the older "gentler start" (slower clock) idea.
+**Real people so far, without the owner and test runs:** 8 phone players. 4 never lasted 4 seconds (one of them tried 27 times), 4 did
+well (290, 1002, 1738, 2284).
+**There is no gym launch.** The owner just shares the link with people he trains with; it is already shared.
+
 **Waiting for the owner's decision (asked, not answered; do not build without an OK):**
 - Gentler start: slower clock until a new player survives ~10 s once, plus slow-down and a hint near the ceiling. Clock only,
-  so caves, physics, scores and replays stay valid. This is the main recommendation before the gym post and CrazyGames.
+  so caves, physics, scores and replays stay valid. Superseded by soft walls, see NEW MODES above.
 - Short privacy line under the name field, and a public contact address for the privacy text (`docs/crazygames.md`).
 - Poki or CrazyGames exclusivity.
 - Levels, insects to eat, seasons: ideas only. Prompt 5 in `docs/review-prompts.md` is for ChatGPT; wait for the reply.
 
-**Dates:** gym Facebook post around 4 Jan. CrazyGames takes new submissions again from 10 Jan (drafts are possible now);
+**Dates:** CrazyGames takes new submissions again from 10 Jan (drafts are possible now);
 nothing is submitted. The kit is ready: `docs/crazygames.md`. If the game changes, rebuild the zip.
 **Not checked yet:** sound by ear, a real phone with today's build, the link preview in a real Messenger chat.
 **Owner's to-do:** those three checks, CrazyGames profile and payout details, friends' feedback.
