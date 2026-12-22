@@ -37,7 +37,7 @@ npm run test:api  # with `npm run server` running: real HTTP tests incl. attacks
 
 ## Decisions made while building
 - Ring is world-anchored; scroll speed is capped so any hazard can be revealed ≥0.7 s before contact (`fairSpeedCap`).
-- Restart tap does not ping: it resets to a hover; the next tap starts the run.
+- One tap retries (2026-12-22): the restart tap resets and starts the run with its ping, after a 0.4 s death lock. See docs/design.md §3.
 - An all-seeing bot found the first cave tuning too tight (hop ≈ 64 units vs 120-unit spike gaps). Gaps were widened to 240–340, spike clearance 150–205.
 - Because ping is also thrust, staying level needs a steady ping rhythm. The multiplier steps up after 0.7 s of silence, so it rewards deliberately stretched glides. Watch this in playtests.
 
@@ -158,6 +158,11 @@ title screen says so. Leaderboard names show up in the report if the player set 
 - Name checks (exact "Echo Pup"/"EchoPup"): none found on Google Play, Apple search, Steam, CrazyGames; itch.io and
   Poki not properly checked; USPTO/EUIPO trademark search not done (forms don't load for automated checks).
   Similar: "Echo Puppy" (a virtual dog app on the App Store, unverified), "Echo Pup" creature in Slime RNG.
+
+## Death screen and HUD fixes (2026-12-22, from the six reviews)
+- One-tap retry, death reason, one next target, `NEW BEST +N`, portrait panel kept off the fatal rock, `x3` beside the
+  bat, left safe area, reduced motion, daily "New cave in …" countdown, canvas text 14 px or more. Visual and input
+  only: physics, cave generation and BUILD_ID are unchanged.
 
 ## CrazyGames build and portal covers (2026-12-22)
 - `npm run build:crazygames` -> `dist-crazygames/index.html` + `echo-pup-crazygames.zip` (upload this). Our play stats

@@ -37,7 +37,7 @@ export const CFG = {
   silenceStepS: 0.7,
   maxMult: 5,
 
-  deathLockS: 0.15, // input ignored after death; restart is live from here
+  deathLockS: 0.4, // input ignored after death, so the player sees what hit them; then one tap retries
   pointsPerUnit: 0.05,
   maxSlope: 0.4,
   safeStartX: 1600, // flat, spike-free opening (~8 s)

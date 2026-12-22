@@ -179,12 +179,13 @@ export class Game {
       if (this.taps[this.taps.length - 1] === this.tick) return; // two fingers in one physics step: one ping
       this.ping();
     } else if (this.canRestart()) {
-      // Restart instantly; this tap does not also ping (design.md §3). The next tap starts the run.
+      // One tap retries: reset, then start the run with its opening ping (design.md §3).
       setLastRestartDelay((this.time - this.deadAt) * 1000);
       this.onRestart();
       this.reset();
       this.firstRunOfSession = false;
       this.phase = 'ready';
+      this.input(); // same path as the first tap, including the expired-ticket check
     }
   }
 

@@ -48,6 +48,10 @@ export class Renderer {
   safeTop = 0;
   safeBottom = 0;
   safeRight = 0;
+  safeLeft = 0;
+  private calm = false; // prefers-reduced-motion: no shake, no pulsing, softer flashes
+  private motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  private prevBest = 0; // best before the current run (g.best already includes the score once dead)
   private walls: Seg[][] = Array.from({ length: LEVELS + 1 }, () => []);
   private spikes: Seg[][] = Array.from({ length: LEVELS + 1 }, () => []);
   private flashes: Seg[] = [];
@@ -59,8 +63,8 @@ export class Renderer {
   private motesFor: unknown = null;
   private digitW = 0;
   rankLine = ''; // set by the leaderboard after a score is accepted
-  statsNotice = false;
-  ticketWait: () => boolean = () => false; // a ranked cave is being fetched // show the anonymous-stats line on the title screen
+  statsNotice = false; // set by main.ts; the notice itself is in the HTML now
+  ticketWait: () => boolean = () => false; // a ranked cave is being fetched
   // Player position interpolated between the last two physics steps (smooth on 144 Hz screens).
   private ix = 0;
   private iy = 0;
@@ -90,6 +94,7 @@ export class Renderer {
     this.safeTop = parseFloat(cs.getPropertyValue('--sat')) || 0;
     this.safeRight = parseFloat(cs.getPropertyValue('--sar')) || 0;
     this.safeBottom = parseFloat(cs.getPropertyValue('--sab')) || 0;
+    this.safeLeft = parseFloat(cs.getPropertyValue('--sal')) || 0;
     this.buildCaches();
   }
 
@@ -172,6 +177,8 @@ export class Renderer {
     const live = g.phase === 'run' && !g.paused;
     this.ix = live ? g.prevPx + (g.px - g.prevPx) * alpha : g.px;
     this.iy = live ? g.prevPy + (g.py - g.prevPy) * alpha : g.py;
+    this.calm = !!this.motionQuery?.matches;
+    if (g.phase !== 'dead') this.prevBest = g.best.score;
     const ctx = this.ctx;
     const dpr = this.dpr;
     const sc = this.scale;
@@ -184,7 +191,7 @@ export class Renderer {
     // V10 shake: ±7 px over 180 ms, ease-out-cubic, after a 50 ms hit-stop.
     let shake = 0;
     const since = g.time - g.deadAt;
-    if (g.phase === 'dead' && since < 0.23) shake = 7 * Math.pow(1 - clamp((since - 0.05) / 0.18, 0, 1), 3);
+    if (!this.calm && g.phase === 'dead' && since < 0.23) shake = 7 * Math.pow(1 - clamp((since - 0.05) / 0.18, 0, 1), 3);
     const sx = shake ? (Math.random() * 2 - 1) * shake : 0;
     const sy = shake ? (Math.random() * 2 - 1) * shake : 0;
     const k = dpr * sc;
@@ -280,7 +287,7 @@ export class Renderer {
     ctx.lineWidth = 4.5 / sc;
     for (const s of this.flashes) {
       const u = (g.time - s.revealedAt) / 0.09;
-      ctx.globalAlpha = (1 - u) * (1 - u);
+      ctx.globalAlpha = (this.calm ? 0.3 : 1) * (1 - u) * (1 - u);
       ctx.beginPath();
       ctx.moveTo(s.x1, s.y1);
       ctx.lineTo(s.x2, s.y2);
@@ -355,7 +362,7 @@ export class Renderer {
       const r = Math.max(14, ring.r);
       const a = f < 0.6 ? 1 : 1 - (f - 0.6) / 0.4;
       const age = g.time - ring.t0;
-      if (age < 0.1) {
+      if (age < 0.1 && !this.calm) {
         ctx.fillStyle = '#FFFFFF';
         ctx.globalAlpha = 0.06 * (1 - age / 0.1);
         ctx.beginPath();
@@ -456,7 +463,7 @@ export class Renderer {
 
     // Charge ring: grows with multiplier, green from x3, breathes slower while silent (V12).
     const period = g.mult >= 2 && g.phase === 'run' ? 1.8 : 1.2;
-    const breathe = 0.2 + 0.15 * (0.5 + 0.5 * Math.sin((g.time * Math.PI * 2) / period));
+    const breathe = this.calm ? 0.28 : 0.2 + 0.15 * (0.5 + 0.5 * Math.sin((g.time * Math.PI * 2) / period));
     ctx.globalAlpha = breathe;
     ctx.strokeStyle = g.mult >= 3 ? COL.green : COL.player;
     ctx.lineWidth = 6 / sc;
@@ -466,7 +473,7 @@ export class Renderer {
     ctx.globalAlpha = 1;
 
     const sincePing = g.time - g.lastPingAt;
-    const pop = g.lastPingAt >= 0 && sincePing < 0.14 ? 1 + 0.35 * (1 - sincePing / 0.14) ** 2 : 1;
+    const pop = !this.calm && g.lastPingAt >= 0 && sincePing < 0.14 ? 1 + 0.35 * (1 - sincePing / 0.14) ** 2 : 1;
     const tilt = (clamp(g.vy / 600, -1, 1) * 25 * Math.PI) / 180;
     ctx.save();
     ctx.translate(this.ix, this.iy);
@@ -489,7 +496,7 @@ export class Renderer {
         ctx.scale(1, 1 - 2 * hang); // 1 = upright, -1 = hanging
       }
     }
-    const flash = g.lastPingAt >= 0 && sincePing < 0.06;
+    const flash = !this.calm && g.lastPingAt >= 0 && sincePing < 0.06;
     if (ARROW) {
       ctx.fillStyle = flash ? '#FFFFFF' : COL.player;
       ctx.beginPath();
@@ -575,6 +582,33 @@ export class Renderer {
     }
   }
 
+  /** Greedy word wrap at the given font size. */
+  private wrap(s: string, maxW: number, px: number): string[] {
+    this.ctx.font = FONT(px);
+    const out: string[] = [];
+    let line = '';
+    for (const word of s.split(' ')) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && this.ctx.measureText(next).width > maxW) {
+        out.push(line);
+        line = word;
+      } else line = next;
+    }
+    out.push(line);
+    return out;
+  }
+
+  /** 0.5..1 slow pulse for prompts; steady with reduced motion. */
+  private pulse(t: number) {
+    return this.calm ? 1 : 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2));
+  }
+
+  /** Time left until the next daily cave (UTC midnight). */
+  private nextCave() {
+    const min = Math.ceil((864e5 - (Date.now() % 864e5)) / 60000);
+    return `New cave in ${Math.floor(min / 60)}h ${min % 60}m`;
+  }
+
   private drawHud(g: Game) {
     const W = this.cssW;
     const H = this.cssH;
@@ -584,52 +618,64 @@ export class Renderer {
     const top = m + this.safeTop;
     const right = W - m - this.safeRight;
 
-    if (g.mode === 'daily') this.text(`DAILY CAVE ${g.day.slice(5)}`, right, top + 20, 12, COL.spike, 'right');
+    if (g.mode === 'daily') this.text(`DAILY CAVE ${g.day.slice(5)}`, right, top + 20, 14, COL.spike, 'right');
 
     if (g.phase === 'ready') {
-      if (g.firstRunOfSession && this.title) {
+      const title = g.firstRunOfSession && this.title;
+      if (title) {
         // V5 title screen.
-        const fit = Math.min(1, (W * 0.9) / (this.title.width / this.dpr)); // narrow phones: shrink to fit
-        const tw = (this.title.width / this.dpr) * fit;
-        const th = (this.title.height / this.dpr) * fit;
-        ctx.drawImage(this.title, W / 2 - tw / 2, H * (portrait ? 0.2 : 0.32) - th / 2, tw, th);
-        this.text(TAGLINES[TAGLINE], W / 2, H * (portrait ? 0.2 : 0.32) + th / 2 + 6, portrait ? 15 : 17, COL.hud, 'center', 0.85);
-        if (ROTATE_HINT && portrait) this.text('↻ Turn your screen sideways to see further ahead', W / 2, H * 0.2 + th / 2 + 30, 13, COL.hud2, 'center', 0.9);
-        const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
-        this.text('TAP TO PING', W / 2, H * 0.68, 18, COL.hud, 'center', a);
-        if (this.statsNotice) this.text('Anonymous play stats are sent to help improve the game', W / 2, H - 92 - this.safeBottom, 11, COL.hud2, 'center', 0.8);
+        const fit = Math.min(1, (W * 0.9) / (title.width / this.dpr)); // narrow phones: shrink to fit
+        const tw = (title.width / this.dpr) * fit;
+        const th = (title.height / this.dpr) * fit;
+        const cy = H * (portrait ? 0.2 : 0.32);
+        ctx.drawImage(title, W / 2 - tw / 2, cy - th / 2, tw, th);
+        let y = cy + th / 2 + 6;
+        for (const line of this.wrap(TAGLINES[TAGLINE], W - 32, portrait ? 15 : 17)) {
+          this.text(line, W / 2, y, portrait ? 15 : 17, COL.hud, 'center', 0.85);
+          y += 20;
+        }
+        if (ROTATE_HINT && portrait) {
+          y += 4;
+          for (const line of this.wrap('↻ Turn your screen sideways to see further ahead', W - 32, 14)) {
+            this.text(line, W / 2, y, 14, COL.hud2, 'center', 0.9);
+            y += 18;
+          }
+        }
+        this.text('TAP TO PING', W / 2, H * 0.68, 18, COL.hud, 'center', this.pulse(g.time));
       } else if (!g.paused) {
-        const a = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 2));
-        this.text('TAP TO GO', W / 2, H / 2 + 60, 16, COL.hud, 'center', a);
+        this.text('TAP TO GO', W / 2, H / 2 + 60, 16, COL.hud, 'center', this.pulse(g.time) * 0.9);
       }
-      if (this.ticketWait()) this.text('GETTING RANKED CAVE…', W / 2, H / 2 + 88, 12, COL.hud2, 'center', 0.8);
+      // Above the tap prompt on the title screen, above the bat otherwise: the name field and buttons sit below.
+      if (g.mode === 'daily') this.text(this.nextCave(), W / 2, title ? H * 0.68 - 28 : H / 2 - 64, 14, COL.hud2);
+      if (this.ticketWait()) this.text('GETTING RANKED CAVE…', W / 2, title ? H * 0.68 - (g.mode === 'daily' ? 48 : 28) : H / 2 + 84, 14, COL.hud2, 'center', 0.8);
       if (g.best.score > 0) this.text(`BEST ${g.best.score}`, right, top, 14, COL.hud2, 'right');
       if (g.paused) this.text('PAUSED · TAP', W / 2, H / 2 - 90, 18, COL.hud);
       return;
     }
 
     const score = Math.floor(g.score);
-    const beating = g.best.score > 0 && score > g.best.score;
+    // "New best" only means something against an earlier run, and not for a tiny score.
+    const beating = this.prevBest > 0 && score > this.prevBest && score >= 100;
     if (g.phase === 'run') this.number(score, W / 2, top, portrait ? 32 : 36, COL.hud);
-    this.text(`BEST ${Math.max(g.best.score, score)}`, right, top, 14, beating ? COL.green : COL.hud2, 'right');
-    if (g.newBestAt >= 0 && g.time - g.newBestAt < 0.9 && g.phase === 'run') this.text('NEW BEST', W / 2, top + 42, 14, COL.green);
+    if (g.best.score > 0) this.text(`BEST ${Math.max(g.best.score, score)}`, right, top, 14, beating ? COL.green : COL.hud2, 'right');
+    if (beating && g.phase === 'run' && g.newBestAt >= 0 && g.time - g.newBestAt < 0.9) this.text('NEW BEST', W / 2, top + 42, 14, COL.green);
 
     // Multiplier + V12 silence pips (x2..x5), the next pip fills during silence.
     if (g.phase === 'run') {
-      const mx = portrait ? W / 2 - 30 : m;
+      const mx = portrait ? W / 2 - 30 : m + this.safeLeft;
       const my = portrait ? top + 44 : top;
       const since = g.time - g.multChangedAt;
       const u = clamp(since / 0.15, 0, 1);
       const back = 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2); // ease-out-back
-      const popS = g.multUp && since < 0.15 ? 1.4 - 0.4 * back : 1;
-      const flash = !g.multUp && since < 0.1;
+      const popS = !this.calm && g.multUp && since < 0.15 ? 1.4 - 0.4 * back : 1;
+      const flash = !this.calm && !g.multUp && since < 0.1;
       ctx.save();
       ctx.translate(mx, my);
       ctx.scale(popS, popS);
       this.text(`x${g.mult}`, 0, 0, 24, flash ? COL.hud : COL.green, 'left');
       ctx.restore();
       const charge = clamp(g.silentAcc / CFG.silenceStepS, 0, 1);
-      const pulse = g.mult >= CFG.maxMult ? 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 4)) : 1;
+      const pulse = !this.calm && g.mult >= CFG.maxMult ? 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(g.time * Math.PI * 4)) : 1;
       ctx.fillStyle = COL.green;
       for (let i = 0; i < CFG.maxMult - 1; i++) {
         const px = mx + i * 16;
@@ -644,40 +690,83 @@ export class Renderer {
         }
       }
       ctx.globalAlpha = 1;
-    }
-
-    if (g.phase === 'dead') {
-      const t = g.time - g.deadAt;
-      if (t >= CFG.deathLockS) {
-        // V11 death panel: dark plate behind the block, score counts up, pulsing retry.
-        const isBest = g.lastRunNewBest;
-        const pw = 260;
-        const ph = this.rankLine ? 186 : 160;
-        const cy = H / 2 - 20;
-        ctx.globalAlpha = 0.6;
-        ctx.fillStyle = '#000';
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(W / 2 - pw / 2, cy - ph / 2, pw, ph, 12);
-        else ctx.rect(W / 2 - pw / 2, cy - ph / 2, pw, ph); // Safari < 16
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        const u = clamp((t - CFG.deathLockS) / 0.35, 0, 1);
-        const shown = Math.round(score * (1 - Math.pow(1 - u, 3)));
-        const sc = isBest ? 1 + 0.3 * Math.max(0, 1 - (t - CFG.deathLockS - 0.35) / 0.2) * (u >= 1 ? 1 : 0) : 1;
-        ctx.save();
-        ctx.translate(W / 2, cy - 62);
-        ctx.scale(sc, sc);
-        this.number(shown, 0, 0, 48, isBest ? COL.green : COL.hud);
-        ctx.restore();
-        this.text(isBest ? 'NEW BEST' : `BEST ${g.best.score}`, W / 2, cy - 4, 14, isBest ? COL.green : COL.hud2);
-        this.text(`longest silence ${g.longestSilence.toFixed(1)}s`, W / 2, cy + 18, 14, COL.hud2);
-        if (this.rankLine) this.text(this.rankLine, W / 2, cy + 40, 14, COL.player);
-        if (t > 0.4) {
-          const a = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2));
-          this.text('TAP TO RETRY', W / 2, cy + (this.rankLine ? 66 : 46), 16, COL.hud, 'center', a);
-        }
+      // A rise is also shown beside the bat, where the eyes are.
+      if (g.multUp && g.multChangedAt >= 0 && since < 0.4) {
+        const bx = (this.viewW * this.frac) * this.scale;
+        this.text(`x${g.mult}`, bx + 22, this.offY + this.iy * this.scale - 30, 18, COL.green, 'left');
       }
     }
+
+    if (g.phase === 'dead') this.drawDeathPanel(g, score, top, portrait);
     if (g.paused) this.text('PAUSED · TAP', W / 2, H / 2 - 90, 18, COL.hud);
+  }
+
+  // V11 death panel: dark plate behind the block, score counts up, pulsing retry.
+  private drawDeathPanel(g: Game, score: number, top: number, portrait: boolean) {
+    const t = g.time - g.deadAt;
+    if (t < CFG.deathLockS) return;
+    const W = this.cssW;
+    const H = this.cssH;
+    const ctx = this.ctx;
+    const isBest = g.lastRunNewBest && this.prevBest > 0 && score >= 100;
+    const maxW = Math.min(340, W - 32);
+
+    const hit = g.hitSeg;
+    const reason = hit ? (hit.kind === 'spike' ? 'HIT A ROCK' : hit.kind === 'ceiling' ? 'TOO HIGH' : 'TOO LOW') : g.py < CFG.worldH / 2 ? 'TOO HIGH' : 'TOO LOW';
+    const rows: [string, string][] = [[reason, COL.death]];
+    const short = this.prevBest - score;
+    if (isBest) rows.push([`NEW BEST +${score - this.prevBest}`, COL.green]);
+    else if (short > 0 && short <= this.prevBest * 0.25) rows.push([`${short} short of your best`, COL.hud]);
+    else if (this.prevBest > 0) rows.push([`BEST ${g.best.score}`, COL.hud2]);
+    rows.push([`longest silence ${g.longestSilence.toFixed(1)}s`, COL.hud2]);
+    if (g.mode === 'daily') rows.push([this.nextCave(), COL.hud2]);
+    if (this.rankLine) for (const line of this.wrap(this.rankLine, maxW - 24, 14)) rows.push([line, COL.player]);
+
+    ctx.font = FONT(14);
+    const widest = Math.max(...rows.map((r) => ctx.measureText(r[0]).width));
+    const pw = Math.min(maxW, Math.max(260, widest + 32));
+    // Portrait: keep the plate off the red thing that killed you, on whichever side has more room.
+    const lowest = H - this.safeBottom - (portrait ? 84 : 66); // the HTML buttons sit under this
+    const highest = portrait ? top + 40 : 8;
+    let head = 62; // score block
+    let line = 20;
+    let foot = 36; // retry prompt
+    let ph = head + rows.length * line + foot;
+    let y = H / 2 - 20 - ph / 2;
+    if (portrait) {
+      const parts = hit ? (hit.feat ? hit.feat.parts : [hit]) : [];
+      const ys = [g.py - 12, g.py + 12, ...parts.flatMap((p) => [p.y1, p.y2])].map((v) => this.offY + clamp(v, 0, CFG.worldH) * this.scale);
+      const from = Math.min(...ys);
+      const to = Math.max(...ys);
+      const room = Math.max(lowest - to, from - highest) - 8;
+      if (ph > room) {
+        // Small phones: tighten the panel before letting it touch the fatal rock.
+        head = 48;
+        line = 17;
+        foot = 30;
+        ph = head + rows.length * line + foot;
+      }
+      y = lowest - to > from - highest ? to + 8 : from - 8 - ph;
+    }
+    y = Math.max(highest, Math.min(y, lowest - ph));
+
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(W / 2 - pw / 2, y, pw, ph, 12);
+    else ctx.rect(W / 2 - pw / 2, y, pw, ph); // Safari < 16
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    const u = clamp((t - CFG.deathLockS) / 0.35, 0, 1);
+    const shown = Math.round(score * (1 - Math.pow(1 - u, 3)));
+    const sc = isBest && !this.calm && u >= 1 ? 1 + 0.3 * Math.max(0, 1 - (t - CFG.deathLockS - 0.35) / 0.2) : 1;
+    ctx.save();
+    ctx.translate(W / 2, y + 6);
+    ctx.scale(sc, sc);
+    this.number(shown, 0, 0, head - 14, isBest ? COL.green : COL.hud);
+    ctx.restore();
+    rows.forEach(([s, color], i) => this.text(s, W / 2, y + head + i * line, 14, color));
+    this.text('TAP TO RETRY', W / 2, y + ph - foot + 8, 16, COL.hud, 'center', this.pulse(t));
   }
 }
