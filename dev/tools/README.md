@@ -9,3 +9,4 @@ folder with a `shots/` subfolder.
   `PORT=5199 npm run dev`, then `node dev/tools/flow-shots.cjs <dir>/shots [et]`; `flow-sheets.py <dir>` makes contact sheets.
 - `flow-real.cjs`: an honest autopilot plays to 100+ and submits to a real local server (`npx wrangler dev --port 8787`).
 - `screens.cjs` and `play-names.cjs` use the selectors from before the new screens; flow-real reuses the autopilot of play-names.
+- `board-size.cjs`: the leaderboard keeps one size on every tab (5199 dev server). `flow-bot.cjs`, `flow-hand.cjs`: a bot is labelled, real input never (8787).
