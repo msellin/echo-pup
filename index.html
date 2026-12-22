@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
     <meta name="theme-color" content="#000000" />
     <!--PORTAL-->
+    <!--PWA-->
     <title>Echo Pup: fly the dark by sonar</title>
     <meta name="description" content="A one-button cave flyer. Each tap is a sonar chirp that lights the cave for a moment, then the dark comes back. The less you tap, the more you score." />
     <meta name="claude:search" content="Echo Pup, a one-button arcade game in a dark cave. You fly a small bat; each tap sends a sonar chirp that briefly lights the cave walls as neon outlines and also lifts you upward, so you choose between seeing and keeping your line. Black screen, cyan vector lines, synth sounds." />
@@ -195,7 +196,7 @@
       #dp .ctx.good { color: var(--green); }
       #dp .top { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 28px; }
       #dp .where { font: 600 var(--fs-16)/1.2 var(--font-display); color: #DCE2E6; }
-      #dp .why { display: grid; gap: 3px; } #dp .ctx:empty { display: none; } #dp .cause { color: #C3CDD4; } #dp .ctx { color: #fff; }
+      #dp .why { display: grid; gap: 3px; } #dp .ctx:empty { display: none; } #dp .cause { color: #C3CDD4; } #dp .ctx { color: #fff; text-wrap: balance; } #dp .card[data-screen="submit"] .ctx.next { display: none; }
       /* Submitted or not: right under the score, always the same height, in words and an icon, never by colour alone. */
       #dp .status { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px; padding: 6px 12px 6px 12px; border-radius: 12px; text-align: left; color: #DCE2E6; background: rgba(255,255,255,.08); }
       #dp .card[data-screen="result"] .info { margin-bottom: 4px; }
@@ -263,6 +264,17 @@
       @media (min-width: 640px) { #help .long, #lang .long { display: inline; } #help .short, #lang .short { display: none; } #lang.ib { width: 88px !important; } body:has(#lang) #help.ib { left: calc(160px + var(--sal)) !important; } }
       #help.ib { position: fixed; z-index: 2; display: none; left: calc(116px + var(--sal)); top: calc(12px + var(--sat)); font: 700 16px var(--font-display); color: #fff; pointer-events: auto; }
       body:not(:has(#lang)) #help.ib { left: calc(64px + var(--sal)); }
+      #inst { display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 4px; } #inst[hidden] { display: none; }
+      #dp #inst .add { min-height: 44px; padding: 4px 14px; font: 600 var(--fs-16) var(--font-display); color: #A9F6FF; background: none; border: 1px solid rgba(0,245,255,.45); border-radius: 10px; }
+      #dp #inst .nope { width: 44px; min-width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--dim); }
+      @media (max-height: 520px) { #inst { display: none !important; } } /* a phone held sideways: the card is full */
+      #lb .recs { margin: 0 14px 10px; text-align: center; font: 600 var(--fs-16)/1.35 var(--font-display); color: #C3CDD4; }
+      #ih { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); } #ih.open { display: flex; }
+      #ih .panel { box-sizing: border-box; width: min(400px, calc(100vw - 16px)); padding: 18px; color: #fff; font-family: var(--font-display); background: linear-gradient(180deg, #002832, #00060A); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; }
+      #ih h2 { margin: 0 0 14px; font-size: 24px; color: var(--cyan); } #ih ol { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; }
+      #ih li { display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: center; font: 600 18px/1.35 system-ui, -apple-system, sans-serif; }
+      #ih svg { width: 48px; height: 48px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      #ih button { width: 100%; min-height: 56px; font: 700 22px var(--font-display); color: #000; background: var(--cyan); border: 0; border-radius: 12px; }
       #hp { position: fixed; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); }
       #hp.open { display: flex; animation: fadeIn 180ms ease-out both; }
       #hp .panel { position: relative; box-sizing: border-box; width: min(480px, calc(100vw - 16px)); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 18px; color: #fff; font-family: var(--font-display); background: linear-gradient(180deg, #002832, #00060A); border: 1px solid rgba(0,245,255,.55); border-radius: 16px; box-shadow: 0 0 24px rgba(0,245,255,.25); }
@@ -337,6 +349,7 @@
           <button class="again">Play again</button>
           <div class="row2"><button class="board">Leaderboard</button><button class="share"><span class="lbl">Share</span></button></div>
           <div class="row3"><button class="other"><b></b></button></div>
+          <div id="inst" hidden><button class="add">Add to home screen</button><button class="nope ib" aria-label="No thanks">✕</button></div>
         </div>
       </div>
     </div>
@@ -348,7 +361,18 @@
         <div class="tabs" role="group" aria-label="Board"><button data-tab="daily">Today</button><button data-tab="week">This week</button><button data-tab="all">All time</button></div>
         <div class="body"><div class="podium"></div><ol></ol></div>
         <div class="foot"><div class="you" hidden></div></div>
+        <p class="recs" hidden></p>
         <p class="notice">Anonymous play stats are sent to help improve the game</p>
+      </div>
+    </div>
+    <div id="ih" role="dialog" aria-label="Add to home screen">
+      <div class="panel">
+        <h2>Add to home screen</h2>
+        <ol>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M8 10H5v11h14V10h-3"/></svg><span>Tap Share in your browser.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>Choose "Add to Home Screen".</span></li>
+        </ol>
+        <button>OK</button>
       </div>
     </div>
     <div id="hp" role="dialog" aria-label="How to play">

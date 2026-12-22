@@ -6,26 +6,22 @@ tested with real people before the next. Sizes: S = hours, M = a day or two, L =
 different levels and caves. The empty space on desktop screens is fine: the simplicity is part of the charm.
 
 ## 1. First: beginners survive the start
-- [ ] **Soft walls in the opening (M).** Until the first rock the walls bounce the bat instead of ending the run; a touch drops the
-      multiplier to x1. Same caves. New BUILD_ID, golden replays, server deploy, fairness and beginner simulations, new CrazyGames
-      zip. *Both agree on the problem; the solution is Claude's.*
-- [ ] **Then test a shorter opening (S)** together with soft walls, in the simulation first. Alone it made things worse.
+- [x] **Soft walls in the opening (proto-8, 2026-12-22).** docs/sim-soft-walls.md.
+- [x] **Shorter opening tested with them:** worse for slow learners, so it stays at 1600.
 - [ ] **Watch 5 new people play without explaining (owner),** including the 70-year-old. Count runs until the first rock.
-- [ ] **Numbers in `npm run results` (S):** new players past the first rock within 5 runs, runs in the first session, visits over 1
-      minute, next-day return, taps per second.
+- [x] **Numbers in `npm run results`:** new players past the first rock within 5 runs, runs in the first visit, visits over 1 minute,
+      later-day return, taps per second, soft-wall touches, home-screen use.
 
 Go on when at least 60% of new players pass the first rock within 5 runs.
 
 ## 2. Then: visible progress
-- [ ] **Multiplier reached + one "next goal" line on the death panel (S).** *Both.*
-- [ ] **Named depth marks (S):** First Rock, The Narrows, Deep Dark: "12 m from The Narrows", deepest place on the title. *Claude.*
-- [ ] **Personal records (S):** longest silence, best multiplier, days played this week (never a streak that resets). *Both.*
-
-- [ ] **Home-screen app, PWA (S):** installable from echopup.pages.dev, full screen, free. Web manifest + small service worker (our own site
-      only, not CrazyGames). Android can offer an install button; on iPhone people add it from the browser's Share menu, and it may start
-      with empty storage there (name and bests), so test that. Offline runs cannot be ranked. **The game suggests it itself:** a small "Add to home
-      screen" button on the result screen after a few runs, never on a first try. Android: opens the install prompt. iPhone: a short
-      picture guide (Share, then Add to Home Screen). Hidden once installed or dismissed. After the new screens. *Owner's idea.*
+- [x] **Multiplier reached + one next goal on the result screen.**
+- [x] **Named places:** First rock, The Narrows 250 m, Deep Dark 600 m, The Abyss 1200 m, World's End 2500 m (src/places.ts).
+- [x] **Personal records** at the bottom of the leaderboard: deepest, longest silence, best multiplier, days this week. This device only.
+- [x] **Home-screen app (PWA)** with a suggestion on the result screen after 4 runs (src/install.ts). iPhone: a picture guide. Name and bests may
+      start empty there on iPhone. Not tested on real phones yet.
+- [ ] **Notifications (owner's question 2026-12-22), only if he wants them:** opt-in, rare ("new levels are out"). Android: browser or app;
+      iPhone: only from the home screen, iOS 16.4+. Needs a server part and a table of subscriptions. After seeing how many install it.
 
 ## 3. New mode: Levels
 - [ ] **Five test levels behind a private link (M).** 12-30 s each, start close to the action, one lesson each, generated and then

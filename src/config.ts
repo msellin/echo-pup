@@ -41,6 +41,11 @@ export const CFG = {
   pointsPerUnit: 0.05,
   maxSlope: 0.4,
   safeStartX: 1600, // flat, spike-free opening (~8 s)
+  // Soft walls: until the first rock, the ceiling and floor bounce the bat instead of ending the run.
+  softWalls: true,
+  softFloorV: 160, // speed away from the floor after a touch (a small hop, 26 units high)
+  softCeilV: 60, // ...and away from the ceiling
+  softNoScore: true, // after a touch the score stands still until the next tap, so doing nothing earns nothing
 
   // Cave difficulty: each pair goes from easy (start) to hard over difficultyDist after the safe opening.
   difficultyDist: 9000,
@@ -61,7 +66,7 @@ export const CFG = {
 };
 export type Cfg = typeof CFG;
 
-export const BUILD_ID = 'proto-7';
+export const BUILD_ID = 'proto-8';
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

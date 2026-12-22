@@ -297,3 +297,9 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
   Deploy it only when it changes: `cd edge/pages && npx wrangler pages deploy --branch main`. Timed equal to the old one.
 - `echopup.` and `ping.sellinmargus.workers.dev` still answer: `/api` works, previews and images get a 301, and a browser
   gets a small page that carries its saved name, bests and player id to the new address (`movePage`, src/move.ts).
+
+## Soft walls, goals, home-screen app (proto-8, 2026-12-22)
+- Until the first rock the walls bounce the bat (`Game.soft`, `bump`; `CFG.soft*`); docs/sim-soft-walls.md. Runs saved unsent by proto-7 are dropped.
+- Result screen: multiplier reached and one next goal (src/places.ts). Records: `ping.records.v1`, shown in the leaderboard panel.
+- Home-screen app, own site only: art/manifest.webmanifest, art/sw.js (network first, never /api), src/install.ts. The play stats get
+  `home: open | added` (started from the icon | installed, played in the browser).

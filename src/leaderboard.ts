@@ -1,4 +1,6 @@
 // Leaderboard overlay (DOM, neon styled in index.html) + score submission after each death.
+import { loadRecords } from './stats';
+import { placeAt } from './places';
 import { LANG, nth, hm, t } from './i18n';
 import { Game } from './game';
 import { Renderer } from './render';
@@ -55,6 +57,13 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
   };
   const BAT = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="56"/><path fill="#FFF04D" transform="translate(60 60) scale(1.5) translate(-60 -60)" d="M56 55l-2-7 5 5h2l5-5-2 7c2 1 2 3 2 5 6-6 14-8 22-4-6 2-8 6-8 10-4-3-9-3-12 0-2-3-5-4-8-4s-6 1-8 4c-3-3-8-3-12 0 0-4-2-8-8-10 8-4 16-2 22 4 0-2 0-4 2-5z"/></svg>`;
 
+  const recs = root.querySelector('.recs') as HTMLElement;
+  function fillRecords() {
+    const r = loadRecords();
+    recs.hidden = !r.m;
+    const place = placeAt(r.m);
+    recs.textContent = `${t('Your records')}: ${[t('deepest {n} m', { n: r.m }) + (place ? ` (${place})` : ''), t('silence {n} s', { n: r.silence.toFixed(1) }), `x${r.mult}`, r.days.length === 1 ? t('1 day this week') : t('{n} days this week', { n: r.days.length })].join(' · ')}`;
+  }
   async function render() {
     seen?.disconnect();
     you.hidden = true;
@@ -129,6 +138,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer) {
     if (t) tab = t;
     open = true;
     root.classList.add('open');
+    fillRecords();
     void render();
   }
   function close() {

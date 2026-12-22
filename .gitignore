@@ -1,6 +1,7 @@
 node_modules/
 www/
 sim/.smooth.cjs
+sim/.soft.cjs
 sim/.humans.cjs
 sim/.fairness.cjs
 sim/.opening.cjs

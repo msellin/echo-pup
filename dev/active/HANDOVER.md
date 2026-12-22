@@ -1,8 +1,9 @@
 # Echo Pup: handover (updated 2026-12-22 evening, before the Claude account switch)
 
 ## START HERE
-**New start, submit and result screens are live (2026-12-22), see `docs/death-flow.md`.** Next: soft walls in the opening (docs/roadmap.md §1),
-start approved by the owner. Not tried yet on a real phone with the keyboard open.
+**New start, submit and result screens are live (2026-12-22), see `docs/death-flow.md`.** **Built, NOT deployed yet:** proto-8 = soft walls,
+next goal, places, records, home-screen app (README last section, docs/sim-soft-walls.md). Wait for the owner's go-ahead, then `npm run deploy`.
+The owner's scores were removed at their request on 2026-12-22 (backup: ~/.claude-helper/backups/); do not restore them.
 
 Nothing is half-built: all work is committed, pushed and live at https://echopup.pages.dev. No session needs to continue.
 
@@ -118,7 +119,7 @@ A new session needs nothing from the old conversation: everything that matters i
   (owned by the old account; republish from the new one if still wanted).
 - Playtest stats: `npm run results` (live D1) or `npm run results -- --local`.
 - Live test rows: only ever delete rows you made yourself (player LIKE `livecheck%` or name `LiveCheck`).
-  Keep the owner's scores (name "Margus").
+  (Older rule "keep the owner's scores" no longer applies.)
 
 ## State at handover: proto-7
 - proto-3: core game. proto-4/5/6: global leaderboard, signed tickets, server replay of every score, four red-team

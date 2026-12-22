@@ -8,7 +8,9 @@ import { PORTAL, adPlaying, initPortal, portalPause, portalRunEnd, portalRunStar
 import { setupDebug } from './debug';
 import { Game } from './game';
 import { Renderer } from './render';
-import { loadBest, cleanOldDailyBests, copyResults } from './stats';
+import { addToRecords, loadBest, cleanOldDailyBests, copyResults } from './stats';
+import { metres } from './places';
+import { homeState, setupInstall } from './install';
 import { API, prefetchTicket } from './net';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
@@ -30,8 +32,11 @@ if (debugAllowed) debug.toggle();
 game.onPing = (nearest) => sfx.ping(nearest);
 game.onMultUp = (m) => sfx.multUp(m);
 game.onMultDown = () => sfx.multDown();
+game.onBump = () => sfx.bump();
+game.home = homeState();
 game.onDeath = () => {
   sfx.death();
+  addToRecords(metres(game.px), game.longestSilence, game.maxMult);
   lb.onDeath();
   telemetry.onDeath();
   portalRunEnd();
@@ -53,6 +58,7 @@ if (urlMode === 'daily' || urlMode === 'endless') game.setMode(urlMode);
 // --- DOM buttons: mute (hidden during a run) and "Copy my results" (death screen) ---
 translatePage();
 const help = setupHelp();
+const install = setupInstall();
 const langBtn = document.getElementById('lang'); // null in portal builds
 const muteBtn = document.getElementById('mute') as HTMLButtonElement;
 const copyBtn = document.getElementById('copy') as HTMLButtonElement;
@@ -183,6 +189,7 @@ const deathPanel = setupDeathPanel(game, renderer, lb, {
   share: (b) => void lb.settled().then(() => shareRun(b)), // src/groups.ts: best of today, challenge link
   board: () => void lb.settled().then(() => lbBtn.click()),
   setMode: switchMode,
+  install,
   covered: () => lb.isOpen() || groupsOpen(),
 });
 

@@ -46,6 +46,21 @@ G4 avg multiplier last 3 ≥ 15% above first 3: ${g4}/${g4n} players with 8+ run
 G5 kept playing (8+ runs or 3+ min): ${g5}/${n} (pass: 5 of 10)
 Quit right after a run (no retry): ${rows.filter((r) => r.log.restartDelayMs === null).length} runs; median retry delay ${f1(med(rows.map((r) => r.log.restartDelayMs).filter((x): x is number => x !== null)) / 1000)} s`);
 
+// Beginners (docs/roadmap.md §1): players whose very first run is in this build.
+const fresh = [...byPlayer.values()].filter((rs) => rs.some((r) => r.log.run === 1)).map((rs) => [...rs].sort((a, b) => a.log.run - b.log.run));
+const day = (r: { log: RunLog }) => r.log.start.slice(0, 10);
+const visits = [...byPlayer.values()].flatMap((rs) => [...new Set(rs.map((r) => r.log.session))].map((s) => rs.filter((r) => r.log.session === s).reduce((a, r) => a + r.log.durS, 0)));
+const share = (k: number, all: number) => `${k}/${all}${all ? ` (${Math.round((100 * k) / all)}%)` : ''}`;
+console.log(`
+New players: ${fresh.length}
+  past the first rock within 5 runs: ${share(fresh.filter((rs) => rs.slice(0, 5).some((r) => r.log.rock)).length, fresh.length)} (goal: 60%)
+  runs in the first visit, median: ${f1(med(fresh.map((rs) => rs.filter((r) => r.log.session === rs[0].log.session).length)))}
+  touched a soft wall in the first run: ${share(fresh.filter((rs) => (rs[0].log.bumps ?? 0) > 0).length, fresh.length)}
+  taps per second in the first run, median: ${med(fresh.map((rs) => rs[0].log.pps)).toFixed(2)}
+  played again on a later day: ${share(fresh.filter((rs) => rs.some((r) => day(r) > day(rs[0]))).length, fresh.length)}
+Visits with over 1 minute of play: ${share(visits.filter((v) => v > 60).length, visits.length)}
+Home-screen app: played from the icon by ${share([...byPlayer.values()].filter((rs) => rs.some((r) => r.log.home === 'open')).length, byPlayer.size)} players; added but played in the browser: ${[...byPlayer.values()].filter((rs) => rs.some((r) => r.log.home === 'added') && !rs.some((r) => r.log.home === 'open')).length} (an iPhone counts as a new player when opened from the icon)`);
+
 // Playtest variants (src/variant.ts): per tagline and per look, how many players came back for more.
 // Small groups: read these as hints until each group has 10+ players.
 for (const [label, key, names] of [

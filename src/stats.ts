@@ -27,6 +27,17 @@ export interface RunLog {
   cfg: Record<string, unknown>; // full tuning config of this build
   tagline?: number; // playtest variant (src/variant.ts)
   look?: 'bat' | 'arrow';
+  rock?: boolean; // got past the first rock
+  bumps?: number; // soft-wall touches
+  home?: 'open' | 'added'; // home-screen app (src/install.ts)
+}
+
+/** Personal records over both modes, kept on this device only. */
+export interface Records {
+  m: number; // deepest, metres
+  silence: number;
+  mult: number;
+  days: string[]; // days played, this week only (local dates)
 }
 
 const RUNS = 'ping.runs.v1';
@@ -84,6 +95,28 @@ export function saveRun(r: RunLog) {
   const runs = loadRuns();
   runs.push(r);
   write(RUNS, runs.slice(-300));
+}
+
+const RECORDS = 'ping.records.v1';
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function monday() {
+  const d = new Date();
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return localDay(d);
+}
+export function loadRecords(): Records {
+  const r = read<Records | null>(RECORDS, null);
+  if (r && typeof r.m === 'number' && Array.isArray(r.days)) return { ...r, days: r.days.filter((d) => d >= monday()) };
+  // First time: from the runs already logged on this device.
+  const runs = loadRuns();
+  const max = (f: (x: RunLog) => number) => runs.reduce((a, x) => Math.max(a, f(x) || 0), 0);
+  const days = new Set(runs.map((x) => localDay(new Date(x.start))).filter((d) => d >= monday()));
+  return { m: Math.floor(max((x) => x.dist) / 20), silence: max((x) => x.longestSilenceS), mult: max((x) => x.maxMult), days: [...days] };
+}
+export function addToRecords(m: number, silence: number, mult: number) {
+  const r = loadRecords();
+  const today = localDay(new Date());
+  write(RECORDS, { m: Math.max(r.m, m), silence: Math.max(r.silence, silence), mult: Math.max(r.mult, mult), days: r.days.includes(today) ? r.days : [...r.days, today] });
 }
 
 export function setLastRestartDelay(ms: number) {

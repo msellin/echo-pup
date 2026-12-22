@@ -71,6 +71,13 @@ export class Game {
 
   deadAt = 0;
   hitSeg: Seg | null = null;
+  // Soft walls (before the first rock): touches this run, and the last one, for drawing.
+  bumps = 0;
+  bumpAt = -9;
+  bumpY = 0;
+  bumpUp = false;
+  /** Touched a soft wall and has not tapped since: no points. */
+  stunned = false;
   mode: Mode = loadMode();
   day = todayUTC();
   best = loadBest(this.mode);
@@ -81,10 +88,13 @@ export class Game {
   private pruneT = 0;
   private runNo = loadRuns().length;
 
+  /** Set by main: 'open' = running from the home screen, 'added' = installed on this device but opened in the browser. */
+  home?: 'open' | 'added';
   onPing: (nearestAhead: number | null) => void = () => {};
   onDeath: (newBest: boolean) => void = () => {};
   onMultUp: (mult: number) => void = () => {};
   onMultDown: () => void = () => {};
+  onBump: () => void = () => {};
   onNewBest: () => void = () => {};
   onDemoPing: () => void = () => {};
   onRestart: () => void = () => {};
@@ -144,6 +154,9 @@ export class Game {
     this.hitSeg = null;
     this.beatBest = false;
     this.newBestAt = -1;
+    this.bumps = 0;
+    this.bumpAt = -9;
+    this.stunned = false;
   }
 
   /** Switch between endless and today's daily cave (only between runs). */
@@ -209,6 +222,7 @@ export class Game {
   }
 
   private ping() {
+    this.stunned = false;
     this.taps.push(this.tick);
     this.vy = -CFG.impulse;
     this.rings.push({ id: ++this.ringId, cx: this.px, cy: this.py, t0: this.time, r: 0, done: false });
@@ -252,7 +266,7 @@ export class Game {
     this.vy = Math.min(this.vy + CFG.gravity * dt, CFG.maxFall);
     this.py += this.vy * dt;
 
-    this.score += this.speed * dt * CFG.pointsPerUnit * this.mult;
+    if (!this.stunned) this.score += this.speed * dt * CFG.pointsPerUnit * this.mult;
     this.multTime += this.mult * dt;
     if (!this.beatBest && this.best.score > 0 && this.score > this.best.score) {
       this.beatBest = true;
@@ -294,7 +308,32 @@ export class Game {
         hitD = d;
       }
     }
-    if (hit) this.die(hit);
+    if (!hit) return;
+    if (this.soft() && hit.kind !== 'spike') this.bump(hit);
+    else this.die(hit);
+  }
+
+  /** The walls bounce the bat until it reaches the first rock. */
+  soft() {
+    return CFG.softWalls && this.px < this.cave.firstRockX;
+  }
+
+  private bump(s: Seg) {
+    const up = s.kind === 'ceiling';
+    if (up ? this.vy > 0 : this.vy < 0) return; // already on its way back
+    this.vy = up ? CFG.softCeilV : -CFG.softFloorV;
+    this.bumps++;
+    this.bumpAt = this.time;
+    this.bumpY = this.py;
+    this.bumpUp = up;
+    if (CFG.softNoScore) this.stunned = true;
+    if (this.mult > 1) {
+      this.mult = 1;
+      this.multChangedAt = this.time;
+      this.multUp = false;
+    }
+    this.silentAcc = 0;
+    this.onBump();
   }
 
   private updateRings() {
@@ -388,6 +427,9 @@ export class Game {
       cfg: { ...CFG },
       tagline: TAGLINE,
       look: ARROW ? 'arrow' : 'bat',
+      rock: this.px >= this.cave.firstRockEnd,
+      bumps: this.bumps,
+      home: this.home,
     });
     this.onDeath(newBest);
   }

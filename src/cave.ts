@@ -69,6 +69,11 @@ export class Cave {
   private gT = 380;
   private hold = 0;
   private lastSpikeX = 0;
+  /** Where the first rock starts (known 2,400 units ahead; Infinity until then). The walls are soft before it. */
+  firstRockX = Infinity;
+  get firstRockEnd() {
+    return this.firstRockX + CFG.rockCols * DX;
+  }
   private wTop: number[] = []; // ceiling and floor lines before jitter, per column (for the turn rule)
   private wBot: number[] = [];
   private noTurnUntil = -Infinity; // after a rock, the cave keeps its course for a while (turn rule)
@@ -217,6 +222,7 @@ export class Cave {
     }
     for (const p of feat.parts) this.segs.push(p);
     this.lastSpikeX = x;
+    if (this.firstRockX === Infinity) this.firstRockX = x0;
     this.noTurnUntil = x + near;
   }
 }

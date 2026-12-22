@@ -205,6 +205,10 @@ export const sfx = {
   multDown() {
     tone('sine', 140, 90, 0.12, 0.18, 0.004, 0.12);
   },
+  bump() {
+    // Soft wall: a dull, short thud, nothing like the death sound.
+    tone('sine', 190, 90, 0.1, 0.3, 0.003, 0.12);
+  },
   newBest() {
     // A major arpeggio, the last note left ringing with an octave above it.
     tone('triangle', 880, 880, 0.09, 0.18, 0.005, 0.12);

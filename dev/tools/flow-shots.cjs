@@ -20,7 +20,7 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 75000).unref(
       const send = (o) => r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(o) });
       if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
       const day = new Date().toISOString().slice(0, 10);
-      if (u.pathname === '/api/ticket') { const m = u.searchParams.get('mode'); return send({ ticket: Buffer.from(JSON.stringify({ p: 'x'.repeat(20) })).toString('base64') + '.' + Math.random(), seed: 7 + Math.floor(Math.random() * 1e6) * 0, day: m === 'daily' ? day : null, build: 'proto-7' }); }
+      if (u.pathname === '/api/ticket') { const m = u.searchParams.get('mode'); return send({ ticket: Buffer.from(JSON.stringify({ p: 'x'.repeat(20) })).toString('base64') + '.' + Math.random(), seed: 7 + Math.floor(Math.random() * 1e6) * 0, day: m === 'daily' ? day : null, build: 'proto-8' }); }
       if (u.pathname === '/api/score') { const d = r.request().postDataJSON(); posts.push(d.name + ':' + d.run.score); if (mode === 'offline') return r.abort(); if (mode === 'slow') await new Promise((s) => setTimeout(s, 2500)); best = Math.max(best, d.run.score); const k = { score: best, total: 9 }; return send({ ok: true, ranks: d.run.mode === 'daily' ? { ['daily:' + day]: { rank: 3, ...k } } : { 'week:x': { rank: 4, ...k }, all: { rank: 9, ...k } } }); }
       return send({ top: [], me: null });
     });

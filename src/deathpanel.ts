@@ -11,6 +11,7 @@ import { Renderer } from './render';
 import { ICON } from './icons';
 import { cleanName, nameHelp } from './names';
 import { flushPending, getName, useName } from './net';
+import { nextGoal } from './places';
 import type { setupLeaderboard } from './leaderboard';
 
 const ARM_S = 0.6; // after the death lock, the submit screen's buttons wait this long: late taps must not press them
@@ -21,6 +22,7 @@ export interface DeathPanelHooks {
   share: (btn: HTMLButtonElement) => void;
   board: () => void;
   setMode: (m: Mode) => void;
+  install: { offer: () => void; tick: () => void };
   /** Another overlay (leaderboard, group panel) is open on top: the panel stays, but keys belong to that overlay. */
   covered: () => boolean;
 }
@@ -149,6 +151,8 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   function fill(score: number, isBest: boolean, prevBest: number) {
     const hit = game.hitSeg;
     cause.textContent = tr(hit?.kind === 'spike' ? 'You hit a rock' : (hit ? hit.kind === 'ceiling' : game.py < CFG.worldH / 2) ? 'You flew too high' : 'You flew too low');
+    if (game.maxMult > 1) cause.textContent += ` · ${tr('reached x{n}', { n: game.maxMult })}`;
+    hooks.install.offer();
     bestChip.textContent = !isBest ? '' : prevBest ? tr('NEW BEST +{n}', { n: score - prevBest }) : tr('NEW BEST');
     bestChip.hidden = !isBest;
     card.classList.toggle('best', isBest);
@@ -156,12 +160,16 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     const target = game.mode === 'daily' ? renderer.challenge() : null;
     let line = '';
     if (target) {
+      ctxEl.classList.remove('next');
       const v = { name: target.name, n: target.score, d: target.score - score };
       line = tr(score > target.score ? "You beat {name}'s {n}" : score === target.score ? "Tied with {name}'s {n}" : "{d} short of {name}'s {n}", v);
       ctxEl.classList.toggle('good', score > target.score);
     } else {
       ctxEl.classList.remove('good');
-      if (prevBest && !isBest) line = prevBest - score <= prevBest * 0.25 ? tr('{n} to beat your best', { n: prevBest - score + 1 }) : tr('Your best: {n}', { n: prevBest });
+      // One next goal: the best score when it was close, else the next named place.
+      const close = prevBest >= 100 && !isBest && prevBest - score <= prevBest * 0.25;
+      ctxEl.classList.toggle('next', !close); // the submit screen leaves the next place out
+      line = close ? tr('{n} to beat your best', { n: prevBest - score + 1 }) : nextGoal(game.px, game.cave.firstRockEnd);
     }
     ctxEl.textContent = line;
     const daily = game.mode === 'daily';
@@ -261,6 +269,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
         nameChanged();
       }
       setStatus();
+      hooks.install.tick();
       // A keyboard and no name yet: the field is ready to type in. Never on touch, where it would cover the screen.
       if (screen === 'submit' && !focused && settledIn()) {
         focused = true;

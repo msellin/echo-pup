@@ -29,6 +29,25 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'GETTING RANKED CAVE…': 'KOOBAS AVANEB…',
   'PAUSED · TAP TO RESUME': 'PAUS · PUUDUTA, ET JÄTKATA',
   '↻ Turn your screen sideways to see further ahead': '↻ Keera ekraan külili, siis näed kaugemale',
+  'Soft wall! Let it fall': 'Pehme sein! Lase langeda',
+  'Soft wall! Tap to fly': 'Pehme sein! Puuduta',
+  'Walls are hard now': 'Nüüd on seinad kõvad',
+  'The Narrows': 'Kitsused',
+  'Deep Dark': 'Sügav pimedus',
+  'The Abyss': 'Kuristik',
+  "World's End": 'Maailma lõpp',
+  'Next goal: get past the first rock': 'Järgmine siht: esimesest kivist mööda',
+  'Next: {place}, {n}\u00a0m further': 'Järgmine: {place}, veel {n}\u00a0m',
+  'reached x{n}': 'jõudsid x{n}',
+  'Your records': 'Sinu rekordid',
+  'deepest {n} m': 'sügavaim {n} m',
+  'silence {n} s': 'vaikus {n} s',
+  '{n} days this week': 'sel nädalal {n} päeva',
+  '1 day this week': 'sel nädalal 1 päev',
+  'Add to home screen': 'Lisa avakuvale',
+  'No thanks': 'Ei, aitäh',
+  'Tap Share in your browser.': 'Puuduta brauseris jagamise nuppu.',
+  'Choose "Add to Home Screen".': 'Vali „Lisa avakuvale" (Add to Home Screen).',
   'New cave: {t}': 'Uueni {t}',
   'New cave in {t}': 'Uue koopani {t}',
   'Each click lifts you and lights the cave.': 'Iga klõps tõstab ja valgustab.',
@@ -256,7 +275,7 @@ export function translatePage() {
     location.replace(url.href);
   });
   if (LANG === 'en') return;
-  for (const root of Array.from(document.querySelectorAll('#bottom, #dp, #lb, #hp'))) {
+  for (const root of Array.from(document.querySelectorAll('#bottom, #dp, #lb, #hp, #ih'))) {
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {
       const n = walk.currentNode as Text;

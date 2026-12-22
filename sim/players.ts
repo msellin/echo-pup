@@ -111,6 +111,8 @@ export interface Opts {
   rescue?: Rescue;
   /** A newcomer who does not know yet that tapping lifts: after the start tap they do nothing until
    *  `discoverS` (real seconds; Infinity = never) or until they answer the prompt. Then they play as their profile. */
+  /** A beginner who taps far too often (median gap `gapS`) for the first `forS` seconds, then plays as their profile. */
+  masher?: { gapS: number; forS: number };
   newcomer?: { discoverS: number; promptS: () => number; learns: boolean };
 }
 
@@ -124,6 +126,8 @@ export interface Result {
   cause: string;
   kind: string; // floor | ceiling | spike | out | alive
   rescues: number;
+  passed: boolean; // got past the first rock
+  bumps: number;
   killerFrac: number | null; // obstacle height / gap, if an obstacle killed them
   warnMs: number | null;
 }
@@ -142,6 +146,8 @@ export function playRun(who: Person, runIdx: number, o: Opts = {}): Result {
   let slow = false;
   let rescues = 0;
   let knows = !o.newcomer;
+  let mashAt = o.masher ? o.masher.gapS : Infinity;
+  let passed = false;
   g.input(); // start (first tap pings)
   while (g.phase === 'run' && g.time < CAP_S) {
     if (o.newcomer && !knows && rt >= o.newcomer.discoverS) knows = true;
@@ -159,7 +165,12 @@ export function playRun(who: Person, runIdx: number, o: Opts = {}): Result {
       slow = false;
       if (o.newcomer?.learns) knows = true;
     }
-    if (knows && rt >= nextThink && rt >= lapseUntil && pendingAt < 0) {
+    if (o.masher && rt >= mashAt) {
+      g.input();
+      mashAt = rt < o.masher.forS ? rt + o.masher.gapS * Math.exp(0.5 * gauss()) : Infinity;
+    }
+    if (g.px > g.cave.firstRockX + 40 * CFG.rockCols) passed = true;
+    if (knows && !(o.masher && rt < o.masher.forS) && rt >= nextThink && rt >= lapseUntil && pendingAt < 0) {
       nextThink = rt + 0.05;
       if (Math.random() < who.lapsePerS * 0.05) lapseUntil = rt + who.lapseMs / 1000;
       else {
@@ -204,6 +215,8 @@ export function playRun(who: Person, runIdx: number, o: Opts = {}): Result {
     unseen: g.phase === 'dead' && (!s || s.firstRevealedAt < 0),
     kind: g.phase !== 'dead' ? 'alive' : s ? s.kind : 'out',
     rescues,
+    passed,
+    bumps: g.bumps,
     killerFrac: s && s.feat ? s.feat.h / s.feat.gap : null,
     warnMs: s && s.kind === 'spike' && s.firstRevealedAt >= 0 ? (g.time - s.firstRevealedAt) * 1000 : null,
     cause: g.phase !== 'dead' ? 'alive' : !s ? 'out' : s.kind === 'spike' ? 'spike' : g.vy < 0 ? 'ceiling(rising)' : s.kind + (g.vy > 0 ? '(falling)' : ''),

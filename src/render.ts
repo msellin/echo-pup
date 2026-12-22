@@ -4,6 +4,7 @@ import { CFG, clamp } from './config';
 import { Seg, distPS } from './cave';
 import { Game } from './game';
 import { controls, curveBack, curveTo, linkSegs } from './smooth';
+import { placeBetween } from './places';
 import { ARROW, ROTATE_HINT, TAGLINE, TAGLINES } from './variant';
 
 // Palette and timings: docs/design.md, upgraded per docs/visual-review.md (items noted as V1..V13).
@@ -864,6 +865,56 @@ export class Renderer {
     return tr('New cave in {t}', { t: hm(min) });
   }
 
+  private noteText = '';
+  private noteAt = -9;
+  private noteX = 0; // the bat's position when places were last checked
+  private warned = false; // "Walls are hard now" was shown this run
+  /** One short line under the score: a named place, or the end of the soft walls (only for a player who touched them). */
+  private note(g: Game): string {
+    if (g.px < this.noteX) {
+      this.warned = false;
+      this.noteAt = -9;
+    }
+    let s = placeBetween(this.noteX, g.px);
+    if (g.bumps && !this.warned && g.px > g.cave.firstRockX - g.speed) {
+      this.warned = true;
+      s = tr('Walls are hard now');
+    }
+    this.noteX = g.px;
+    if (s) {
+      this.noteText = s;
+      this.noteAt = g.time;
+    }
+    return g.time - this.noteAt < 1.6 ? this.noteText : '';
+  }
+  /** A soft wall was touched: the wall lights up around the bat, and two words say what to do. */
+  private drawBump(g: Game, hudBottom: number) {
+    const u = (g.time - g.bumpAt) / 0.9;
+    if (u < 0 || u >= 1) return;
+    const ctx = this.ctx;
+    const sc = this.scale;
+    const x = (this.ix - this.camX) * sc;
+    const y = this.offY + g.bumpY * sc;
+    ctx.strokeStyle = COL.hud;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 5;
+    ctx.globalAlpha = Math.max(0, 1 - u * 2.5) * (this.calm ? 0.5 : 0.9);
+    ctx.beginPath();
+    for (const s of g.cave.segs) {
+      if (s.kind !== (g.bumpUp ? 'ceiling' : 'floor') || s.maxX < this.ix - 70 || s.minX > this.ix + 70) continue;
+      ctx.moveTo((s.x1 - this.camX) * sc, this.offY + s.y1 * sc);
+      ctx.lineTo((s.x2 - this.camX) * sc, this.offY + s.y2 * sc);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    if (this.rescue) return; // "TAP TO FLY UP" is already showing
+    const line = tr(g.bumpUp ? 'Soft wall! Let it fall' : 'Soft wall! Tap to fly');
+    ctx.font = FONT(20);
+    const half = ctx.measureText(line).width / 2 + 12;
+    const ty = g.bumpUp ? Math.max(y + 60, hudBottom + 12) : y - 80;
+    this.text(line, clamp(x, half, this.cssW - half), ty, 20, COL.hud, 'center', Math.min(1, (1 - u) / 0.25));
+  }
+
   private drawHud(g: Game) {
     const W = this.cssW;
     const H = this.cssH;
@@ -906,6 +957,11 @@ export class Renderer {
         label = tr('NEW BEST');
         col = COL.green;
       } else if (this.prevBest > 0 && score >= this.prevBest * 0.75) label = tr('BEST {n} · {d} TO GO', { n: this.prevBest, d: this.prevBest - score });
+      const note = this.note(g);
+      if (note && note !== tr('Walls are hard now')) {
+        label = note;
+        col = COL.hud;
+      }
       if (label) {
         this.label(label, W / 2, hudBottom + 6, col);
         hudBottom += 24;
@@ -918,7 +974,11 @@ export class Renderer {
       }
     } else if (g.best.score > 0 && !this.deathBox) this.text(tr('BEST {n}', { n: Math.max(g.best.score, score) }), right, top, 14, beating ? COL.green : COL.hud2, 'right');
 
-    if (g.phase === 'run' && !g.paused) this.drawCeilingHint(g, hudBottom);
+    if (g.phase === 'run' && !g.paused) {
+      if (this.warned && this.noteAt >= 0 && g.time - this.noteAt < 1.6 && this.noteText === tr('Walls are hard now')) this.text(this.noteText, W / 2, hudBottom + 14, 22, COL.hud);
+      else if (g.time - g.bumpAt < 0.9) this.drawBump(g, hudBottom);
+      else this.drawCeilingHint(g, hudBottom);
+    }
     if (this.rescue && g.phase === 'run') {
       const by = this.offY + this.iy * this.scale;
       this.text(tr('TAP TO FLY UP'), W / 2, Math.max(hudBottom + 16, by - 70), 22, COL.hud, 'center', this.pulse(g.time * 2));

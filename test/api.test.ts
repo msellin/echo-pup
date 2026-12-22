@@ -69,6 +69,7 @@ check(forged.status === 400, `forged ticket accepted: ${forged.status}`);
 
 // 5. Inflated score with a valid ticket: replay refuses it, and the ticket stays usable for the honest run.
 const run3 = shortRun(t3.seed, 'endless', null, t3.ticket);
+await sleep(Math.max(0, (run3.ticks * 1000) / 120 - 2500)); // soft walls: even an untapped run lasts until the first rock
 const inflated = await post({ player: p3, name: 'Inflator', ticket: t3.ticket, run: { ...run3, score: run3.score * 10 } });
 check(inflated.status === 422, `inflated score: ${inflated.status}`);
 const honest3 = await post({ player: p3, name: 'Inflator', ticket: t3.ticket, run: run3 });
