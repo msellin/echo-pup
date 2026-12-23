@@ -20,7 +20,9 @@ const exe=fs.readdirSync(c).filter(d=>d.startsWith('chromium-')).sort((a,b)=>b.s
     await press('#help'); await p.waitForTimeout(300); const help = await p.locator('#hp .ok').isVisible(); await press('#hp .ok');
     await press(`#mode [data-mode=${mode}]`); await crash();
     const first = await text('#dp .score'); if (await p.locator('#dp .decline').isVisible()) await press('#dp .decline'); await p.waitForTimeout(700); await press('#dp .again'); await p.waitForTimeout(600); const again = !(await p.locator('#dp .card').isVisible());
-    await crash(); if (await p.locator('#dp .decline').isVisible()) await press('#dp .decline'); await p.waitForTimeout(700); await press('#dp .board'); await p.waitForTimeout(1200);
+    await crash(); if (await p.locator('#dp .decline').isVisible()) await press('#dp .decline'); await p.waitForTimeout(700); const card = await p.locator('#dp').innerText();
+    if (await p.locator('#dp .board').isVisible()) await press('#dp .board'); else { console.log(n, 'card:', JSON.stringify(card.replace(/\s+/g, ' ').slice(0, 170))); await p.reload(); await p.waitForTimeout(1500); await press('#lbbtn'); } // the Daily card has Submit there
+    await p.waitForTimeout(1200);
     const lists = {}; for (const [md, t] of [['daily', 'daily'], ['daily', 'points'], ['endless', 'week'], ['endless', 'all']]) { await press(`#lb .sw [data-mode=${md}]`); await press(`#lb .tabs [data-tab=${t}]`); await p.waitForTimeout(1200); lists[t] = await p.locator('#lb .pc, #lb li:not(.gap)').count(); }
     await press('#lb .mine'); const stats = await p.locator('#lb dl div').count();
     console.log(n, mode, JSON.stringify({ tickets, help, first: first.replace(/\s/g, ''), again, lists, stats, lang: await p.evaluate(() => document.documentElement.lang), errs, bad }));
