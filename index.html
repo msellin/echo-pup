@@ -236,6 +236,9 @@
       #dp .week .played path { stroke: var(--cyan); } #dp .week .played .st { fill: var(--cyan); stroke: none; } #dp .week .out path { fill: #6B521A; stroke: #E0BE5C; } #dp .week .out .st { fill: #FFE27A; stroke: none; } #dp .week .quiet svg { filter: drop-shadow(0 0 5px rgba(255,226,122,.7)); } #dp .week .quiet path { fill: #FFE27A; stroke: #FFE27A; } #dp .week .quiet .st { fill: #3A2A00; }
       #dp .week .today { color: #000; } #dp .week .today span { padding: 0 7px; border-radius: 999px; background: #fff; }
       #dp .week p { grid-column: 1 / 8; margin-top: 3px; font: 600 15px/1.2 var(--font-display); color: #C3CDD4; }
+      #dp .xtree { position: relative; height: 122px; margin: -6px 0 -8px; display: flex; align-items: center; } #dp .xtree[hidden] { display: none; } #dp .xtree canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #dp .xtree p { position: relative; margin: 10px 0 14px 50%; font: 600 16px/1.3 var(--font-display); color: #FFE27A; text-align: left; } #dp .xtree p span { display: block; color: #DDE6EC; font-size: 14px; }
+      @media (max-height: 640px) { #dp .xtree { height: 76px; margin: -4px 0 -8px; } #dp .xtree p { margin: 0 0 22px 50%; font-size: 15px; line-height: 1.2; } #dp .xtree p span { font-size: 13px; } }
+      @media (max-height: 560px) and (orientation: portrait), (max-height: 350px) { #dp .xtree { display: none; } }
       #dp .row2 .save { flex-direction: column; gap: 1px; height: 54px; } #dp .save b { font: inherit; line-height: 1.1; } #dp .save small { font: 600 14px/1.1 var(--font-display); color: #C3CDD4; white-space: nowrap; }
       #dp .fin .row2 button { height: 54px; } #dp .fin.best .save { border: 2px solid var(--green); } #dp .fin.best .save small { color: var(--green); }
       #dp .card.won .where { display: none; } #dp .fin .newbest { white-space: nowrap; } #dp .newbest.gold { color: #FFE27A; background: rgba(255,226,122,.14); }
@@ -413,6 +416,7 @@
           <p class="tomorrow" hidden>New cave tomorrow</p>
           <div class="row2"><button class="save" hidden><b>Submit score</b><small>+10 week points</small></button><button class="board">Leaderboard</button><button class="share"><span class="lbl">Share</span></button></div>
           <div class="row3"><button class="other"><b></b></button></div>
+          <div class="xtree" hidden><canvas width="1" height="1" aria-hidden="true"></canvas><p></p></div>
           <div class="week" role="img" hidden></div>
         </div>
       </div>

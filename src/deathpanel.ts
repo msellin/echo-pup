@@ -15,6 +15,7 @@ import { nextGoal } from './places';
 import { dayLog, weekDays } from './days';
 import { STAR_M, escapeRule } from './escape';
 import { ESCAPE } from './config';
+import { drawTree, friend, lamps, lampsTomorrow, newLamps, season, treeLines } from './season';
 import { metres } from './places';
 import { todayUTC } from './stats';
 import { ASK_FROM, type setupLeaderboard } from './leaderboard';
@@ -64,6 +65,9 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   const starsEl = $('.stars');
   const wonEl = $('.wonhead');
   const weekEl = $('.week');
+  const treeEl = $('.xtree');
+  const treeCv = $<HTMLCanvasElement>('.xtree canvas');
+  const treeText = $('.xtree p');
   const row2 = $('.row2');
   const row3 = $('.row3');
   const topEl = $('.top');
@@ -203,8 +207,44 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
         const cls = [l.m && 'played', l.out && 'out', l.quiet && 'quiet', d === today && 'today'].filter(Boolean).join(' ');
         return `<div class="${cls}">${cave(l.out ? 1 : l.stars, l.out)}<span>${letters[i]}</span></div>`;
       })
-      .join('') + `<p>${tr('Next cave in {n} h', { n: hours })}</p>`;
+      .join('') + `<p>${tr(dayLog(today).stars === 3 && lampsTomorrow() ? 'Next cave and more lamps in {n} h' : 'Next cave in {n} h', { n: hours })}</p>`;
     weekEl.setAttribute('aria-label', tr('Caves finished this week: {n}', { n: days.filter((d) => dayLog(d).out).length }));
+  }
+  /** The holiday tree (src/season.ts): small on the card after a crash; after a win it stands on the hill behind. */
+  let treeAt = -1;
+  function fillTree() {
+    treeEl.hidden = !season || won;
+    treeAt = treeEl.hidden ? -1 : game.time;
+    if (treeEl.hidden) return;
+    const [line, sub] = treeLines(game.day);
+    treeText.innerHTML = '';
+    treeText.append(line);
+    for (const more of [sub, friend && tr('{name} had {n}', { name: friend.name, n: friend.lamps })]) if (more) treeText.append(Object.assign(document.createElement('span'), { textContent: more }));
+  }
+  function paintTree() {
+    if (treeAt < 0) return;
+    const at = game.time - treeAt;
+    const dpr = Math.min(3, devicePixelRatio || 1);
+    const w = treeEl.clientWidth;
+    const h = treeEl.clientHeight; // 122, on short screens 76
+    if (!w) return;
+    treeCv.width = w * dpr;
+    treeCv.height = h * dpr;
+    const c = treeCv.getContext('2d')!;
+    c.scale(dpr, dpr);
+    // A snowy mound across the card, fading at both ends, and the trees on it.
+    const mound = (x: number) => h - 10 - 9 * Math.sin((x / w) * Math.PI) - 2 * Math.sin(x / 23);
+    const fade = c.createLinearGradient(0, 0, w, 0);
+    for (const [q, a] of [[0, 0], [0.2, 0.9], [0.8, 0.9], [1, 0]]) fade.addColorStop(q, `rgba(238,244,255,${a})`);
+    c.strokeStyle = fade;
+    c.lineWidth = 3;
+    c.beginPath();
+    for (let x = 0; x <= w; x += 6) c.lineTo(x, mound(x));
+    c.stroke();
+    const x = w * (friend ? 0.36 : 0.27);
+    if (friend) drawTree(c, w * 0.14, mound(w * 0.14) + 2, h * 0.59, friend.lamps, { pale: true });
+    drawTree(c, x, mound(x) + 2, h * 0.69, lamps(), { fresh: newLamps(), at: renderer.calm ? 9 : at, night: true });
+    if (at > 1.5) treeAt = -1; // all lit: nothing moves any more
   }
   function fillFinish(score: number) {
     fin = escapeRule(game.mode, game.day);
@@ -226,11 +266,12 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
       bestChip.textContent = tr('Out today');
       bestChip.hidden = false;
     }
-    if (!fin) return;
+    if (!fin) return void (treeEl.hidden = true);
     const got = dayLog(game.day).stars;
     starsEl.innerHTML = [0, 1, 2].map((i) => `<span class="${i < got ? 'on' : ''}${i < game.stars ? ' new' : ''}">${ICON.star}</span>`).join('');
     starsEl.setAttribute('aria-label', tr('{n} of 3 stars', { n: got }));
     otherText.textContent = `${tr('Endless')} ›`;
+    fillTree();
     if (won) fillWeek();
     save.querySelector('small')!.hidden = lb.scoredToday();
     if (!renderer.challenge()) {
@@ -378,6 +419,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
         nameChanged();
       }
       setStatus();
+      paintTree();
       if (screen === 'submit') showLabel(); // the line arrives a moment after the screen
       // A keyboard and no name yet: the field is ready to type in. Never on touch, where it would cover the screen.
       if (screen === 'submit' && !focused && settledIn()) {

@@ -17,6 +17,13 @@
 
 # Echo Pup: handover (updated 2026-12-22 evening, before the Claude account switch)
 
+
+## Winter layer (2026-12-23)
+
+Hat, snow, winter scene, lamp tree, friend's tree in the challenge link, winter poster: `docs/winter.md`. Switches itself
+on 24 December and off after 6 January. The Endless leaderboard no longer says "no run on this board yet". Next: the
+group board with a one-tap invite before 10 January.
+
 ## 2026-12-23 (afternoon): way home, share poster, media package
 - **Home button** on every end screen (next to the sound button; Escape too) and in the leaderboard when opened from there (`goHome` in `src/main.ts`). Before, a won Daily cave had no way to the other mode.
 - **Share poster**: `src/sharecard.ts` draws it (made-up cave, never today's route); the panel is `sharePoster` in `src/groups.ts`: Send (picture + text + challenge link), Copy link, Save picture. Portals keep the old text share.

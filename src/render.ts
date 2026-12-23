@@ -7,6 +7,7 @@ import { controls, curveBack, curveTo, linkSegs } from './smooth';
 import { placeBetween } from './places';
 import { escapeRule } from './escape';
 import { type DayLog, dayLog } from './days';
+import { flightBegins, hat } from './season';
 import { type View, drawBigStars, drawDaylight, drawMarks, drawOutside, drawStarCount, flownOut } from './finishview';
 import { ARROW, ROTATE_HINT, TAGLINE, TAGLINES } from './variant';
 
@@ -101,7 +102,7 @@ export class Renderer {
   private camX = 0; // last frame's camera, for placing the death panel beside the fatal rock
   safeRight = 0;
   safeLeft = 0;
-  private calm = false; // prefers-reduced-motion: no shake, no pulsing, softer flashes
+  calm = false; // prefers-reduced-motion: no shake, no pulsing, softer flashes
   private motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   private prevBest = 0; // best before the current run (g.best already includes the score once dead)
   private walls: Seg[][] = Array.from({ length: LEVELS + 1 }, () => []);
@@ -238,7 +239,11 @@ export class Renderer {
     tc.scale(bs, bs);
     tc.shadowColor = 'rgba(255,159,28,0.55)';
     tc.shadowBlur = 14 * this.dpr;
-    if (batW) batShape(tc, 1, false);
+    if (batW) {
+      batShape(tc, 1, false);
+      tc.shadowBlur = 0;
+      hat(tc);
+    }
     tc.restore();
     for (const pass of [0, 1]) {
       let x = pad + batW + gap;
@@ -843,6 +848,7 @@ export class Renderer {
       f = g.phase === 'ready' ? 0.35 + 0.08 * Math.sin((g.time * Math.PI * 2) / 2.4) : 1 - 0.33 * (0.5 + 0.5 * Math.sin((g.time * Math.PI * 2) / 1.2)); // hanging: wing folded, slow breath
     }
     batShape(ctx, f, flash);
+    if (this.attract || g.escaped) hat(ctx); // never in flight
   }
 
   private text(s: string, x: number, y: number, px: number, color: string, align: CanvasTextAlign = 'center', alpha = 1) {
@@ -1415,6 +1421,7 @@ export class Renderer {
   private beginTransitions(g: Game) {
     const was = this.lastPhase;
     this.lastPhase = g.phase;
+    if (g.phase === 'run' && was !== 'run') flightBegins();
     if (g.phase !== 'run' || !was || was === 'run') return;
     if (was === 'dead') {
       // The canvas still holds the last dead frame (the fully revealed cave).

@@ -6,6 +6,7 @@ import type { Game } from './game';
 import { curveBack, curveTo } from './smooth';
 import { DAYLIGHT_M, STAR_M } from './escape';
 import { t } from './i18n';
+import { WINTER, drawFir, drawSnow, drawTree, friend, lamps, newLamps, season, treeLines } from './season';
 
 const PX = 20; // world units per metre
 const EXIT = ESCAPE.m * PX;
@@ -98,6 +99,64 @@ export function drawDaylight(v: View, g: Game) {
 }
 
 /** Over the walls: everything past the way out is morning. */
+/** Snow on a hill; far firs on the back one, the player's own tree on the front one. */
+function winterHill(v: View, g: Game, hill: (x: number) => number, front: boolean, right: number) {
+  const { ctx } = v;
+  const w = v.x1 - v.x0;
+  const tall = v.y1 - v.y0 > w;
+  if (front) {
+    const low = ctx.createLinearGradient(0, hill(v.x0) - 20, 0, v.y1);
+    low.addColorStop(0, WINTER.near);
+    low.addColorStop(1, WINTER.low);
+    ctx.fillStyle = low;
+    ctx.fill();
+  }
+  // How far the view still slides before it rests: the trees come along with their hill.
+  const rest = g.speed * (0.9 + 1 / 1.4) - flownOut(g);
+  if (!front) for (const [at, h] of [[0.08, 30], [0.13, 40], [0.93, 36], [0.985, 28]]) drawFir(ctx, v.x0 + w * at + rest * 0.25, hill(v.x0 + w * at + rest * 0.25) + 3, h);
+  ctx.strokeStyle = WINTER.snow;
+  ctx.lineWidth = front ? 5 : 3.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let x = v.x0 - 10; x <= right + 20; x += 6) ctx.lineTo(x, hill(x));
+  ctx.stroke();
+  if (!front) return;
+  const k = ctx.getTransform().a / Math.min(window.devicePixelRatio || 1, 2); // CSS px per world unit
+  const low = !tall && (v.y1 - v.y0) * k < 500; // a phone on its side: the card leaves only a strip on the left
+  const x = v.x0 + (low ? 58 / k : w * (tall ? 0.76 : 0.31)) + rest * 0.65;
+  const h = low ? 125 / k : tall ? Math.min(150, w * 0.42) : 150;
+  if (friend && !low) {
+    // Smaller, further back and a little dimmer: the player's own tree and the score come first.
+    const fx = x - h * 0.61;
+    drawTree(ctx, fx, hill(fx) + 3, h * 0.78, friend.lamps, { pale: true });
+    ctx.font = `600 ${tall ? 11 : 13}px "Chakra Petch", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(t('{name} had {n}', { name: friend.name, n: friend.lamps }), fx, hill(fx) + (tall ? 18 : 22), h * 0.62);
+  }
+  drawTree(ctx, x, hill(x) + 5, h, lamps(), { fresh: newLamps(), at: v.calm ? 9 : outFor(g) - ESCAPE.showS });
+  const [line, sub] = treeLines(g.day);
+  const short = tall && (v.y1 - v.y0) * k < 640; // small phones: the card reaches the hill, the text goes above it
+  const size = low ? 14 / k : tall ? 16 : 18;
+  const [tx, ty] = low ? [v.x0 + 14 / k, v.y1 - 40 / k] : short ? [v.x0 + 12 / k, hill(v.x0 + 60) - 62] : tall ? [v.x0 + 20, hill(v.x0 + 60) + 38] : [x - 60, hill(x) + 58];
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = !g.escaped ? 0 : v.calm ? 1 : clamp((outFor(g) - ESCAPE.showS) / 0.3, 0, 1);
+  const font = (q: number) => `700 ${q}px "Chakra Petch", system-ui, sans-serif`;
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = font(size);
+  const wide = Math.max(ctx.measureText(line).width, ctx.measureText(sub).width * 0.93);
+  ctx.fillStyle = 'rgba(6,14,38,.5)';
+  ctx.beginPath();
+  ctx.roundRect(tx - size * 0.6, ty - size * 1.2, wide + size * 1.2, size * (sub ? 2.95 : 1.75), size * 0.6);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(line, tx, ty);
+  ctx.font = font(size * 0.93);
+  ctx.fillStyle = '#FFE68A';
+  ctx.fillText(sub, tx, ty + size * 1.25);
+  ctx.globalAlpha = 1;
+}
+
 export function drawOutside(v: View, g: Game) {
   if (v.x1 < EXIT - 10) return;
   const w = wallsAt(g.cave.segs, EXIT - 1);
@@ -122,18 +181,20 @@ export function drawOutside(v: View, g: Game) {
   ctx.globalAlpha = 1;
   const H = v.y1 - v.y0;
   const at = (u: number) => v.y0 + H * u;
+  // Winter on a tall screen: the horizon stands above the result card, so the hill with the tree shows.
+  const hz = season && H > v.x1 - v.x0 ? 0.5 : 1;
   const sky = ctx.createLinearGradient(0, v.y0, 0, v.y1);
   sky.addColorStop(0, '#1B4F8F');
-  sky.addColorStop(0.34, '#6A7FB8');
-  sky.addColorStop(0.52, '#F0A079');
-  sky.addColorStop(0.68, '#FFDFA0');
+  sky.addColorStop(0.34 * hz, '#6A7FB8');
+  sky.addColorStop(0.52 * hz, '#F0A079');
+  sky.addColorStop(0.68 * hz, '#FFDFA0');
   sky.addColorStop(1, '#FFDFA0');
   ctx.fillStyle = sky;
   ctx.fill();
   ctx.clip();
   // The sun, just over the hills.
   const sunX = Math.max(EXIT + 150, v.x0 + (v.x1 - v.x0) * 0.72);
-  const sunY = at(0.63);
+  const sunY = at(0.63 * hz);
   const halo = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 210);
   halo.addColorStop(0, 'rgba(255,250,225,1)');
   halo.addColorStop(0.18, 'rgba(255,244,200,0.75)');
@@ -141,19 +202,19 @@ export function drawOutside(v: View, g: Game) {
   ctx.fillStyle = halo;
   ctx.fillRect(sunX - 210, sunY - 210, 420, 420);
   // Two rows of hills; the far one moves less.
-  for (const [base, high, drift, color] of [[0.7, 26, 0.75, '#7C6F86'], [0.8, 34, 0.35, '#2B4A55']] as const) {
+  for (const [base, high, drift, color] of [[0.7 * hz, 26, 0.75, season ? WINTER.far : '#7C6F86'], [0.8 * hz, 34, 0.35, season ? WINTER.near : '#2B4A55']] as const) {
     const off = v.x0 * drift;
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(v.x0 - 10, v.y1 + 40);
-    for (let x = v.x0 - 10; x <= right + 20; x += 12) {
-      const q = x - off;
-      ctx.lineTo(x, at(base) - high * (0.5 + 0.5 * Math.sin(q / 95)) - high * 0.5 * Math.sin(q / 41 + 1.3));
-    }
+    const hill = (x: number) => at(base) - high * (0.5 + 0.5 * Math.sin((x - off) / 95)) - high * 0.5 * Math.sin((x - off) / 41 + 1.3);
+    for (let x = v.x0 - 10; x <= right + 20; x += 12) ctx.lineTo(x, hill(x));
     ctx.lineTo(right + 20, v.y1 + 40);
     ctx.closePath();
     ctx.fill();
+    if (season) winterHill(v, g, hill, drift < 0.5, right);
   }
+  if (season) drawSnow(ctx, v.x0, v.y0, v.x1 - v.x0, H, v.calm ? 0 : g.time, 46, 1);
   const haze = ctx.createLinearGradient(EXIT, 0, EXIT + 190, 0);
   haze.addColorStop(0, 'rgba(245,217,169,1)');
   haze.addColorStop(1, 'rgba(245,217,169,0)');

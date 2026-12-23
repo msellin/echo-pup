@@ -144,9 +144,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
       ? t('You · {rank} of {total}', { rank: `<b>${nth(data.me.rank)}</b>`, total: data.me.total })
       : mode === 'daily'
         ? t(hasSubmitted() ? 'You: play today for 10 points' : 'You: play today for your first 10 points')
-        : getName() && !bots.some((r) => r.me)
-          ? t('You · no run on this board yet')
-          : '';
+        : ''; // Endless: silent. This browser's player may have runs under another name or on another device.
     const pin = () => {
       you.innerHTML = `<span>${meText}</span><span class="s">${data.me ? data.me.score : ''}</span>`;
       you.hidden = !meText;

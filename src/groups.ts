@@ -9,6 +9,7 @@ import { LOCALE, t, withLang } from './i18n';
 import { ICON } from './icons';
 import { Game } from './game';
 import { drawShareCard } from './sharecard';
+import { lamps, season, setFriend } from './season';
 import { PORTAL } from './portal';
 import { API, flushPending, getName, playerId, setName } from './net';
 import { GROUP_NAME_MAX, cleanGroupName, cleanName, groupNameHelp, nameHelp } from './names';
@@ -49,6 +50,7 @@ const CHALLENGE_RE = /^\/c\/([A-Za-z0-9_.-]{10,140})\/?$/;
 const linkGroup = linksOn ? GROUP_RE.exec(location.pathname)?.[1] ?? null : null;
 const linkChallenge = linksOn ? CHALLENGE_RE.exec(location.pathname)?.[1] ?? null : null;
 const linkAdmin = linkGroup ? /(?:^#|&)admin=([A-Za-z0-9_-]{22})(?:&|$)/.exec(location.hash)?.[1] ?? null : null;
+const linkLamps = Number(/[?&]tree=(\d{1,2})(?:&|$)/.exec(location.search)?.[1] ?? 0);
 if (linkGroup || linkChallenge) saveMode('daily');
 
 // --- Local state ------------------------------------------------------------------------------------------------
@@ -65,6 +67,7 @@ const myGroup = () => {
 const setMyGroup = (g: MyGroup | null) => write(GROUP_KEY, g ? JSON.stringify(g) : null);
 
 interface Target {
+  lamps?: number; // the sender's holiday tree (src/season.ts)
   name: string;
   score: number;
   day: string;
@@ -405,7 +408,8 @@ async function loadChallenge(id: string) {
     info(t("{name}'s {day} cave has closed. Try today's.", { name: c.name, day: dayText(c.day) }), 8000);
     return;
   }
-  write(TARGET_KEY, JSON.stringify({ name: c.name, score: c.score, day: c.day }));
+  write(TARGET_KEY, JSON.stringify({ name: c.name, score: c.score, day: c.day, lamps: linkLamps }));
+  setFriend({ name: c.name, lamps: linkLamps });
 }
 function tickBanner() {
   if (Date.now() < bannerUntil) {
@@ -418,7 +422,7 @@ function tickBanner() {
     banner.style.display = 'none';
     return;
   }
-  const show = game.mode === 'daily' && game.phase !== 'run' && !isOpen();
+  const show = game.mode === 'daily' && game.phase !== 'run' && !(season && game.escaped) && !isOpen(); // winter: after a win the card says it, and the bat needs its sky
   banner.style.display = show ? 'block' : 'none';
   if (!show) return;
   const beat = loadBest('daily', tg.day).score > tg.score;
@@ -449,7 +453,7 @@ async function shareText(): Promise<string> {
     await flushPending(); // the best run may still be waiting to be sent
     const g = myGroup();
     const [ch, gb] = await Promise.all([call<{ id: string }>('POST', '/api/challenge', {}), g ? fetchGroup(g.code) : Promise.resolve(null)]);
-    if (ch.ok && ch.data.id) link = `${base()}/c/${ch.data.id}`;
+    if (ch.ok && ch.data.id) link = `${base()}/c/${ch.data.id}${season && lamps() ? `?tree=${lamps()}` : ''}`;
     const i = gb?.ok ? gb.data.today.findIndex((r) => r.me) : -1;
     if (gb?.ok && i >= 0) line += t(' (#{i} of {n} in {name})', { i: i + 1, n: gb.data.played, name: gb.data.name });
   }
@@ -617,6 +621,8 @@ export function setupGroups(g: Game, play: (e: MouseEvent) => void) {
       else showJoin(r.data);
     });
   }
+  const tg = readJson<Target>(TARGET_KEY);
+  if (tg && tg.day === todayUTC()) setFriend({ name: tg.name, lamps: tg.lamps ?? 0 });
   if (linkChallenge) void loadChallenge(linkChallenge);
   if (linkGroup || linkChallenge) {
     history.replaceState(null, '', '/' + location.search);
