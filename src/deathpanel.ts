@@ -24,8 +24,6 @@ const CALM_MS = 300; // ...and this long after the last tap
 
 export interface DeathPanelHooks {
   retry: (inputType: string, trusted: boolean) => void;
-  /** The run on the panel is this device's first way out ever. */
-  firstWin: () => boolean;
   share: (btn: HTMLButtonElement) => void;
   board: () => void;
   setMode: (m: Mode) => void;
@@ -180,13 +178,13 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     if (won) {
       const q = game.quiet;
       if (q !== null && score >= q) return tr('Quiet flight! Cave mastered.');
-      if (q !== null && !today.quiet && !hooks.firstWin()) return today.score > score ? tr('Best today {b}: {n}\u00a0points to a quiet flight', { b: today.score, n: q - today.score }) : tr('{n}\u00a0points to a quiet flight. Fewer taps!', { n: q - score });
+      if (q !== null && !today.quiet) return today.score > score ? tr('Best today: {b}\n{n} points to a quiet flight', { b: today.score, n: q - today.score }) : tr('{n}\u00a0points to a quiet flight. Fewer taps!', { n: q - score });
       return today.score > score ? tr('Your best today: {n}', { n: today.score }) : tr('Fewer taps, more points.');
     }
     if (today.out) return tr('Your best today: {n}', { n: today.score });
     const m = metres(game.px);
     const next = today.stars < 2 ? STAR_M[today.stars] : ESCAPE.m;
-    return tr(['{n} m to your first star', '{n} m to your second star'][today.stars] ?? '{n} m to the way out', { n: Math.max(1, next - m) });
+    return tr(['{n} m farther to your first star', '{n} m farther to your second star'][today.stars] ?? '{n} m farther to the way out', { n: Math.max(1, next - m) });
   }
   /** One cave of the week row: a big star when out, else the stars earned that day. */
   const cave = (n: number, big: boolean) => {

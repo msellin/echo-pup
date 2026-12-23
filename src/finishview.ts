@@ -60,7 +60,7 @@ export const flownOut = (g: Game) => {
 export function drawDaylight(v: View, g: Game) {
   if (v.x1 < EXIT - GLOW || v.x0 > EXIT) return;
   const { ctx } = v;
-  const list = (kind: Seg['kind']) => g.cave.segs.filter((s) => s.kind === kind && s.minX < EXIT && s.maxX > EXIT - GLOW && s.maxX > v.x0 - 40 && s.minX < v.x1 + 40);
+  const list = (kind: Seg['kind']) => g.cave.segs.filter((s) => s.kind === kind && s.minX < EXIT + 40 && s.maxX > EXIT - GLOW && s.maxX > v.x0 - 40 && s.minX < v.x1 + 40);
   const ceil = list('ceiling');
   const floor = list('floor');
   if (!ceil.length || !floor.length) return;

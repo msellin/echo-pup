@@ -809,7 +809,16 @@ export class Renderer {
       ctx.lineTo(-9, 8);
       ctx.closePath();
       ctx.fill();
-    } else this.drawBat(g, sincePing, flash);
+    } else {
+      if (g.daylight && !g.escaped) {
+        // Yellow on a pale sky: a dark edge, the closer to the way out the stronger.
+        ctx.shadowColor = `rgba(30,18,0,${clamp((this.ix / 20 - 440) / 40, 0, 1)})`;
+        ctx.shadowBlur = 7 * sc * this.dpr;
+        this.drawBat(g, sincePing, flash);
+        this.drawBat(g, sincePing, flash);
+      }
+      this.drawBat(g, sincePing, flash);
+    }
     ctx.restore();
   }
 

@@ -281,7 +281,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
     if (row.rank === 1) return { big: place, small: t(daily ? 'You lead today' : 'You lead this week') };
     if (row.score > rec.score) return { big: place, small: t(daily ? 'Your best today: {n}' : 'Your best this week: {n}', { n: row.score }) };
     const next = r.next;
-    return { big: place, small: next && next.gap <= row.score * 0.25 ? t('{n} more passes {name}', { n: next.gap, name: next.name }) : '' };
+    return { big: place, small: next && next.gap <= row.score * 0.25 ? t('Next: {name}, {n}', { name: next.name, n: row.score + next.gap - 1 }) : '' };
   }
 
   // Today's place in the Daily cave, for its start button.
