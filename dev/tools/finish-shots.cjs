@@ -63,6 +63,11 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref
     await run('#dp .again'); await to(255, 700); await crash(); await s('18-crash-after-win'); await check('crash after win');
     await press('#dp .other'); await p.waitForTimeout(800); await s('19-start-after-win');
     await press('#lbbtn'); await p.waitForTimeout(500); await press('#lb .mine'); await p.waitForTimeout(300); await s('20-mystats');
+    // The quiet win (over 4,000) was not submitted. An Endless score in between must not lose it.
+    await press('#lb .close'); await p.waitForTimeout(400); await run('#mode [data-mode=endless]'); await to(60, 300); await crash(); await press('#dp .send'); await p.waitForTimeout(900);
+    if (last > 1000) errs.push('the Endless submit sent ' + last);
+    await press('#dp .other'); await p.waitForTimeout(800); await run('#mode [data-mode=daily]'); await to(60, 200); await crash(); await press('#dp .save'); await p.waitForTimeout(700); await press('#dp .send'); await p.waitForTimeout(900);
+    if (last < 4000) errs.push('an Endless submit lost the skipped Daily run: ' + last);
     console.log(n, errs.length ? 'FAIL' : 'ok', errs.join(' | '));
   }));
   process.exit(0);

@@ -364,7 +364,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
       // The better run's ticket may be too old by now: then the run on the card counts.
       sending = better ? submit(better).then((r) => (r.error === 'expired' || r.error === 'ticket used' ? submit(rec) : r)) : submit(rec);
       return sending.then((r) => {
-        if (r.ok) skipped = null;
+        if (r.ok && skipped?.mode === rec.mode) skipped = null; // an Endless score says nothing about today's cave
         if (r.ok && !r.bot) {
           markSubmitted();
           void askToday();
