@@ -16,6 +16,7 @@ export const ICON = {
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   minus: svg('<path d="M7 12h10"/>'),
   dots: svg('<path d="M6 12h.01M12 12h.01M18 12h.01"/>'),
+  home: svg('<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5.5h4V20"/>'),
   back: svg('<path d="M14.5 5.5L8 12l6.5 6.5"/>'),
   stats: svg('<path d="M5 20v-7M12 20V4M19 20v-11"/>'),
   star: svg('<path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/>'),

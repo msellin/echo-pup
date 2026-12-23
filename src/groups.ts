@@ -8,6 +8,7 @@ import { escapeRule } from './escape';
 import { LOCALE, t, withLang } from './i18n';
 import { ICON } from './icons';
 import { Game } from './game';
+import { drawShareCard } from './sharecard';
 import { PORTAL } from './portal';
 import { API, flushPending, getName, playerId, setName } from './net';
 import { GROUP_NAME_MAX, cleanGroupName, cleanName, groupNameHelp, nameHelp } from './names';
@@ -137,6 +138,10 @@ const CSS = `
 #gp li.me { outline: 1px solid #39FF14; background: rgba(57,255,20,.10); }
 #gp li.h { opacity: .5; }
 #gp li button { padding: 2px 8px; font-size: 13px; }
+#gp .poster { display: block; width: auto; max-width: 100%; max-height: min(56vh, 520px); margin: 8px auto 12px; border-radius: 12px; -webkit-touch-callout: default; }
+#gp button:disabled { opacity: .5; }
+#gp .poster + .row { display: flex; flex-wrap: wrap; gap: 8px; } #gp .poster + .row button { flex: 1 0 auto; min-height: 44px; } #gp .poster + .row .go { flex: 1 0 100%; min-height: 50px; font-size: 18px; }
+@media (max-height: 520px) and (orientation: landscape) { #gp .wb:has(.poster) { display: grid; grid-template-columns: auto 1fr; column-gap: 18px; align-items: start; } #gp .wb:has(.poster) .poster { grid-column: 1; grid-row: 1 / 4; margin: 0; max-height: calc(100vh - 62px); } #gp .wb:has(.poster) > :not(.poster):not(.x) { grid-column: 2; } }
 #gp .empty { padding: 10px 4px; color: #9AA4AD; }
 #gp button { font: 700 15px var(--font-display); color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 9px 14px; cursor: pointer; }
 #gp button.go { color: #000; background: #00F5FF; border-color: #00F5FF; box-shadow: 0 0 12px rgba(0,245,255,.45); }
@@ -473,8 +478,61 @@ function showText(text: string) {
     setTimeout(() => (cp.textContent = t('Copy')), 1500);
   });
 }
-/** The Share button (death screen, every mode): native share sheet, else clipboard, else a text box to copy from. */
+/** Share on our own site: the poster (src/sharecard.ts) with the text and link. The share sheet opens from the panel's own
+ *  button: phones allow it only right after a tap, and the link takes a moment to make. */
+async function sharePoster() {
+  if (game.phase === 'run') return; // the score was still being sent and the next flight has begun
+  const day = todayUTC();
+  const daily = game.mode === 'daily';
+  const log = dayLog(day);
+  const stars = daily && escapeRule('daily', day);
+  const out = stars && log.out;
+  const name = getName();
+  const card = drawShareCard({
+    head: t(out ? "I got out of today's cave!" : daily ? 'Daily cave' : 'Endless'),
+    score: fmt(bestToday(game.mode)),
+    stars: stars ? log.stars : null,
+    out,
+    by: [name, dayText(day)].filter(Boolean).join(' · '),
+    site: base().replace(/^https?:\/\//, ''),
+  });
+  const pic = card.toDataURL('image/jpeg', 0.92); // an <img>, so a long press saves it where downloads are blocked
+  openPanel(`<h2>${t('Share')}</h2><p class="sub">${t('Your best today')}</p><img class="poster" alt="${t('Your score as a picture')}" src="${pic}">
+    <div class="row">${typeof navigator.share === 'function' ? `<button class="go sh" disabled>${t('Send')}</button>` : ''}<button class="cp" disabled>${t('Copy link')}</button><button class="dl">${t('Save picture')}</button></div>`);
+  const mine = $in('.poster');
+  const cp = $in<HTMLButtonElement>('.cp');
+  const sh = box.querySelector<HTMLButtonElement>('.sh');
+  $in('.dl').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = pic;
+    a.download = `echo-pup-${day}.jpg`;
+    a.click();
+  });
+  const [text, blob] = await Promise.all([shareText(), new Promise<Blob | null>((r) => card.toBlob(r, 'image/jpeg', 0.92))]);
+  if (!mine.isConnected) return; // closed meanwhile
+  cp.disabled = false;
+  cp.addEventListener('click', async () => {
+    if (!(await copy(text))) return showText(text);
+    cp.textContent = t('Copied ✓');
+    setTimeout(() => (cp.textContent = t('Copy link')), 1500);
+  });
+  if (!sh) return;
+  const files = blob ? [new File([blob], `echo-pup-${day}.jpg`, { type: 'image/jpeg' })] : [];
+  const withPic = files.length > 0 && !!navigator.canShare?.({ files, text });
+  sh.disabled = false;
+  sh.addEventListener('click', async () => {
+    sh.disabled = true; // one share sheet at a time
+    try {
+      await navigator.share(withPic ? { files, text } : { text });
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') showText(text);
+    }
+    sh.disabled = false;
+  });
+}
+/** The Share button (end screen, every mode). On portals: text without our link, by share sheet, clipboard or a text box. */
 export async function shareRun(btn: HTMLButtonElement) {
+  if (linksOn) return sharePoster();
   const el = btn.querySelector<HTMLElement>('.lbl') ?? btn; // the label next to an icon, if there is one
   const label = el.textContent;
   el.textContent = '…';
@@ -483,14 +541,6 @@ export async function shareRun(btn: HTMLButtonElement) {
     el.textContent = s;
     setTimeout(() => (el.textContent = label), 1500);
   };
-  if (linksOn && typeof navigator.share === 'function') {
-    try {
-      await navigator.share({ text });
-      return done(label ?? 'Share');
-    } catch (e) {
-      if ((e as Error)?.name === 'AbortError') return done(label ?? 'Share');
-    }
-  }
   if (await copy(text)) return done(t('Copied ✓'));
   done(label ?? 'Share');
   showText(text);

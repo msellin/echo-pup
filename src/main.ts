@@ -103,6 +103,25 @@ function switchMode(m: Mode) {
   void prefetchTicket(m).then(() => game.reseedIfIdle());
   game.setMode(m);
 }
+/** End screen → start screen, to choose the other cave (src/start.ts). */
+const homeBtn = document.getElementById('home') as HTMLButtonElement;
+homeBtn.insertAdjacentHTML('afterbegin', ICON.home);
+const ended = () => game.phase === 'dead' && game.canRestart() && !groupsOpen() && !deathPanel.asking();
+const atEnd = () => ended() && !lb.isOpen();
+const boardHome = document.querySelector('#lb .tohome') as HTMLButtonElement; // the leaderboard, opened from the end screen
+boardHome.insertAdjacentHTML('afterbegin', ICON.home);
+boardHome.addEventListener('click', goHome);
+function goHome() {
+  if (!ended()) return;
+  if (lb.isOpen()) lb.close();
+  homeBtn.blur();
+  lb.discard();
+  void prefetchTicket(game.mode).then(() => game.reseedIfIdle());
+  game.setMode(game.mode);
+  game.firstRunOfSession = false;
+}
+homeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+homeBtn.addEventListener('click', goHome);
 shareBtn.addEventListener('click', () => void shareRun(shareBtn)); // src/groups.ts: best of today, challenge link
 setMuteLabel();
 for (const b of [muteBtn, copyBtn]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -167,6 +186,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   const playKey = e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter';
+  if (e.code === 'Escape' && !groupsOpen()) return goHome();
   if (playKey && game.phase === 'ready' && !game.paused) {
     // A focused button (a cave, Mute, Language…) takes its own Space / Enter; with nothing focused the default cave starts.
     if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return;
@@ -295,6 +315,8 @@ function frame(now: number) {
   muteBtn.style.display = game.phase === 'run' && !game.paused ? 'none' : 'inline-flex'; // muting is allowed while paused
   const titleBtns = game.phase === 'ready' && !lb.isOpen() && !groupsOpen() ? 'inline-flex' : 'none';
   help.btn.style.display = titleBtns;
+  boardHome.hidden = !ended();
+  homeBtn.style.display = atEnd() ? 'inline-flex' : 'none';
   if (langBtn) langBtn.style.display = titleBtns;
   fadeShow(notice, game.phase === 'ready' && game.firstRunOfSession && !game.paused && !lb.isOpen() && !install.startShown());
   lb.tick();

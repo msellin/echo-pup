@@ -36,6 +36,7 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref
         return o;
       });
       if (k !== 'save' && await p.evaluate(() => { const m = document.querySelector('#mute').getBoundingClientRect(), c = document.querySelector('#dp .card').getBoundingClientRect(); return m.width && c.left < m.right && c.right > m.left && c.top < m.bottom && c.bottom > m.top; })) bad.push('covers the sound button');
+      if (k !== 'save' && await p.evaluate(() => { const m = document.querySelector('#home').getBoundingClientRect(), c = document.querySelector('#dp .card').getBoundingClientRect(); return !m.width || (c.left < m.right && c.right > m.left && c.top < m.bottom && c.bottom > m.top); })) bad.push('Home button missing or covered');
       if (bad.length) errs.push(k + ': ' + [...new Set(bad)].join(', '));
     };
     // Put the bat `m` metres in, in the middle of the cave, and let it fly there on its own.
@@ -59,13 +60,24 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref
     await p.waitForTimeout(1900); await s('14-win-first'); await check('win first');
     await run('#dp .again'); await to(497, 1210); await p.waitForFunction(() => __ping.escaped); await p.waitForTimeout(3200); await s('15-win-second'); await check('win second');
     await press('#dp .save'); await p.waitForTimeout(600); await press('#dp .send'); await p.waitForTimeout(900); await s('16-win-saved'); await check('win saved'); if (last < 3800) errs.push('the skipped better run was not sent: ' + last);
-    await run('#dp .again'); await to(497, 1500); await p.waitForFunction(() => __ping.escaped); await p.waitForTimeout(3200); await s('17-win-quiet'); await check('win quiet');
+    // Share: the poster and its buttons fit; Home: back to the start screen, both caves to choose from.
+    await press('#dp .share'); await p.waitForTimeout(900); await s('16-share');
+    const share = await p.evaluate(() => { const c = document.querySelector('#gp .wb').getBoundingClientRect(), i = document.querySelector('#gp .poster'), b = [...document.querySelectorAll('#gp .row button')]; return { fits: c.top >= 0 && c.bottom <= innerHeight, seen: b.length > 1 && b.every((e) => !e.disabled && e.getBoundingClientRect().bottom <= innerHeight), pic: i.naturalWidth + 'x' + i.naturalHeight, src: i.src }; });
+    if (!share.fits || !share.seen || share.pic !== '1080x1350') errs.push('share panel ' + JSON.stringify({ ...share, src: '' }));
+    fs.writeFileSync(path.join(out, `poster-${n}.jpg`), Buffer.from(share.src.split(',')[1], 'base64'));
+    await press('#gp .x'); await p.waitForTimeout(300); await press('#home'); await p.waitForTimeout(600); await s('16-home');
+    if (await p.evaluate(() => __ping.phase !== 'ready' || !document.querySelector('#mode [data-mode=endless]').offsetParent)) errs.push('Home does not lead to the start screen');
+    // The same from the leaderboard, opened on the end screen.
+    await run('#mode [data-mode=daily]'); await to(60, 200); await crash(); await p.evaluate(() => document.querySelector('#lbbtn').click()); await p.waitForTimeout(600); await s('16-board-home'); await press('#lb .tohome'); await p.waitForTimeout(600);
+    if (await p.evaluate(() => __ping.phase !== 'ready' || document.querySelector('#lb').classList.contains('open') || !document.querySelector('#mode [data-mode=endless]').offsetParent)) errs.push('leaderboard Home does not lead to the start screen');
+    await run('#mode [data-mode=daily]'); await to(497, 1500); await p.waitForFunction(() => __ping.escaped); await p.waitForTimeout(3200); await s('17-win-quiet'); await check('win quiet');
     await run('#dp .again'); await to(255, 700); await crash(); await s('18-crash-after-win'); await check('crash after win');
     await press('#dp .other'); await p.waitForTimeout(800); await s('19-start-after-win');
     await press('#lbbtn'); await p.waitForTimeout(500); await press('#lb .mine'); await p.waitForTimeout(300); await s('20-mystats');
     // The quiet win (over 4,000) was not submitted. An Endless score in between must not lose it.
     await press('#lb .close'); await p.waitForTimeout(400); await run('#mode [data-mode=endless]'); await to(60, 300); await crash(); await press('#dp .send'); await p.waitForTimeout(900);
     if (last > 1000) errs.push('the Endless submit sent ' + last);
+    await s('21-endless-end'); await check('endless end');
     await press('#dp .other'); await p.waitForTimeout(800); await run('#mode [data-mode=daily]'); await to(60, 200); await crash(); await press('#dp .save'); await p.waitForTimeout(700); await press('#dp .send'); await p.waitForTimeout(900);
     if (last < 4000) errs.push('an Endless submit lost the skipped Daily run: ' + last);
     console.log(n, errs.length ? 'FAIL' : 'ok', errs.join(' | '));

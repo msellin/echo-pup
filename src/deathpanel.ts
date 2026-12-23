@@ -342,6 +342,8 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
 
   return {
     isUp: () => up,
+    /** The submit screen is up: Submit or Don't submit comes first. */
+    asking: () => submitting(),
     /** The submit screen is up: a tap beside the card, Space or a late tap must not start a run. */
     blocks: (type: string, button: boolean) => {
       if ((game.phase === 'dead' && submitting()) || lb.sinceResult() < 500) return true;

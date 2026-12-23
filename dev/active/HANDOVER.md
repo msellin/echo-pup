@@ -17,6 +17,12 @@
 
 # Echo Pup: handover (updated 2026-12-22 evening, before the Claude account switch)
 
+## 2026-12-23 (afternoon): way home, share poster, media package
+- **Home button** on every end screen (next to the sound button; Escape too) and in the leaderboard when opened from there (`goHome` in `src/main.ts`). Before, a won Daily cave had no way to the other mode.
+- **Share poster**: `src/sharecard.ts` draws it (made-up cave, never today's route); the panel is `sharePoster` in `src/groups.ts`: Send (picture + text + challenge link), Copy link, Save picture. Portals keep the old text share.
+- **Media package** in `art/press/` (README there). Trailer on YouTube, unlisted: https://youtu.be/vplNEA0sUCI
+- **itch.io**: draft page https://msellin.itch.io/echo-pup. itch.io keeps its own copy: after each release `npm run build:itch` and upload `dist/ping-itch.zip` again. Could be automatic with butler (owner signs in once).
+
 ## START HERE
 **New start, submit and result screens are live (2026-12-22), see `docs/death-flow.md`.** **LIVE since 2026-12-22:** proto-8 = soft walls,
 next goal, places, records, home-screen app (README last section, docs/sim-soft-walls.md). The owner is posting it to their CrossFit community

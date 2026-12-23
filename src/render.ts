@@ -46,7 +46,7 @@ function mix(a: string, b: string, t: number): string {
 }
 
 /** The bat's shape at the origin (world units). f: wing height factor (1 = held up, negative = pushed down). */
-function batShape(ctx: CanvasRenderingContext2D, f: number, flash: boolean) {
+export function batShape(ctx: CanvasRenderingContext2D, f: number, flash: boolean) {
   ctx.save();
   ctx.translate(0, -2);
   ctx.scale(1, f);
