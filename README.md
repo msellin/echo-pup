@@ -339,5 +339,6 @@ For any group (a gym, an office, a class, friends). No accounts: anonymous playe
   `npx wrangler d1 execute ping --remote --file=server/migrations/0003_dev.sql`
 - **Screens** (src/leaderboard.ts, src/deathpanel.ts): switch Daily cave | Endless with two tabs each; My stats page (icon at
   the top left) holds records, the group board button and what the play stats contain. The submit screen has one line over
-  the name field; after submitting the place is big (lower half: what was gained).
+  the name field; after submitting the place is big, with one small line under it.
+- **Checked caves:** Daily caves come from the table `caves` from 2026-12-24 (`POOL_FROM` in server/api.ts; `docs/sim-pool.md`).
 - Screens and layout checks: `npm run server`, then `node dev/tools/flow-shots.cjs <folder> [en|et] [WxH]`.

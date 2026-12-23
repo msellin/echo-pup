@@ -1,4 +1,5 @@
-import { BUILD_ID, CFG } from './config';
+import { BUILD_ID, CFG, ESCAPE } from './config';
+import { DAYLIGHT_M, escapeRule, starsFor } from './escape';
 import { fairSpeedCap, speedAt } from './fairness';
 import { Cave, Seg, distPS } from './cave';
 import { Rng } from './rng';
@@ -71,6 +72,12 @@ export class Game {
   runStart = 0;
 
   deadAt = 0;
+  /** The run ended as a win (src/escape.ts). The phase is 'dead' all the same: the run is over, a tap starts a new one. */
+  escaped = false;
+  /** Stars so far in this run (0-3); stays 0 in a cave without the rule. */
+  stars = 0;
+  /** The bat is close enough to the way out for daylight to show. */
+  daylight = false;
   hitSeg: Seg | null = null;
   // Soft walls (before the first rock): touches this run, and the last one, for drawing.
   bumps = 0;
@@ -98,6 +105,10 @@ export class Game {
   onBump: () => void = () => {};
   onNewBest: () => void = () => {};
   onDemoPing: () => void = () => {};
+  // The finishable cave only. A getting-out run calls onStar(3), then onEscaped, then onDeath (the run is over).
+  onStar: (star: number) => void = () => {};
+  onDaylight: () => void = () => {};
+  onEscaped: () => void = () => {};
   onRestart: () => void = () => {};
   private lastDemo = -9;
 
@@ -153,6 +164,9 @@ export class Game {
     this.pings = 0;
     this.pingsFirst10s = 0;
     this.hitSeg = null;
+    this.escaped = false;
+    this.stars = 0;
+    this.daylight = false;
     this.beatBest = false;
     this.newBestAt = -1;
     this.bumps = 0;
@@ -296,8 +310,25 @@ export class Game {
       this.cave.prune(this.px - 1400);
     }
 
+    if (escapeRule(this.mode, this.day)) {
+      // Reaching the way out wins on that very step, whatever else the bat touches there.
+      const out = this.px >= ESCAPE.m * 20;
+      const m = Math.floor(this.px / 20); // metres (src/places.ts, which the server can't load)
+      const stars = starsFor(m, out);
+      if (stars > this.stars) this.onStar((this.stars = stars));
+      if (!this.daylight && m >= DAYLIGHT_M) {
+        this.daylight = true;
+        this.onDaylight();
+      }
+      if (out) {
+        this.escaped = true;
+        this.score += ESCAPE.bonus;
+        return this.end(null);
+      }
+    }
+
     const r = CFG.hitR - CFG.wallInset;
-    if (this.py < -40 || this.py > CFG.worldH + 40) return this.die(null);
+    if (this.py < -40 || this.py > CFG.worldH + 40) return this.end(null);
     // Blame the nearest wall; on a tie prefer one the player had seen.
     let hit: Seg | null = null;
     let hitD = r;
@@ -311,7 +342,7 @@ export class Game {
     }
     if (!hit) return;
     if (this.soft() && hit.kind !== 'spike') this.bump(hit);
-    else this.die(hit);
+    else this.end(hit);
   }
 
   /** The walls bounce the bat until it reaches the first rock. */
@@ -363,7 +394,8 @@ export class Game {
     this.rings = this.rings.filter((r) => r.r < R + CFG.ringSpeed * 0.2);
   }
 
-  private die(s: Seg | null) {
+  /** Every run ends here: a crash into `s` (null: out of the world) or, with `escaped` set, the way out. */
+  private end(s: Seg | null) {
     this.phase = 'dead';
     this.deadAt = this.time;
     this.hitSeg = s;
@@ -417,7 +449,7 @@ export class Game {
       longestSilenceS: +this.longestSilence.toFixed(2),
       maxMult: this.maxMult,
       avgMult: +(this.multTime / Math.max(dur, 0.01)).toFixed(2),
-      deathCause: s ? s.kind : 'out',
+      deathCause: this.escaped ? 'escaped' : s ? s.kind : 'out',
       fatalWall: fatal,
       fatalBrightness: +fatalBrightness.toFixed(2),
       sinceRevealMs: sinceReveal,
@@ -432,6 +464,7 @@ export class Game {
       bumps: this.bumps,
       home: this.home,
     });
+    if (this.escaped) this.onEscaped();
     this.onDeath(newBest);
   }
 }

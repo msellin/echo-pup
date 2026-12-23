@@ -20,6 +20,7 @@ The Daily cave is what the week race and coming back depend on.
 - Risk: someone taps the background, nothing happens, and they leave. Measured by the number of page visits without a run, before and after.
 
 ## Change 2: "Add to home screen" on the start screen
+**As built 2026-12-23:** shown on the start screen only after five runs (all five reviewers found it clutter earlier), no longer on the result screen.
 - Today it is offered only on the result screen after 4 runs. The owner wants it before playing.
 - Proposal: a small line at the bottom of the start screen, "Keep Echo Pup on your phone", with "Add" and a close button, once the device has finished at least one run. So a brand-new
   visitor sees only the game, and everybody else sees it before their next one. Closed = never shown again there; it stays available on the My stats page.

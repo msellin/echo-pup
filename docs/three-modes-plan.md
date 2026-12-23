@@ -6,6 +6,8 @@ only simplifies as they asked and was not scored again. All agree that the rest 
 **In one line each:** Daily = get out of today's cave. Way home = ten caves, one after another, to an ending. Endless = how far can you get. Each answers a different wish; only one has a date.
 
 ## 1. Daily cave (built first, released alone)
+*Built, rules only (2026-12-23), switched off until `ESCAPE.from` in src/config.ts: the win at 500 m, the 2,500 bonus, the server check, the star and daylight events (src/escape.ts). No new screens yet. At release set the date to
+the Monday, bump `BUILD_ID` and refresh the golden runs (`UPDATE_GOLDEN=1 npm test`) in the same commit.*
 - **Ends as a win at 500 m** (42 s): the cave lights up, the bat flies into daylight, "You made it out!". Daylight starts to show from about 420 m. No choice and no crash afterwards. A fixed bonus of 2,500 points, so getting out always beats a crash.
 - **Three stars** at 200 m, 350 m and the way out, flown through in the cave with a chime. On launch evening about 80%, 63% and 36% of 22 players got that far, without practising one cave. **A small mark** shows where today's best try ended, until the player gets out.
 - **After getting out:** the score to beat for a "quiet flight", one per cave, a share of the best simulated flying score (about 85%), set per cave so that a player who passes 1,400 m needs 10-20 tries. The win screen shows the gap: "120 points to a quiet flight". My stats keeps two totals: "Caves finished: 3. Quiet flights: 1".

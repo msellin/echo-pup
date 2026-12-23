@@ -57,7 +57,7 @@ const t0 = Date.now();
         if (scr.out) fault('card outside the screen', id + ' ' + scr.s);
         if (scr.s !== (g.score >= 100 ? 'submit' : 'result')) fault('wrong screen after a crash', `${scr.s} at ${g.score}`);
         if (scr.s === 'result') { S.short++; await shot('crash-short'); }
-        else if (!cheat && Math.random() < 0.2) { await shot('submit'); await press('#dp .decline'); S.declined++; await p.waitForTimeout(400); await shot('not-submitted'); if ((await p.evaluate(() => document.querySelector('#dp .card').dataset.screen)) !== 'result') fault("Don't submit did not close the form", id); }
+        else if (!cheat && Math.random() < 0.2) { await shot('submit'); await press('#dp .decline'); S.declined++; await p.waitForTimeout(700); /* taps are ignored for 0.5 s here, on purpose */ await shot('not-submitted'); if ((await p.evaluate(() => document.querySelector('#dp .card').dataset.screen)) !== 'result') fault("Don't submit did not close the form", id); }
         else {
           const field = p.locator('#dpname'); await shot('submit');
           if (Math.random() < 0.1) { S.emptyName++; reply = null; await field.fill(''); await press('#dp .send'); await p.waitForTimeout(400); await shot('no-name'); if (reply) fault('sent without a name', id); }

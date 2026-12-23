@@ -1,8 +1,10 @@
 # State on 2026-12-23 (read this first)
-- **Approved plan:** `docs/three-modes-plan.md`. Order: start screen + leaderboard step, then the Daily that can be finished, two weeks of numbers, then Way home.
-- **Branch `claude/start-screen-leaderboard-21998f`:** start screen, week race, My stats, visit counter. Finished and tested. Not merged, not released: ask the owner first.
-- **Release steps:** merge to main; `npx wrangler d1 execute ping --remote --file=server/migrations/0003_dev.sql` (once); `npm run deploy`; `node dev/tools/live-check.cjs`; rebuild the CrazyGames and itch zips.
-- **Two sessions cut from that branch:** `fair-caves` (pool of checked caves, new `server/pool.ts`, seeds never in the repo) and `daily-ending` (win at 500 m, off behind a start date). Join them after the release, then build the win and crash screens. Start on a Monday.
+- **Released 2026-12-23:** start screen, week race, My stats, visit counter, checked Daily caves (first one on 2026-12-24), and the 500 m win rule switched off.
+- **Approved plan:** `docs/three-modes-plan.md`. Next: the Daily win and crash screens, then switch on: `ESCAPE.from` = a Monday, bump `BUILD_ID`,
+  `UPDATE_GOLDEN=1 npm test`, all in one commit. Until the screens exist, an escaped run shows the crash effect and "You flew too low".
+- **Cave pool:** 60 caves = 60 days; warn under 30 (`cavesLeft`, nothing calls it yet). Seeds: only in the live database and in
+  `~/.claude-helper/backups/echo-pup-caves-2026-12-23.sql`. Never in the repo, never printed. More caves: `npm run pool`.
+- **Numbers to compare with (2026-12-23, before the release):** 28 players on proto-8, 17 restarted, 8 kept playing, 0 played on a later day, 54 score rows.
 - **Robots:** labelled at submit and by a job every 5 minutes (`server/bots.ts`).
 - Run `flow-hand`, `flow-bot` and `test:api` one at a time: together they hit the server's request limits and fail falsely.
 

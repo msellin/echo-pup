@@ -7,6 +7,14 @@
 - Bug found: the old name was filled in and Play again posted the run under it without asking.
 - Stats: of 16 players (not the owner, not "Test"), all started in Endless and 1 ever played Daily (64 runs to 2).
 
+## Update 2026-12-23 (three review rounds, every screen 9.0 or more from all five)
+- **Submit:** score, one line (the place it would get, or "Add your name for 10 points"), the name with an x in the field, "Submit score", "Don't submit",
+  one privacy line. While typing: only the score, the field and Submit. "Not you?", "as Mari" and "reached x4" are gone.
+- **Result:** the place is always the big line, with one small line (week race points, who is next, or today's best). No goal line on a new best; under 100
+  points only the next goal. "Keep it on your phone" left this screen: it is on the start screen after five runs, and in My stats.
+- **Help:** three pictures with one line each, "Fewer taps, more points.", then the two caves.
+The steps below are the first version.
+
 ## The flow
 1. **Start:** "Choose your cave": Endless ("New every run, weekly ranking") or Daily cave ("Same cave for all, daily ranking", countdown). A card
    only selects; the filled button below names the chosen cave; a tap elsewhere starts. The same screen shows after a mode switch.

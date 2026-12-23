@@ -2,6 +2,7 @@
 import { play } from './bot';
 import { dailySeed } from '../src/game';
 import { isoWeek } from '../src/boards';
+import { escapeRule } from '../src/escape';
 
 const BASE = process.env.API ?? 'http://localhost:8787';
 let fails = 0;
@@ -251,6 +252,27 @@ const pre = await (await fetch(`${BASE}/api/board?b=${boardName}&score=999999`, 
 check(pre.preview?.rank === 1 && pre.preview.total >= 3, `preview of a huge score: ${JSON.stringify(pre.preview)}`);
 const low = await (await fetch(`${BASE}/api/board?b=${boardName}&score=1`, { headers: { 'x-player': daily[2].player } })).json();
 check(low.preview?.rank === low.preview?.total, `preview of a tiny score is last: ${JSON.stringify(low.preview)}`);
+
+// 16. The finishable Daily cave, only when the switch in src/config.ts is on for today (the server must be built with it).
+if (escapeRule('daily', new Date().toISOString().slice(0, 10))) {
+  const player = id();
+  const t = await ticket('daily', player);
+  // Some pilot in the list gets out of most caves; if none does, say so rather than pass quietly.
+  let run;
+  for (let skill = 1; skill <= 8 && !run; skill++) {
+    const g = play(t.seed, skill, -1, Infinity, (x) => ((x.mode = 'daily'), (x.day = t.day!)));
+    if (g.escaped) run = { ...g.lastRecord!, ticket: t.ticket };
+  }
+  check(!!run, "no test pilot gets out of today's cave: escape not tested");
+  if (run) {
+    await waitFor(run);
+    const short = await post({ player, name: 'Way Out', ticket: t.ticket, run: { ...run, ticks: run.ticks - 120, taps: run.taps.filter((x) => x <= run.ticks - 120) } });
+    check(short.status === 422, `a run that stops before the way out: ${short.status}`);
+    const r = await (await post({ player, name: 'Way Out', ticket: t.ticket, run })).json();
+    check(r.ok && r.score === run.score && r.score > 2500, `escaped daily run: ${JSON.stringify(r)}`);
+  }
+  console.log('api: daily finish tested');
+}
 
 // 10. Rate limits: tickets (60/min) and board reads (120/min) per IP.
 let limited = 0;

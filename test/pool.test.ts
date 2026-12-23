@@ -4,7 +4,7 @@ import { Miniflare } from 'miniflare';
 import { cacheCaves } from '../sim/cavecache';
 import { PROFILES, makePerson, playRun, setSeed } from '../sim/players';
 import { cavesLeft, poolSeed } from '../server/pool';
-import type { Db } from '../server/api';
+import { handle, type Db, type Env } from '../server/api';
 
 let fails = 0;
 const check = (c: boolean, m: string) => {
@@ -27,6 +27,24 @@ async function main() {
   const mf = new Miniflare({ modules: true, script: 'export default {}', d1Databases: ['DB', 'EMPTY'] });
   const db = (await mf.getD1Database('DB')) as unknown as Db;
   const empty = (await mf.getD1Database('EMPTY')) as unknown as Db;
+
+  // Through the real ticket route: the day before the pool starts keeps its own cave, the first pool day gets a pool cave.
+  const mf2 = new Miniflare({ modules: true, script: 'export default {}', d1Databases: ['DB'] });
+  const live = (await mf2.getD1Database('DB')) as unknown as Db;
+  for (const q of statements('server/schema.sql')) await live.prepare(q).run();
+  const daily = async (at: string) => {
+    const env = { DB: live, TICKET_SECRET: 'test' } as unknown as Env;
+    const r = await handle(new Request('http://x/api/ticket?mode=daily', { method: 'POST', headers: { 'x-player': 'abcdefghijklmnopqrstuvwx' } }), env, Date.parse(at));
+    return ((await r.json()) as { seed: number }).seed;
+  };
+  const noPool = await daily('2026-12-24T00:00:05Z'); // empty pool: the old cave
+  await live.prepare('INSERT INTO caves (seed, out_pct, star2_pct, star1_pct, quiet) VALUES (4000000001, 1, 1, 1, 1)').run();
+  const before = await daily('2026-12-23T23:59:50Z');
+  const first = await daily('2026-12-24T00:00:05Z');
+  check(before !== 4000000001 && noPool !== 4000000001 && before !== noPool, 'a day outside the pool got a pool cave');
+  check(first === 4000000001 && (await daily('2026-12-24T22:00:00Z')) === first, `the first pool day: ${first}`);
+  check((await daily('2026-12-25T01:00:00Z')) !== first, 'an empty pool gave a used cave again');
+  await mf2.dispose();
 
   check((await poolSeed(empty, '2030-01-01')) === null, 'missing table: null');
   check((await cavesLeft(empty)) === 0, 'missing table: none left');

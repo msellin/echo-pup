@@ -10,3 +10,6 @@ folder with a `shots/` subfolder.
 - `flow-real.cjs`: an honest autopilot plays to 100+ and submits to a real local server (`npx wrangler dev --port 8787`).
 - `screens.cjs` and `play-names.cjs` use the selectors from before the new screens; flow-real reuses the autopilot of play-names.
 - `board-size.cjs`: the leaderboard keeps one size on every tab (5199 dev server). `flow-bot.cjs`, `flow-hand.cjs`: a bot is labelled, real input never (8787).
+- `play-many.cjs`: our own bots play many whole games (500 by default) with real touch, mouse and key input against a real local server and check every
+  step; one page cheats and must be labelled. Usage is at the top of the file. Run it on a copy of `dist/` (`--assets`), or a rebuild changes the page under it.
+- After `test:api`, wait a minute before the flow checks: it uses up the ticket limit, and runs without a ticket cannot be submitted.

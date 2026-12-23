@@ -67,7 +67,7 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   '10 a day + top-place bonus': '10 päevas + kohaboonus',
   'How points work': 'Kuidas punkte saab',
   '10 points for each day you play.': 'Iga mängupäev annab 10 punkti.',
-  'Top ten each day: up to 20 more, less when few play.': 'Päeva kümme parimat saavad kuni 20 lisapunkti, väheste mängijatega vähem.',
+  'Top ten each day: up to 20 more, less when few play.': 'Päeva kümme parimat saavad kuni 20 lisapunkti. Kui mängijaid on vähe, siis vähem.',
   'Best run this week': 'Nädala parim tulemus',
   'Best run ever': 'Läbi aegade parim tulemus',
   'Last week: {name}, {n} points': 'Eelmine nädal: {name}, {n} punkti',

@@ -8,6 +8,11 @@ after a run. Launched to friends and a gym on 2026-12-22: about 20 players a day
 8 of 14 new players played once and left without submitting. **Daily cave:** the same cave for everyone, new every day, unlimited tries, best run
 counts. **Endless:** a new cave every run. Today's leaderboard: Today (Daily), This week (Endless), All time (Endless).
 
+## Changed while reviewing the real screens (2026-12-23)
+One title, "Leaderboard". The place is always big after submitting. No days in the lists; your own row says what the next place needs ("38 more for 6th").
+The "?" is two lines and leaves the cap of 4 per player beaten to "less when few play". Last week's winner stands at the end of the list. No podium under 600 px.
+My stats: best Daily, best Endless, farthest, days this week, group board, home screen, and "Privacy" to open. The plan below is as first approved.
+
 ## What changes: four things
 **1. A reason to submit.** One line above the name field. Run in the better half (or fewer than 4 players so far): "This would be 7th today". Otherwise:
 "Add your name: 10 points in this week's race" (Daily) or "Save your 300 and try to beat it" (Endless).

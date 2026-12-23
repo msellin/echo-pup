@@ -16,7 +16,8 @@ export interface RunLog {
   longestSilenceS: number;
   maxMult: number;
   avgMult: number; // time-weighted average multiplier: the real 'silence' skill (docs/product.md G4)
-  deathCause: 'ceiling' | 'floor' | 'spike' | 'out';
+  deathCause: 'ceiling' | 'floor' | 'spike' | 'out' | 'escaped'; // 'out' = left the world; 'escaped' = a win, not a death
+  // For an escaped run the four fields below say 'never' / 0 / null: there was no fatal wall.
   fatalWall: 'never' | 'memory' | 'fading' | 'bright';
   fatalBrightness: number; // 0..1 brightness of the fatal wall at impact
   sinceRevealMs: number | null; // time since that wall was last lit
@@ -171,7 +172,8 @@ export function resultsText(): string {
   const open10 = (r: RunLog) => r.pingsFirst10s / Math.max(0.1, Math.min(r.durS, 10));
   const cmp = (label: string, f: (r: RunLog) => number, d = 2) =>
     `${label}: first 3 runs ${median(first.map(f)).toFixed(d)}` + (last.length ? `, last 3 runs ${median(last.map(f)).toFixed(d)}` : ', last 3 runs n/a (<8 runs)');
-  const unseen = runs.filter((r) => r.fatalWall === 'never').length;
+  const crashes = runs.filter((r) => r.deathCause !== 'escaped');
+  const unseen = crashes.filter((r) => r.fatalWall === 'never').length;
   const summary = [
     `Echo Pup playtest results (${BUILD_ID})`,
     `runs this build: ${runs.length} (all builds: ${all.length}), total play: ${Math.round(runs.reduce((s, r) => s + r.durS, 0))} s`,
@@ -181,8 +183,9 @@ export function resultsText(): string {
     cmp('longest silence s', (r) => r.longestSilenceS, 1),
     cmp('max multiplier', (r) => r.maxMult, 0),
     cmp('average multiplier (silence skill)', (r) => r.avgMult ?? 0, 2),
-    `deaths to never-revealed walls: ${unseen}/${runs.length}`,
-    `fatal wall at impact: ${(['bright', 'fading', 'memory', 'never'] as const).map((k) => `${k} ${runs.filter((r) => r.fatalWall === k).length}`).join(', ')}`,
+    ...(runs.length > crashes.length ? [`got out: ${runs.length - crashes.length}/${runs.length}`] : []),
+    `deaths to never-revealed walls: ${unseen}/${crashes.length}`,
+    `fatal wall at impact: ${(['bright', 'fading', 'memory', 'never'] as const).map((k) => `${k} ${crashes.filter((r) => r.fatalWall === k).length}`).join(', ')}`,
   ].join('\n');
   return `${summary}\n\n${JSON.stringify(runs)}`;
 }

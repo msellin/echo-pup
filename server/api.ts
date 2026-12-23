@@ -14,6 +14,7 @@ import { replay } from '../src/replay';
 import { isoWeek, utcDay } from '../src/boards';
 import { cleanName } from '../src/names';
 import { isScript } from './bots';
+import { poolSeed } from './pool';
 import { groupRoute } from './groups';
 import { DayRow, Standing, dailyClosed, daysOfWeek, weekStandings } from './points';
 
@@ -223,6 +224,9 @@ async function nextOf(db: Db, board: string, player: string) {
   return above ? { name: above.name, gap: above.score - me.score + 1 } : null;
 }
 
+/** First UTC day whose Daily cave comes from the pool of checked caves (server/pool.ts); the day before keeps its cave. */
+const POOL_FROM = '2026-12-24';
+
 export const ipOf = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'local';
 
 export async function handle(req: Request, env: Env, now = Date.now()): Promise<Response> {
@@ -244,7 +248,8 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     if (!validPlayer(player)) return json({ error: 'player' }, 400);
     const mode = url.searchParams.get('mode') === 'daily' ? 'daily' : 'endless';
     const day = mode === 'daily' ? utcDay(now) : null;
-    const seed = mode === 'daily' ? await serverDailySeed(day!, env.TICKET_SECRET) : crypto.getRandomValues(new Uint32Array(1))[0];
+    const pooled = mode === 'daily' && day! >= POOL_FROM ? await poolSeed(db, day!) : null;
+    const seed = pooled ?? (mode === 'daily' ? await serverDailySeed(day!, env.TICKET_SECRET) : crypto.getRandomValues(new Uint32Array(1))[0]);
     const t: Ticket = { v: 2, p: player, mode, day, seed, iat: now, nonce: randomNonce(), build: BUILD_ID };
     const ip = await ipHash(req, env.TICKET_SECRET);
     const keepNewest = (col: 'player' | 'ip', n: number) =>

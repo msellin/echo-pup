@@ -47,6 +47,11 @@ check(!caught({ taps: hand }), 'person on the bot connection');
 check(!caught({ ip: 'B' }) && !caught({ ip: null }), 'machine-like rhythm on another connection');
 check(!caught({ score: 8024, ticks: 9000, taps: hand }), 'same score, other length');
 check(!caught({ score: 400 }), 'small score');
+// Every run that gets out of a cave lasts equally long, so there a scripted match needs the same number of taps too.
+const out1 = [{ ip: 'A', score: 3100, durS: 41.7, cause: 'escaped', pings: 150 }];
+const outCand = cand({ score: 3100, ticks: 5004, taps: hand, ip: 'B' });
+check(findBots(out1, [outCand]).length === 1, 'same escaped run under another name');
+check(findBots([{ ...out1[0], pings: 41 }], [outCand]).length === 0, 'a person who got out with the same score as a script');
 // The week race (server/points.ts).
 check(daysOfWeek('2026-W52').join() === '2026-12-21,2026-12-22,2026-12-23,2026-12-24,2026-12-25,2026-12-26,2026-12-27', `days of W52: ${daysOfWeek('2026-W52')}`);
 check(daysOfWeek('2026-W01')[0] === '2025-12-29' && daysOfWeek('2026-W53')[6] === '2027-01-03', 'week days across years');
