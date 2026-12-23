@@ -18,6 +18,9 @@ different levels and caves. The empty space on desktop screens is fine: the simp
 - [ ] **Later, if people finish them:** moths to catch in the caves (no points), five more caves. Not planned: weekly levels, a collecting mode, weekend
       caves, friend duels, badges, daily missions, accounts. Scores: `docs/third-mode-options.md`, `docs/winning-ideas.md`
 
+- [ ] **44 ideas scored (2026-12-23), nothing approved:** `docs/ideas-review.md`. Top: group board after a run + invite 8.6, lights-on crash 8.2, lights-out opening 7.9,
+      CrazyGames 7.7, posts on Show HN / Reddit / itch.io 7.7. Accounts: `docs/accounts-review.md`.
+
 ## 1. First: beginners survive the start
 - [x] **Soft walls in the opening (proto-8, 2026-12-22).** docs/sim-soft-walls.md.
 - [x] **Shorter opening tested with them:** worse for slow learners, so it stays at 1600.
