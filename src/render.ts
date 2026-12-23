@@ -127,6 +127,7 @@ export class Renderer {
   private motesFor: unknown = null;
   private digitW = 0;
   private before: DayLog = dayLog(''); // today's cave as it was when this run started
+  private starFrom = { x: 0, y: 0 }; // where the bat was then, CSS px
   private starAt: number[] = []; // game time each star of this run was flown through
   /** Bottom of the challenge pill (CSS px, 0 when hidden): the title moves down to clear it. */
   titleTop = 0;
@@ -284,7 +285,10 @@ export class Renderer {
     const finish = escapeRule(g.mode, g.day);
     if (g.phase !== 'dead') this.before = finish ? dayLog(g.day) : dayLog('');
     if (this.starAt.length > g.stars) this.starAt = [];
-    while (this.starAt.length < g.stars) this.starAt.push(g.time);
+    while (this.starAt.length < g.stars) {
+      this.starAt.push(g.time);
+      this.starFrom = { x: this.viewW * this.frac * this.scale, y: this.offY + this.iy * this.scale };
+    }
     if (g.escaped) {
       // Out: the bat flies on into the morning and settles above the result card.
       const t = g.time - g.deadAt;
@@ -898,7 +902,6 @@ export class Renderer {
   private warned = false; // "Walls are hard now" was shown this run
   /** One short line under the score: a named place, or the end of the soft walls (only for a player who touched them). */
   private noteStars = 0;
-  private noteLight = false;
   private note(g: Game): string {
     if (g.px < this.noteX) {
       this.warned = false;
@@ -914,15 +917,12 @@ export class Renderer {
       this.noteStars = g.stars;
       if (g.stars === 1 || g.stars === 2) s = tr(g.stars === 1 ? 'First star!' : 'Second star!');
     }
-    if (g.daylight !== this.noteLight) {
-      this.noteLight = g.daylight;
-      if (g.daylight) s = tr('Daylight ahead!');
-    }
     this.noteX = g.px;
     if (s) {
       this.noteText = s;
       this.noteAt = g.time;
     }
+    if (g.daylight) return tr('Daylight ahead!'); // stays until the bat is out
     return g.time - this.noteAt < 1.6 ? this.noteText : '';
   }
   /** A soft wall was touched: the wall lights up around the bat, and two words say what to do. */
@@ -964,16 +964,21 @@ export class Renderer {
 
     // Daily mode: a small chip top right (not magenta: that is the rock colour). Under BEST when that shows there.
     const bestTopRight = g.phase !== 'run' && g.best.score > 0;
+    const big = W >= 1000 && H >= 700 ? 1.4 : 1; // big screens: the multiplier and the line under it
     if (g.phase === 'run' && escapeRule(g.mode, g.day) && this.camX + this.viewW > ESCAPE.m * 20 - 100) {
       // Against the morning sky the numbers need a dark plate.
       ctx.fillStyle = 'rgba(0,8,12,.72)';
-      this.rr(W / 2 - 92, top - 8, 184, (portrait || W < 600 ? 34 : 40) + 66, 12);
+      const small = portrait || W < 600;
+      if (small) this.rr(W / 2 - 92, top - 8, right + 8 - (W / 2 - 92), 98, 12); // one plate for the score and the stars
+      else this.rr(W / 2 - 110 * big, top - 8, 220 * big, 54 + 56 * big, 12);
       ctx.fill();
-      this.rr(right - 104, top - 6, 110, 62, 12);
-      ctx.fill();
+      if (!small) {
+        this.rr(right - 104, top - 8, 112, 64, 12);
+        ctx.fill();
+      }
     }
     if (g.mode === 'daily' && g.phase === 'run') this.chip(tr('DAILY {d}', { d: g.day.slice(5) }), right, bestTopRight ? top + 22 : top);
-    if (escapeRule(g.mode, g.day) && g.phase === 'run') drawStarCount(ctx, right, top + 30, Math.max(this.before.stars, g.stars), g.stars > this.before.stars ? g.time - (this.starAt[g.stars - 1] ?? -9) : 9, this.calm);
+    if (escapeRule(g.mode, g.day) && g.phase === 'run') drawStarCount(ctx, right, top + 30, Math.max(this.before.stars, g.stars), g.stars > this.before.stars ? { i: g.stars - 1, t: g.time - this.starAt[g.stars - 1], ...this.starFrom } : null, this.calm);
 
     if (g.phase === 'ready') {
       if (this.attract && this.wordmark) this.drawTitle(g, top);
@@ -996,8 +1001,13 @@ export class Renderer {
     let hudBottom = top;
     if (g.phase === 'run') {
       this.number(score, W / 2, top, sPx, COL.hud, true);
+      ctx.save();
+      ctx.translate(W / 2, pillY);
+      ctx.scale(big, big);
+      ctx.translate(-W / 2, -pillY);
       this.drawMultPill(g, W / 2, pillY);
-      hudBottom = pillY + 22;
+      ctx.restore();
+      hudBottom = pillY + 22 * big;
       let label = '';
       let col = '#B8C2CA';
       if (beating) {
@@ -1010,8 +1020,12 @@ export class Renderer {
         col = COL.hud;
       }
       if (label) {
-        this.label(label, W / 2, hudBottom + 6, col);
-        hudBottom += 24;
+        ctx.save();
+        ctx.translate(W / 2, hudBottom + 6);
+        ctx.scale(big, big);
+        this.label(label, 0, 0, col);
+        ctx.restore();
+        hudBottom += 24 * big;
       }
       // A rise is also shown beside the bat, where the eyes are.
       const since = g.time - g.multChangedAt;

@@ -228,7 +228,7 @@ async function nextOf(db: Db, board: string, player: string) {
 }
 
 /** First UTC day whose Daily cave comes from the pool of checked caves (server/pool.ts); the day before keeps its cave. */
-const POOL_FROM = '2026-12-24';
+const POOL_FROM = ESCAPE.from < '2026-12-24' ? ESCAPE.from : '2026-12-24'; // earlier only in our own tests
 
 export const ipOf = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'local';
 

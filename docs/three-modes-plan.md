@@ -6,7 +6,9 @@ only simplifies as they asked and was not scored again. All agree that the rest 
 **In one line each:** Daily = get out of today's cave. Way home = ten caves, one after another, to an ending. Endless = how far can you get. Each answers a different wish; only one has a date.
 
 ## 1. Daily cave (built first, released alone)
-*Built, rules only (2026-12-23), switched off until `ESCAPE.from` in src/config.ts: the win at 500 m, the 2,500 bonus, the server check, the star and daylight events (src/escape.ts). No new screens yet. At release set the date to
+*Built (2026-12-23), rules and screens, switched off until `ESCAPE.from` in src/config.ts. Rules: src/escape.ts. Drawing (stars, daylight, the flight out): src/finishview.ts. Cards: `fillFinish` in src/deathpanel.ts. What this device did each day: src/days.ts.
+As built, different from the text below: "Submit score" and Share (win) or Endless (crash) are the two small buttons, "Way home" comes later; the week row shows only on screens over 640 px high; the first win can be submitted too; the goal line is one gap ("148 points to a quiet flight. Fewer taps!");
+a run in this cave never opens the submit screen by itself; a tap beside the card is ignored after a win and while a new best of 100+ is not submitted. A quiet flight = 85% of the cave's `quiet` + 2,500, sent with the ticket. At release set the date to
 the Monday, bump `BUILD_ID` and refresh the golden runs (`UPDATE_GOLDEN=1 npm test`) in the same commit.*
 - **Ends as a win at 500 m** (42 s): the cave lights up, the bat flies into daylight, "You made it out!". Daylight starts to show from about 420 m. No choice and no crash afterwards. A fixed bonus of 2,500 points, so getting out always beats a crash.
 - **Three stars** at 200 m, 350 m and the way out, flown through in the cave with a chime. On launch evening about 80%, 63% and 36% of 22 players got that far, without practising one cave. **A small mark** shows where today's best try ended, until the player gets out.

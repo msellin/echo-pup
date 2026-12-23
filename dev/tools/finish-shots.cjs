@@ -1,6 +1,5 @@
 // The Daily cave with a way out: stars, daylight, the flight out, the win and crash cards, at 5 sizes, with a fake server.
-// Build into a folder with the switch on, serve it, then:
-//   PING_ESCAPE_FROM=2026-01-01 npm run build && cp -r dist <folder> && npm run build && npx http-server-like on port 8790
+// Needs a build with the switch on, served on port 8790 (dev/tools/README.md), then:
 //   node dev/tools/finish-shots.cjs <folder for pictures> [en|et] [WxH] [port 8790]
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(__dirname + '/play-names.cjs', 'utf8');

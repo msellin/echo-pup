@@ -12,4 +12,7 @@ folder with a `shots/` subfolder.
 - `board-size.cjs`: the leaderboard keeps one size on every tab (5199 dev server). `flow-bot.cjs`, `flow-hand.cjs`: a bot is labelled, real input never (8787).
 - `play-many.cjs`: our own bots play many whole games (500 by default) with real touch, mouse and key input against a real local server and check every
   step; one page cheats and must be labelled. Usage is at the top of the file. Run it on a copy of `dist/` (`--assets`), or a rebuild changes the page under it.
+- `finish-shots.cjs`: the Daily cave with a way out: 20 pictures at 5 sizes with a fake server, plus layout checks. Needs a build with the switch on:
+  `PING_ESCAPE_FROM=2026-01-01 npm run build`, copy `dist/` to a folder, `npm run build` again, then serve that folder on port 8790.
+  `play-many.cjs` with `out` as the last argument plays that build (server: `npx wrangler dev ... --define "__ESCAPE_FROM__:'2026-01-01'"`).
 - After `test:api`, wait a minute before the flow checks: it uses up the ticket limit, and runs without a ticket cannot be submitted.

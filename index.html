@@ -227,17 +227,18 @@
       #dp .stars .new { animation: starIn 420ms var(--ease-out) both; } #dp .stars .new:nth-child(2) { animation-delay: 140ms; } #dp .stars .new:nth-child(3) { animation-delay: 280ms; }
       @keyframes starIn { from { transform: scale(.2) rotate(-40deg); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } }
       #dp .card.won { border-color: #FFE27A; box-shadow: 0 0 28px rgba(255,226,122,.35), 0 10px 40px rgba(0,0,0,.5); } #dp .card.won .score { color: #fff; text-shadow: none; }
-      #dp .fin .score { font-size: 44px; } #dp .fin .top { min-height: 0; } #dp .fin .cause { display: none; } #dp .card.fin.sent .why { display: grid; }
+      #dp .fin .score { font-size: 44px; } #dp .fin .top { min-height: 0; } #dp .fin .cause { display: none; } #dp .card.fin.sent:not(.won) .why { display: grid; }
       #dp .card[data-screen="submit"] .stars, #dp .card[data-screen="submit"] .wonhead { display: none; }
       @media (max-height: 640px) { #dp .week { display: none !important; } #dp .fin .stars .ico { width: 32px; height: 32px; } #dp .fin .score { font-size: 36px; } }
       #dp .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 2px; } #dp .week div { display: grid; justify-items: center; gap: 3px; font: 600 14px/1.2 var(--font-display); color: #A9B4BC; white-space: nowrap; }
       #dp .week svg { width: 34px; height: 30px; } #dp .week path { fill: #10191E; stroke: #56636C; stroke-width: 1.5; } #dp .week .st { fill: none; stroke: none; }
-      #dp .week .played path { stroke: var(--cyan); } #dp .week .out path { stroke: #FFE27A; } #dp .week .out .st { fill: #FFE27A; stroke: none; } #dp .week .quiet path { fill: #FFE27A; } #dp .week .quiet .st { fill: #3A2A00; }
+      #dp .week .played path { stroke: var(--cyan); } #dp .week .played .st { fill: var(--cyan); stroke: none; } #dp .week .out path { stroke: #C9A94E; } #dp .week .out .st { fill: #C9A94E; stroke: none; } #dp .week .quiet svg { filter: drop-shadow(0 0 5px rgba(255,226,122,.7)); } #dp .week .quiet path { fill: #FFE27A; stroke: #FFE27A; } #dp .week .quiet .st { fill: #3A2A00; }
       #dp .week .today { color: #000; } #dp .week .today span { padding: 0 7px; border-radius: 999px; background: #fff; }
       #dp .week p { grid-column: 1 / 8; margin-top: 3px; font: 600 15px/1.2 var(--font-display); color: #C3CDD4; }
       #dp .row2 .save { flex-direction: column; gap: 1px; height: 54px; } #dp .save b { font: inherit; line-height: 1.1; } #dp .save small { font: 600 14px/1.1 var(--font-display); color: #C3CDD4; white-space: nowrap; }
       #dp .fin .row2 button { height: 54px; } #dp .fin.best .save { border: 2px solid var(--green); } #dp .fin.best .save small { color: var(--green); }
-      #dp .card.won .where { display: none; } #dp .fin .newbest { white-space: nowrap; }
+      #dp .card.won .where { display: none; } #dp .fin .newbest { white-space: nowrap; } #dp .newbest.gold { color: #FFE27A; background: rgba(255,226,122,.14); }
+      #dp .fin .status.ok { cursor: pointer; pointer-events: auto; } #dp .fin .status.ok::after { content: '›'; font: 700 26px/1 var(--font-display); color: var(--green); }
       #dp .cause { font: 600 var(--fs-16)/1.2 var(--font-display); color: var(--dim); }
       #dp .ctx { font: 600 var(--fs-16)/1.3 var(--font-display); }
       #dp .ctx.good { color: var(--green); }
@@ -295,7 +296,7 @@
       @media (max-height: 500px) and (orientation: portrait) { #dp .card { gap: 6px; padding: 8px 12px 10px; } #dp .info { gap: 4px; } #dp .score { font-size: 38px; } #dp .top { min-height: 0; } #dp .cause { display: none; } #dp .status { min-height: 50px; padding: 4px 10px; } #dp .status.ok span { font-size: 22px; } #dp .acts { gap: 6px; } #dp .again { height: 52px; } #dp .row2 button { height: 44px; } #dp form { gap: 6px; margin: 2px 0 0; } #dp input { height: 46px; } #dp .send { min-height: 54px; margin-top: 2px; } #dp .decline { height: 44px; margin-top: 0; } #dp .newbest { padding: 3px 10px; } #dp .row3 { margin-bottom: -4px; } }
       /* Short landscape: what happened on the left, what to do on the right. */
       @media (max-height: 520px) and (orientation: landscape) {
-        #dp .card.won .top { display: none; } #dp .wonhead { font-size: 22px; } #dp .card.fin.sent .why { display: none; } #dp .card.fin .newbest { font-size: 13px; padding: 4px 8px; white-space: nowrap; } #dp .fin .info { gap: 5px; }
+        #dp .card.fin { box-shadow: 0 0 20px rgba(0,0,0,.8); } #dp .card.won .top { display: none; } #dp .wonhead { font-size: 22px; } #dp .card.fin.sent:not(.won) .why { display: none; } #dp .card.fin .newbest { font-size: 13px; padding: 4px 8px; white-space: nowrap; } #dp .fin .info { gap: 5px; }
         #dp .card { width: min(620px, calc(100vw - 16px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto; gap: 8px 16px; padding: 14px; }
         #dp .info { min-width: 0; justify-content: center; } #dp .card[data-screen="result"] .info { min-height: 0; } #dp .card[data-screen="submit"] .info { grid-row: 1 / 3; } #dp form, #dp .acts { grid-column: 2; grid-row: 1 / 3; } #dp .status { grid-column: 1; grid-row: 2; }
         #dp .score { font-size: 60px; } #dp .status.ok span { font-size: 22px; } #dp input { height: 46px; } #dp form { gap: 6px; margin: 0; } #dp .acts { justify-content: center; } #dp .send { min-height: 58px; } #dp .decline { height: 44px; margin-top: 2px; }

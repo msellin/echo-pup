@@ -1,16 +1,18 @@
 // Our own bots play many whole games through the real page and a real local server, with trusted touch, mouse and key input, and
 // check every step: start, crash, submit or not, place, leaderboard, play again, switch mode. One page cheats with made-up taps.
 // npx wrangler dev --port 8788 --persist-to <folder> (after schema.sql on that folder), then:
-// node dev/tools/play-many.cjs <folder for pictures> [games 500] [pages 12] [port 8788]
+// node dev/tools/play-many.cjs <folder for pictures> [games 500] [pages 12] [port 8788] [out]
+// 'out': the Daily cave has a way out (page built with PING_ESCAPE_FROM, server run with --define __ESCAPE_FROM__): longer flights,
+// and the stars, the win card and its buttons are checked too.
 const fs = require('fs');
 const src = fs.readFileSync(__dirname + '/play-names.cjs', 'utf8');
 const exe = eval('(()=>{' + src.slice(src.indexOf('const fs='), src.indexOf('(async()=>')).replace(/;\s*$/, '') + ';return exe})()');
 const { chromium } = require('/Users/margussellin/www/codename/node_modules/playwright-core');
-const [out, G = 500, P = 12, PORT = 8788] = process.argv.slice(2);
+const [out, G = 500, P = 12, PORT = 8788, OUT = ''] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const KINDS = [[390, 844, 'touch', 'en'], [320, 568, 'touch', 'et'], [1440, 900, 'mouse', 'en'], [568, 320, 'touch', 'et'], [1440, 900, 'keyboard', 'et'], [320, 460, 'touch', 'en']];
 const NAMES = ['Mari', 'Jaan', 'Kertu', 'Rasmus', 'Liisa', 'Tõnu', 'Anna', 'Oskar', 'Grete', 'Karl', 'Robi', 'Maarja', 'Siim', 'Eva'];
-const S = { games: 0, daily: 0, endless: 0, submitted: 0, declined: 0, short: 0, emptyName: 0, boards: 0, again: 0, switched: 0, bot: 0, best: 0, secs: 0 }, faults = {}, times = [];
+const S = { games: 0, daily: 0, endless: 0, submitted: 0, declined: 0, short: 0, emptyName: 0, boards: 0, again: 0, switched: 0, bot: 0, wins: 0, stars: [0, 0, 0, 0], quiet: 0, best: 0, secs: 0 }, faults = {}, times = [];
 const fault = (k, d) => { (faults[k] ??= []).push(d); console.log('FAULT', k, d); };
 const t0 = Date.now();
 (async () => {
@@ -36,12 +38,12 @@ const t0 = Date.now();
         if (from === 'start') await press(`#mode [data-mode=${mode}]`); else { await press('#dp .again'); S.again++; }
         await p.waitForFunction(() => __ping.phase === 'run', null, { timeout: 20000 });
         const m = await p.evaluate(() => __ping.mode); if (m !== mode) fault('wrong mode', `${m} instead of ${mode}`);
-        const until = Math.random() < 0.25 ? 2 + Math.random() * 3 : 6 + Math.random() * 16; // seconds this bot tries to stay alive
+        const until = OUT && mode === 'daily' && Math.random() < 0.7 ? 60 : Math.random() < 0.25 ? 2 + Math.random() * 3 : 6 + Math.random() * 16; // seconds this bot tries to stay alive
         const g = await p.evaluate(([until, cheat]) => new Promise((res) => {
           const g = window.__ping, t0 = performance.now(); let last = 0;
           const tap = () => (cheat ? document.querySelector('#c').dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true })) : window.realTap());
           const f = () => {
-            const t = performance.now(); if (g.phase === 'dead') return res({ score: Math.floor(g.score), m: Math.floor(g.px / 20), s: (t - t0) / 1000 });
+            const t = performance.now(); if (g.phase === 'dead') return res({ esc: g.escaped, stars: g.stars, score: Math.floor(g.score), m: Math.floor(g.px / 20), s: (t - t0) / 1000 });
             if (t - t0 > 90000) return res(null);
             const X = g.px + 45; let c = -1e9, fl = 1e9;
             for (const s of g.cave.segs) { if (s.maxX < g.px - 20 || s.minX > X + 40) continue; const hi = Math.max(s.y1, s.y2), lo = Math.min(s.y1, s.y2); if (s.kind === 'ceiling' || (s.kind === 'spike' && s.feat.top)) c = Math.max(c, hi); else fl = Math.min(fl, lo); }
@@ -51,11 +53,19 @@ const t0 = Date.now();
         }), [until, cheat]);
         if (!g) { fault('run never ended', id); break; }
         S.games++; S[mode]++; S.best = Math.max(S.best, g.score); S.secs += g.s; times.push(g.s);
-        await p.waitForSelector('#dp.open'); await p.waitForTimeout(1300);
+        await p.waitForSelector('#dp.open'); await p.waitForTimeout(1300); const fin = OUT && mode === 'daily';
+        if (fin) {
+          S.stars[g.stars]++; if (g.esc) S.wins++;
+          const f = await p.evaluate(() => ({ won: !!document.querySelector('#dp .card.won'), fin: !!document.querySelector('#dp .card.fin'), line: document.querySelector('#dp .ctx').textContent, on: document.querySelectorAll('#dp .stars .on').length, saved: JSON.parse(localStorage.getItem('ping.caves.v1')), day: __ping.day, quiet: __ping.quiet }));
+          if (f.won !== g.esc || !f.fin) fault('wrong card in the Daily cave', JSON.stringify(f)); if (!f.line) fault('no goal line', id); if (g.esc !== (g.m >= 500)) fault('out at the wrong place', g.m);
+          if (f.on !== f.saved.days[f.day].stars || f.on < g.stars) fault('wrong stars', JSON.stringify([f.on, g.stars])); if (!f.quiet) fault('no quiet score from the server', id); else if (g.esc && g.score >= f.quiet) S.quiet++;
+          await shot(g.esc ? 'win' : 'crash-' + g.stars);
+        } else if (OUT && (await p.evaluate(() => !!document.querySelector('#dp .card.fin')))) fault('Daily card in Endless', id);
         const scr = await p.evaluate(() => ({ s: document.querySelector('#dp .card').dataset.screen, score: Number(document.querySelector('#dp .score').textContent.replace(/\D/g, '')), out: (() => { const q = document.querySelector('#dp .card').getBoundingClientRect(); return q.top < -1 || q.bottom > innerHeight + 1 || q.left < -1 || q.right > innerWidth + 1; })() }));
         if (scr.score !== g.score) fault('shown score differs', `${scr.score} vs ${g.score}`);
         if (scr.out) fault('card outside the screen', id + ' ' + scr.s);
-        if (scr.s !== (g.score >= 100 ? 'submit' : 'result')) fault('wrong screen after a crash', `${scr.s} at ${g.score}`);
+        if (scr.s !== (g.score >= 100 && !fin ? 'submit' : 'result')) fault('wrong screen after a crash', `${scr.s} at ${g.score}`);
+        if (fin && g.score >= 100 && Math.random() < 0.6) { await press('#dp .save'); await p.waitForTimeout(700); scr.s = 'submit'; if ((await p.evaluate(() => document.querySelector('#dp .card').dataset.screen)) !== 'submit') fault('Submit score did not open the form', id); }
         if (scr.s === 'result') { S.short++; await shot('crash-short'); }
         else if (!cheat && Math.random() < 0.2) { await shot('submit'); await press('#dp .decline'); S.declined++; await p.waitForTimeout(700); /* taps are ignored for 0.5 s here, on purpose */ await shot('not-submitted'); if ((await p.evaluate(() => document.querySelector('#dp .card').dataset.screen)) !== 'result') fault("Don't submit did not close the form", id); }
         else {
@@ -76,7 +86,7 @@ const t0 = Date.now();
             }
           }
         }
-        if (!cheat && Math.random() < 0.3) {
+        if (!cheat && Math.random() < 0.3 && (await p.locator('#dp .board').isVisible())) {
           S.boards++; await press('#dp .board'); await p.waitForTimeout(700); await shot('board');
           const tab = mode === 'daily' ? 'daily' : 'week'; await press(`#lb .sw [data-mode=${mode}]`); await press(`#lb .tabs [data-tab=${tab}]`); await p.waitForTimeout(500);
           const order = await p.evaluate(() => { const v = [...document.querySelectorAll('#lb li:not(.gap):not(.bot)')].map((e) => Number((e.innerText.match(/(\d+)\s*$/) || [])[1])).filter((x) => !Number.isNaN(x)); return v; });
@@ -85,7 +95,7 @@ const t0 = Date.now();
           await press('#lb .mine'); await p.waitForTimeout(250); await shot('my-stats'); await press('#lb .close'); await p.waitForTimeout(250);
         }
         from = 'again';
-        if (Math.random() < 0.15) { S.switched++; await press('#dp .other'); await p.waitForTimeout(900); await shot('start-returning'); if ((await p.evaluate(() => __ping.phase)) !== 'ready') fault('switch did not go to the start screen', id); mode = mode === 'daily' ? 'endless' : 'daily'; from = 'start'; }
+        if (Math.random() < 0.15 && (await p.locator('#dp .other').isVisible())) { S.switched++; await press('#dp .other'); await p.waitForTimeout(900); await shot('start-returning'); if ((await p.evaluate(() => __ping.phase)) !== 'ready') fault('switch did not go to the start screen', id); mode = mode === 'daily' ? 'endless' : 'daily'; from = 'start'; }
       } catch (e) { fault('stuck', `${id} game ${n}: ${e.message.split('\n')[0]} ${(e.message.match(/locator\('.*?'\)/) || [''])[0]}`); await p.screenshot({ path: `${out}/STUCK-${i}-${n}.png` }).catch(() => {}); await p.goto(`http://localhost:${PORT}/?lang=${lang}`).catch(() => {}); await p.waitForTimeout(1500); from = 'start'; }
     }
     await ctx.close();

@@ -64,9 +64,9 @@ export function drawDaylight(v: View, g: Game) {
   const ceil = list('ceiling');
   const floor = list('floor');
   if (!ceil.length || !floor.length) return;
-  const strong = g.escaped ? 0.95 : 0.72;
+  const strong = 0.96; // the same colour as the sky beside it (drawOutside), so the mouth has no edge
   const gr = ctx.createLinearGradient(EXIT - GLOW, 0, EXIT, 0);
-  for (const u of [0, 0.25, 0.5, 0.7, 0.85, 1]) gr.addColorStop(u, `rgba(255,205,138,${(strong * Math.pow(u, 2.4)).toFixed(3)})`);
+  for (const u of [0, 0.25, 0.5, 0.7, 0.85, 1]) gr.addColorStop(u, `rgba(255,226,176,${(strong * (Math.pow(u, 4) * 0.8 + u * 0.2)).toFixed(3)})`);
   ctx.globalAlpha = 1;
   ctx.fillStyle = gr;
   ctx.beginPath();
@@ -154,12 +154,17 @@ export function drawOutside(v: View, g: Game) {
     ctx.closePath();
     ctx.fill();
   }
+  const haze = ctx.createLinearGradient(EXIT, 0, EXIT + 190, 0);
+  haze.addColorStop(0, 'rgba(245,217,169,1)');
+  haze.addColorStop(1, 'rgba(245,217,169,0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(EXIT, top - 20, 190, low - top + 40);
   ctx.restore();
   // The glow in the mouth: brightest where the cave ends, so there is no seam between the light and the sky.
   const my = (c + f) / 2;
   const glow = ctx.createRadialGradient(EXIT, my, 0, EXIT, my, 260);
-  glow.addColorStop(0, 'rgba(255,240,205,0.95)');
-  glow.addColorStop(0.35, 'rgba(255,226,170,0.6)');
+  glow.addColorStop(0, 'rgba(255,240,205,0.8)');
+  glow.addColorStop(0.35, 'rgba(255,226,170,0.4)');
   glow.addColorStop(1, 'rgba(255,214,150,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(EXIT - 260, my - 260, 520, 520);
@@ -212,9 +217,7 @@ export function drawMarks(v: View, g: Game, before: { stars: number; m: number; 
         ctx.lineWidth = 3 / scale;
         ctx.beginPath();
         ctx.arc(0, 0, 14 + (v.calm ? 0 : 50 * (1 - (1 - u) * (1 - u))), 0, Math.PI * 2);
-        ctx.stroke();
-        starPath(ctx, 14 + (v.calm ? 0 : 8 * u));
-        ctx.fill();
+        ctx.stroke(); // the star itself flies to the counter (drawStarCount)
       }
     } else {
       const old = before.stars > i;
@@ -233,6 +236,11 @@ export function drawMarks(v: View, g: Game, before: { stars: number; m: number; 
         ctx.lineWidth = 12;
         ctx.stroke();
         ctx.globalAlpha = 1;
+        if (m === ESCAPE.m) {
+          ctx.strokeStyle = '#2A1C00'; // dark edge: this one hangs in the light
+          ctx.lineWidth = 5;
+          ctx.stroke();
+        }
         ctx.fillStyle = STAR;
         ctx.fill();
       }
@@ -261,11 +269,13 @@ export function drawBigStars(ctx: CanvasRenderingContext2D, x: number, y: number
   }
 }
 
-/** Three small stars for the corner of the screen (CSS px), right-aligned at x. */
-export function drawStarCount(ctx: CanvasRenderingContext2D, x: number, y: number, n: number, sinceNew: number, calm: boolean) {
+/** Three small stars for the corner of the screen (CSS px), right-aligned at x. `flying`: the newest one and where it came from. */
+export function drawStarCount(ctx: CanvasRenderingContext2D, x: number, y: number, n: number, flying: { i: number; t: number; x: number; y: number } | null, calm: boolean) {
+  const FLY = 0.45;
+  const fly = flying && !calm && flying.t < FLY ? flying : null;
   for (let i = 0; i < 3; i++) {
-    const on = i < n;
-    const pop = on && i === n - 1 && !calm ? 1 + 0.7 * Math.pow(1 - clamp(sinceNew / 0.35, 0, 1), 2) : 1;
+    const on = i < n && fly?.i !== i;
+    const pop = on && flying?.i === i && !calm ? 1 + 0.7 * Math.pow(1 - clamp((flying.t - FLY) / 0.3, 0, 1), 2) : 1;
     ctx.save();
     ctx.translate(x - 9 - (2 - i) * 22, y + 9);
     starPath(ctx, 8 * pop);
@@ -277,4 +287,13 @@ export function drawStarCount(ctx: CanvasRenderingContext2D, x: number, y: numbe
     ctx.stroke();
     ctx.restore();
   }
+  if (!fly) return;
+  // The star just flown through, on its way up here.
+  const u = Math.pow(fly.t / FLY, 1.6);
+  ctx.save();
+  ctx.translate(fly.x + (x - 9 - (2 - fly.i) * 22 - fly.x) * u, fly.y + (y + 9 - fly.y) * u);
+  starPath(ctx, 16 - 8 * u);
+  ctx.fillStyle = STAR;
+  ctx.fill();
+  ctx.restore();
 }

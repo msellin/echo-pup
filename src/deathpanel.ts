@@ -86,7 +86,8 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     'pointerdown',
     () => {
       const now = performance.now();
-      pressOk = settledIn() && now - lastPress > CALM_MS;
+      // Quick tapping holds the buttons back, but never for more than two seconds.
+      pressOk = settledIn() && (now - lastPress > CALM_MS || game.time - game.deadAt >= game.endLockS() + 2);
       lastPress = now;
     },
     true,
@@ -111,6 +112,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     lb.decline();
   });
   late.addEventListener('click', () => lb.reopen());
+  statusEl.addEventListener('click', () => fin && lb.status().kind === 'sent' && hooks.board());
   save.addEventListener('click', (e) => allowed(e) && lb.reopen());
 
   /** A new best of a cave with a way out that is not submitted yet: a stray tap must not throw it away. */
@@ -178,15 +180,20 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     if (won) {
       const q = game.quiet;
       if (q !== null && score >= q) return tr('Quiet flight! Cave mastered.');
-      if (q !== null && !today.quiet && !hooks.firstWin()) return tr('{n} points to a quiet flight. Fewer taps!', { n: q - score });
+      if (q !== null && !today.quiet && !hooks.firstWin()) return today.score > score ? tr('Best today {b}: {n}\u00a0points to a quiet flight', { b: today.score, n: q - today.score }) : tr('{n}\u00a0points to a quiet flight. Fewer taps!', { n: q - score });
       return today.score > score ? tr('Your best today: {n}', { n: today.score }) : tr('Fewer taps, more points.');
     }
-    if (today.out) return tr('Out today. Your best: {n}', { n: today.score });
+    if (today.out) return tr('Your best today: {n}', { n: today.score });
     const m = metres(game.px);
     const next = today.stars < 2 ? STAR_M[today.stars] : ESCAPE.m;
     return tr(['{n} m to your first star', '{n} m to your second star'][today.stars] ?? '{n} m to the way out', { n: Math.max(1, next - m) });
   }
-  const CAVE = '<svg viewBox="0 0 34 30" aria-hidden="true"><path d="M3 27C3 12 9 4 17 4s14 8 14 23z"/><path class="st" d="M17 11l1.9 4 4.4.6-3.2 3 .8 4.4-3.9-2.1-3.9 2.1.8-4.4-3.2-3 4.4-.6z"/></svg>';
+  /** One cave of the week row: a big star when out, else the stars earned that day. */
+  const cave = (n: number, big: boolean) => {
+    const star = (x: number, k: number) => `<path class="st" transform="translate(${x} ${big ? 17 : 19}) scale(${k})" d="M0-7l2.1 4.5 4.9.6-3.6 3.4.9 4.9L0 4-4.3 6.4l.9-4.9L-7-1.9l4.9-.6z"/>`;
+    const stars = big ? star(17, 1.05) : n === 1 ? star(17, 0.65) : n === 2 ? star(12, 0.65) + star(22, 0.65) : '';
+    return `<svg viewBox="0 0 34 30" aria-hidden="true"><path d="M3 27C3 12 9 4 17 4s14 8 14 23z"/>${stars}</svg>`;
+  };
   function fillWeek() {
     const today = game.day; // a run over midnight still shows its own cave
     const days = weekDays(today);
@@ -196,7 +203,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
       .map((d, i) => {
         const l = dayLog(d);
         const cls = [l.m && 'played', l.out && 'out', l.quiet && 'quiet', d === today && 'today'].filter(Boolean).join(' ');
-        return `<div class="${cls}">${CAVE}<span>${letters[i]}</span></div>`;
+        return `<div class="${cls}">${cave(l.out ? 1 : l.stars, l.out)}<span>${letters[i]}</span></div>`;
       })
       .join('') + `<p>${tr('Next cave in {n} h', { n: hours })}</p>`;
     weekEl.setAttribute('aria-label', tr('Caves finished this week: {n}', { n: days.filter((d) => dayLog(d).out).length }));
@@ -214,6 +221,13 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     topEl.hidden = won && bestChip.hidden;
     shareBtn.hidden = fin && !won;
     againText.textContent = tr(!fin ? 'Play again' : !won ? 'Try again' : dayLog(game.day).quiet ? 'Play again' : 'Fly it quieter');
+    // A crash after getting out: the gold stars are from earlier today.
+    const earlier = fin && !won && dayLog(game.day).out;
+    bestChip.classList.toggle('gold', earlier);
+    if (earlier) {
+      bestChip.textContent = tr('Out today');
+      bestChip.hidden = false;
+    }
     if (!fin) return;
     const got = dayLog(game.day).stars;
     starsEl.innerHTML = [0, 1, 2].map((i) => `<span class="${i < got ? 'on' : ''}${i < game.stars ? ' new' : ''}">${ICON.star}</span>`).join('');

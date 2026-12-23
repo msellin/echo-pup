@@ -1,7 +1,9 @@
 # State on 2026-12-23 (read this first)
 - **Released 2026-12-23:** start screen, week race, My stats, visit counter, checked Daily caves (first one on 2026-12-24), and the 500 m win rule switched off.
-- **Approved plan:** `docs/three-modes-plan.md`. Next: the Daily win and crash screens, then switch on: `ESCAPE.from` = a Monday, bump `BUILD_ID`,
-  `UPDATE_GOLDEN=1 npm test`, all in one commit. Until the screens exist, an escaped run shows the crash effect and "You flew too low".
+- **Approved plan:** `docs/three-modes-plan.md`. The Daily win and crash screens are built (off). Next, switch on: `ESCAPE.from` = a Monday, bump `BUILD_ID`,
+  `UPDATE_GOLDEN=1 npm test`, all in one commit.
+- **Flood limits (server/quota.ts, 2026-12-23):** per connection and day 3,000 game starts, 1,000 page visits, 60 different players on the lists. Table `quota`
+  (migration 0005; `npm run deploy` also creates it).
 - **Cave pool:** 60 caves = 60 days; warn under 30 (`cavesLeft`, nothing calls it yet). Seeds: only in the live database and in
   `~/.claude-helper/backups/echo-pup-caves-2026-12-23.sql`. Never in the repo, never printed. More caves: `npm run pool`.
 - **Numbers to compare with (2026-12-23, before the release):** 28 players on proto-8, 17 restarted, 8 kept playing, 0 played on a later day, 54 score rows.
