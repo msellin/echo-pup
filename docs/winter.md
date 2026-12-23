@@ -1,10 +1,10 @@
 # The holiday layer (winter 2026)
 
 Drawing only: nothing in flight, score, replay or server changes. `src/season.ts` holds the dates, colours, hat, snow,
-trees and lamp count. On from 24 December 2026 to 6 January 2027 (UTC days, like the caves), then off by itself, also in
+trees and lamp count. On from 23 December 2026 to 6 January 2027 (UTC days, like the caves), then off by itself, also in
 the itch.io copy.
 
-- **Lamps:** each Daily cave day flown = 1 lamp, each star of that day = 1 more; counted from `days.ts` (keeps 14 days,
+- **Lamps:** each Daily cave day flown = 1 lamp, each star of that day = 1 more; counted from `days.ts` (keeps 16 days,
   so a season may not be longer). 12 lamps finish the tree and light its star.
 - **Where:** hill behind the card after a win (`finishview.ts`), strip on the crash card (`deathpanel.ts`, `.xtree` in
   `index.html`), Share poster (`sharecard.ts`), hat on the title bat and after a win (`render.ts`), never in flight.

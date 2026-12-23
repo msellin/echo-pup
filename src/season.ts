@@ -4,8 +4,8 @@ import { dayLog } from './days';
 import { clamp } from './config';
 import { t as tr } from './i18n';
 
-const FROM = '2026-12-24';
-const UNTIL = '2027-01-06'; // the last day, included. days.ts keeps 14 days: not longer than that.
+const FROM = '2026-12-23';
+const UNTIL = '2027-01-06'; // the last day, included. days.ts keeps 16 days: not longer than that.
 export const LAMPS = 12; // a finished tree
 
 const now = new Date().toISOString().slice(0, 10); // UTC, like the caves, so every flight in the season has its lamp
@@ -14,7 +14,7 @@ export const season = now >= FROM && now <= UNTIL;
 /** Tomorrow's cave still has lamps for this tree. */
 export const lampsTomorrow = () => season && now < UNTIL && lamps() < LAMPS;
 
-const DAYS = Array.from({ length: 14 }, (_, i) => new Date(Date.parse(`${FROM}T00:00:00Z`) + i * 864e5).toISOString().slice(0, 10)).filter((d) => d <= UNTIL);
+const DAYS = Array.from({ length: 16 }, (_, i) => new Date(Date.parse(`${FROM}T00:00:00Z`) + i * 864e5).toISOString().slice(0, 10)).filter((d) => d <= UNTIL);
 /** Lamps on this player's tree: one for each day flown, one more for each star of that day. */
 export const lamps = () => (season ? DAYS.reduce((n, d) => n + (dayLog(d).m > 0 ? 1 + dayLog(d).stars : 0), 0) : 0);
 

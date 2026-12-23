@@ -20,8 +20,8 @@
 
 ## Winter layer (2026-12-23)
 
-Hat, snow, winter scene, lamp tree, friend's tree in the challenge link, winter poster: `docs/winter.md`. Switches itself
-on 24 December and off after 6 January. The Endless leaderboard no longer says "no run on this board yet". Next: the
+Hat, snow, winter scene, lamp tree, friend's tree in the challenge link, winter poster: `docs/winter.md`. On since
+23 December, switches itself off after 6 January. The Endless leaderboard no longer says "no run on this board yet". Next: the
 group board with a one-tap invite before 10 January.
 
 ## 2026-12-23 (afternoon): way home, share poster, media package

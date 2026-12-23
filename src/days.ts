@@ -39,7 +39,7 @@ export function addToDay(day: string, run: DayLog) {
     out: was.out || run.out,
     quiet: was.quiet || run.quiet,
   };
-  const days = Object.fromEntries(Object.entries({ ...s.days, [day]: now }).sort().slice(-14));
+  const days = Object.fromEntries(Object.entries({ ...s.days, [day]: now }).sort().slice(-16));
   mem = { days, out: s.out + Number(now.out && !was.out), quiet: s.quiet + Number(now.quiet && !was.quiet) };
   write(KEY, mem);
 }
