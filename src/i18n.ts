@@ -111,7 +111,7 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   Farthest: 'Pikim lend',
   'Days this week': 'Mängupäevi sel nädalal',
   '{n} m': '{n} m',
-  'Play stats are sent to help improve the game: when and how long you played, score, taps, what you hit, touch or mouse, your leaderboard name and random IDs.': 'Kogume mängu parandamiseks mängustatistikat: millal ja kui kaua mängisid, tulemus, puudutused, mille vastu lendasid, puude või hiir, sinu nimi edetabelis ja juhuslikud ID-d.',
+  'Play stats are sent to help improve the game: when and how long you played, score, taps, what you hit, touch or mouse, how smoothly the game ran, errors, the type of device, your leaderboard name and random IDs.': 'Kogume mängu parandamiseks mängustatistikat: millal ja kui kaua mängisid, tulemus, puudutused, mille vastu lendasid, puude või hiir, kui sujuvalt mäng töötas, vead, seadme tüüp, sinu nimi edetabelis ja juhuslikud ID-d.',
   Privacy: 'Privaatsus',
   // Submit and after
   'Add your name for 10 points': 'Lisa nimi ja saad 10 punkti',

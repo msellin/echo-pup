@@ -4,7 +4,7 @@
 import { utcDay } from '../src/boards';
 import type { Db } from './api';
 
-export const DAILY = { ticket: 3000, visit: 1000 };
+export const DAILY = { ticket: 3000, visit: 1000, error: 50 };
 
 /** Count one action; false when this connection has used up its day. */
 export async function spend(db: Db, ip: string, kind: keyof typeof DAILY, now: number): Promise<boolean> {

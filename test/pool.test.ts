@@ -73,6 +73,15 @@ async function main() {
   const had = await rows();
   check((await ticket(pid(1), t0 + 200_000)).status === 429 && (await rows()) === had, 'game starts over the daily limit still write');
   check((await ticket(pid(1), t0 + 864e5)).status === 200, 'the next day starts fresh');
+  // Errors from players' devices: the same one is counted, junk is refused, a flood stops at the daily limit.
+  const oops = async (b: unknown, from = ip) => (await handle(new Request('http://x/api/error', { method: 'POST', headers: from, body: typeof b === 'string' ? b : JSON.stringify(b) }), env, t0)).status;
+  const err = { msg: 'x is undefined', place: 'at f (page:1:2)', on: 'android-fb', build: 'proto-9' };
+  check((await oops(err)) === 200 && (await oops(err)) === 200, 'error report refused');
+  const row = await live.prepare('SELECT COUNT(*) AS rows, SUM(n) AS n FROM errors').first<{ rows: number; n: number }>();
+  check(row!.rows === 1 && row!.n === 2, `the same error twice: ${JSON.stringify(row)}`);
+  check((await oops('{')) === 400 && (await oops({ msg: 'a' })) === 400 && (await oops('null')) === 400, 'junk error report accepted');
+  await live.prepare("UPDATE quota SET n = 50 WHERE kind = 'error'").run();
+  check((await oops(err)) === 429, 'error flood not stopped');
   // A cave with a way out: a skipped best run can still be sent some tries later, but tickets cannot be piled up without end.
   (ESCAPE as { from: string }).from = '2026-12-28';
   const t1 = Date.parse('2026-12-28T08:00:00Z');

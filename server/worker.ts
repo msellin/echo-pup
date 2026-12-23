@@ -3,6 +3,7 @@
 // Public address: echopup.pages.dev, a thin Pages project (edge/pages) that forwards here, so this Worker's secret
 // (which seeds the daily cave), database and limits stay as they were. The old workers.dev addresses move pages there;
 // their /api keeps working for open tabs and older builds.
+import { cleanErrors } from './errors';
 import { Env, handle } from './api';
 import { sweepBots } from './bots';
 import { cleanQuota } from './quota';
@@ -35,6 +36,6 @@ export default {
   },
   /** Every 5 minutes: label scores made by a script. */
   async scheduled(_event: unknown, env: Env): Promise<void> {
-    await Promise.all([sweepBots(env.DB), cleanQuota(env.DB)]);
+    await Promise.all([sweepBots(env.DB), cleanQuota(env.DB), cleanErrors(env.DB)]);
   },
 };

@@ -15,6 +15,8 @@ import { prefetchTicket } from './net';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
 import { telemetry, telemetryOn, visit } from './telemetry';
+import { frameTook, watchErrors } from './health';
+import { API } from './net';
 import { addToDay } from './days';
 import { escapeRule } from './escape';
 import { challengeTarget, groupsOpen, setupGroups, shareRun } from './groups';
@@ -60,6 +62,7 @@ game.onRestart = () => {
 };
 void initPortal();
 visit.open();
+if (telemetryOn) watchErrors(API!);
 addEventListener('pagehide', () => telemetry.onHide());
 document.addEventListener('visibilitychange', () => document.hidden && telemetry.onHide());
 game.onNewBest = () => sfx.newBest();
@@ -246,6 +249,7 @@ let acc = 0;
 let last = performance.now();
 function frame(now: number) {
   requestAnimationFrame(frame); // first, so one drawing error can never stop the loop
+  if (game.phase === 'run' && !game.paused) frameTook(now - last);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   // First-run rescue (docs/sim-opening-rescue.md): a brand-new player's first run, before their second tap, slows the

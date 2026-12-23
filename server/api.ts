@@ -15,6 +15,7 @@ import { replay } from '../src/replay';
 import { isoWeek, utcDay } from '../src/boards';
 import { cleanName } from '../src/names';
 import { isScript } from './bots';
+import { saveError } from './errors';
 import { poolCave } from './pool';
 import { spend } from './quota';
 import { groupRoute } from './groups';
@@ -400,6 +401,18 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
       .bind(utcDay(now), 1 - ran, ran)
       .run();
     return json({ ok: true });
+  }
+  if (url.pathname === '/api/error' && req.method === 'POST') {
+    if (env.RUN_LIMIT && !(await env.RUN_LIMIT.limit({ key: ipOf(req) })).success) return json({ error: 'slow down' }, 429);
+    const text = await req.text();
+    if (text.length > 2000) return json({ error: 'too large' }, 413);
+    if (!(await spend(db, await ipHash(req, env.TICKET_SECRET), 'error', now))) return json({ error: 'slow down' }, 429);
+    try {
+      return (await saveError(db, JSON.parse(text), now)) ? json({ ok: true }) : json({ error: 'error' }, 400);
+    } catch (e) {
+      if (e instanceof SyntaxError) return json({ error: 'bad json' }, 400);
+      throw e;
+    }
   }
   if (url.pathname === '/api/run' && req.method === 'POST') {
     // Anonymous playtest stats. Sent as text/plain so sendBeacon works cross-origin (itch.io) without a preflight.

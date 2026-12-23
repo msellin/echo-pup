@@ -1,4 +1,5 @@
 // npm test: nickname rules, ISO week labels, group week points.
+import { cleanError, deviceKind } from '../src/health';
 import { cleanGroupName, cleanName } from '../src/names';
 import { weekDays, weekPoints } from '../server/groups';
 import { isoWeek } from '../src/boards';
@@ -52,6 +53,12 @@ const out1 = [{ ip: 'A', score: 3100, durS: 41.7, cause: 'escaped', tapSum: (JSO
 const outCand = cand({ score: 3100, ticks: 5004, taps: hand, ip: 'B' });
 check(findBots(out1, [outCand]).length === 1, 'same escaped run under another name');
 check(findBots([{ ...out1[0], tapSum: out1[0].tapSum + 1 }], [outCand]).length === 0, 'a person who got out with the same score as a script');
+// Reports from players' devices (src/health.ts).
+const UA = 'Mozilla/5.0 (Linux; Android 14; SM-S911B; wv) Chrome/140 Mobile Safari/537.36';
+check(deviceKind(UA, 5) === 'android' && deviceKind(UA + ' [FB_IAB/FB4A;FBAV/500]', 5) === 'android-fb', 'device kind: android');
+check(deviceKind('Mozilla/5.0 (Macintosh; Intel Mac OS X)', 5) === 'ios' && deviceKind('Mozilla/5.0 (Macintosh; Intel Mac OS X)', 0) === 'mac', 'device kind: iPad and Mac');
+check(cleanError('at f (https://echopup.pages.dev/g/SECRET?x=1:12:34)\n next', 160) === 'at f (page:12:34) next', `link left in an error: ${cleanError('at f (https://echopup.pages.dev/g/SECRET?x=1:12:34)\n next', 160)}`);
+check(!cleanError('failed: https://a.b/c/SECRET', 160).includes('SECRET'), 'link left in an error message');
 // The week race (server/points.ts).
 check(daysOfWeek('2026-W52').join() === '2026-12-21,2026-12-22,2026-12-23,2026-12-24,2026-12-25,2026-12-26,2026-12-27', `days of W52: ${daysOfWeek('2026-W52')}`);
 check(daysOfWeek('2026-W01')[0] === '2025-12-29' && daysOfWeek('2026-W53')[6] === '2027-01-03', 'week days across years');
