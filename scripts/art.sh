@@ -18,4 +18,6 @@ cover-1920x1080 1920 1080 title
 cover-800x1200 800 1200 title
 cover-800x800 800 800 title
 poki-tile-800 800 800 plain
+press/itch-cover-630x500 630 500 title
+press/youtube-thumb-1280x720 1280 720 share
 LIST
