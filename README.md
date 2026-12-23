@@ -118,7 +118,7 @@ title screen says so. Leaderboard names show up in the report if the player set 
   one transaction. A database error leaves the ticket unspent (503, the game retries). The same player re-sending
   after a lost reply gets the success again.
 - **Tickets are bound to a player** and recorded when issued. Only the newest 3 open tickets per player (10 in a Daily cave with a way out) and 64 per IP (200)
-  (per mode) stay valid; at most 1,000 scores from 60 different players, 3,000 game starts and
+  (per mode) stay valid; at most 1,000 scores from 200 different players, 3,000 game starts and
   1,000 page visits per IP per day (`server/quota.ts`). The daily cave's seed is keyed with the server secret, so
   it can't be solved before the day starts, and the daily board closes at midnight UTC.
 - **Known limit:** offline solving of a held ticket after waiting out its run length stays possible. Review the top of

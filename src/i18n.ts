@@ -4,6 +4,9 @@
 declare const __PORTAL__: string;
 
 export const HAS_LANGS = __PORTAL__ === '';
+/** Offer Estonian: the ET button and following the browser's language. Off for now (owner 2026-12-23, sharing in an English group);
+ *  true brings both back. Links with ?lang=et and players who chose Estonian earlier keep it, with the button back to English. */
+const OFFER_ET = false;
 const KEY = 'ping.lang';
 
 const ET: Record<string, string> = __PORTAL__ === '' ? {
@@ -291,7 +294,7 @@ function pick(): 'en' | 'et' {
   }
   const link = new URLSearchParams(location.search).get('lang');
   if (link === 'et' || link === 'en') return link;
-  return (navigator.languages?.[0] ?? navigator.language ?? '').toLowerCase().startsWith('et') ? 'et' : 'en';
+  return OFFER_ET && (navigator.languages?.[0] ?? navigator.language ?? '').toLowerCase().startsWith('et') ? 'et' : 'en';
 }
 export const LANG = pick();
 
@@ -317,7 +320,7 @@ export function nth(n: number) {
 export function translatePage() {
   document.documentElement.lang = LANG;
   const btn = document.getElementById('lang') as HTMLButtonElement | null;
-  if (!HAS_LANGS || !btn) return btn?.remove();
+  if (!HAS_LANGS || !btn || (!OFFER_ET && LANG === 'en')) return btn?.remove();
   btn.innerHTML = LANG === 'et' ? '<span class="short">EN</span><span class="long">English</span>' : '<span class="short">ET</span><span class="long">Eesti</span>';
   btn.setAttribute('aria-label', LANG === 'et' ? 'In English' : 'Eesti keeles');
   btn.addEventListener('pointerdown', (e) => e.stopPropagation());

@@ -6,7 +6,7 @@ import { cacheCaves } from '../sim/cavecache';
 import { PROFILES, makePerson, playRun, setSeed } from '../sim/players';
 import { cavesLeft, poolCave } from '../server/pool';
 import { ESCAPE } from '../src/config';
-import { handle, type Db, type Env } from '../server/api';
+import { PLAYERS_PER_IP_DAY, handle, type Db, type Env } from '../server/api';
 
 const poolSeed = async (d: Db, day: string) => (await poolCave(d, day))?.seed ?? null;
 let fails = 0;
@@ -60,8 +60,12 @@ async function main() {
     return (await handle(new Request('http://x/api/score', { method: 'POST', headers: from, body }), env, now + 60_000)).status;
   };
   const got: number[] = [];
-  for (let i = 0; i < 63; i++) got.push(await send(pid(i), t0 + i * 1000));
-  check(got.slice(0, 60).every((s) => s === 200) && got.slice(60).every((s) => s === 429), `players from one connection: ${got.join(' ')}`);
+  // All but the last three places taken already, written directly: 200 real submits are slow.
+  const hash = (await (async () => { await send(pid(0), t0); return live.prepare('SELECT ip FROM issued WHERE used_by = ?').bind(pid(0)).first<{ ip: string }>(); })())!.ip;
+  const max = PLAYERS_PER_IP_DAY;
+  for (let i = 1; i < max - 3; i++) await live.prepare("INSERT INTO issued (nonce, player, ip, mode, at, used_at, used_by) VALUES (?,?,?,'endless',?,?,?)").bind(`flood${i}`, pid(i), hash, t0, t0, pid(i)).run();
+  for (let i = max - 3; i < max + 3; i++) got.push(await send(pid(i), t0 + 5000 + i * 400));
+  check(got.join() === '200,200,200,429,429,429', `players from one connection: ${got.join(' ')}`);
   check((await send(pid(5), t0 + 100_000)) === 200, 'a player already on the list was refused');
   check((await send(pid(900), t0 + 100_000, { 'cf-connecting-ip': '10.1.1.1' })) === 200, 'another connection was refused');
   await live.prepare("UPDATE quota SET n = 3000 WHERE kind = 'ticket'").run();

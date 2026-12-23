@@ -452,6 +452,7 @@ export class Game {
       dist: Math.round(this.px),
       score,
       pings: this.pings,
+      tapSum: this.taps.reduce((a, t) => a + t, 0),
       pps: +(this.pings / Math.max(dur, 0.1)).toFixed(2),
       pingsFirst10s: this.pingsFirst10s,
       longestSilenceS: +this.longestSilence.toFixed(2),

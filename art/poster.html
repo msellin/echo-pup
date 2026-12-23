@@ -106,7 +106,7 @@ function draw() {
   if (wide) {
     const tx = W * 0.725;
     text('ECHO', tx, H * (share ? 0.335 : 0.4), 164 * U, '#00F5FF', 700, 8 * U, 34 * U); text('PUP', tx, H * (share ? 0.555 : 0.62), 164 * U, '#00F5FF', 700, 8 * U, 34 * U);
-    if (share) { text('Tap to fly. Ping to see.', tx, H * 0.7, 34 * U, '#FFFFFF', 600, 0.5 * U); }
+    if (share) { text('Tap to fly. Ping to see.', tx, H * 0.7, 36 * U, '#FFFFFF', 600, 0.5 * U); text('A new cave every day', tx, H * 0.79, 36 * U, '#FFF04D', 700, 0.5 * U); }
   } else {
     if (tall) { text('ECHO', W / 2, H * 0.105, 160 * U, '#00F5FF', 700, 9 * U, 34 * U); text('PUP', W / 2, H * 0.245, 160 * U, '#00F5FF', 700, 9 * U, 34 * U); }
     else { text('ECHO PUP', W / 2, H * (share ? 0.115 : 0.14), 104 * U, '#00F5FF', 700, 5 * U, 30 * U); if (share) text('Tap to fly. Ping to see.', W / 2, H * 0.215, 32 * U, '#FFFFFF', 600, 0.5 * U); }

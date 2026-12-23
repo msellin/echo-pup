@@ -11,6 +11,7 @@ export interface RunLog {
   dist: number;
   score: number;
   pings: number;
+  tapSum?: number; // all tap steps added up: tells whether two runs are the same one (server/bots.ts)
   pps: number;
   pingsFirst10s: number;
   longestSilenceS: number;

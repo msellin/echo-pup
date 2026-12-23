@@ -18,6 +18,7 @@ const t0 = Date.now();
 (async () => {
   const b = await chromium.launch({ executablePath: exe, headless: true });
   let left = Number(G);
+  const skips = {}; // Daily runs with a way out that were not submitted: the best one goes with the next Submit
   const bests = {}; // player's best per board, as the server should show it
   await Promise.all(Array.from({ length: Number(P) }, async (_, i) => {
     const [w, h, how, lang] = KINDS[i % KINDS.length], cheat = i === Number(P) - 1, name = cheat ? 'Robi' : NAMES[i % NAMES.length], id = `${w}x${h}-${lang}`;
@@ -66,8 +67,8 @@ const t0 = Date.now();
         if (scr.out) fault('card outside the screen', id + ' ' + scr.s);
         if (scr.s !== (g.score >= 100 && !fin ? 'submit' : 'result')) fault('wrong screen after a crash', `${scr.s} at ${g.score}`);
         if (fin && g.score >= 100 && Math.random() < 0.6) { await press('#dp .save'); await p.waitForTimeout(700); scr.s = 'submit'; if ((await p.evaluate(() => document.querySelector('#dp .card').dataset.screen)) !== 'submit') fault('Submit score did not open the form', id); }
-        if (scr.s === 'result') { S.short++; await shot('crash-short'); }
-        else if (!cheat && Math.random() < 0.2) { await shot('submit'); await press('#dp .decline'); S.declined++; await p.waitForTimeout(700); /* taps are ignored for 0.5 s here, on purpose */ await shot('not-submitted'); if ((await p.evaluate(() => document.querySelector('#dp .card').dataset.screen)) !== 'result') fault("Don't submit did not close the form", id); }
+        if (scr.s === 'result') { S.short++; if (fin) (skips[i] ??= []).push(g.score); await shot('crash-short'); }
+        else if (!cheat && Math.random() < 0.2) { await shot('submit'); await press('#dp .decline'); S.declined++; if (fin) (skips[i] ??= []).push(g.score); await p.waitForTimeout(700); /* taps are ignored for 0.5 s here, on purpose */ await shot('not-submitted'); if ((await p.evaluate(() => document.querySelector('#dp .card').dataset.screen)) !== 'result') fault("Don't submit did not close the form", id); }
         else {
           const field = p.locator('#dpname'); await shot('submit');
           if (Math.random() < 0.1) { S.emptyName++; reply = null; await field.fill(''); await press('#dp .send'); await p.waitForTimeout(400); await shot('no-name'); if (reply) fault('sent without a name', id); }
@@ -75,12 +76,13 @@ const t0 = Date.now();
           reply = null; await press('#dp .send'); for (let k = 0; k < 150 && !reply; k++) await p.waitForTimeout(100); await p.waitForTimeout(500);
           if (!reply) fault('no answer to a submit', id);
           else if (reply.status === 200) {
-            S.submitted++; if (reply.body.score !== g.score) fault('server score differs', `${reply.body.score} vs ${g.score}`);
+            S.submitted++; const skipped = fin ? Math.max(0, ...(skips[i] ?? [])) : 0, sent = Math.max(g.score, skipped); if (fin) skips[i] = []; // a better run of today that was not submitted goes instead
+            if (reply.body.score !== sent) fault('server score differs', `${reply.body.score} vs ${g.score}`);
             const st = await p.evaluate(() => document.querySelector('#dp .status').innerText.replace(/\n/g, ' '));
             if (cheat) { S.bot++; if (!reply.body.bot) fault('cheat not labelled', g.score); }
             else {
               if (reply.body.bot) fault('real input called a bot', `${id} ${how} ${g.score}`);
-              for (const [board, r] of Object.entries(reply.body.ranks)) { const k = i + '|' + board; bests[k] = Math.max(bests[k] ?? 0, g.score); if (!r) fault('no place', board); else if (r.score !== bests[k]) fault('best on the board is wrong', `${board} ${r.score} vs ${bests[k]}`); }
+              for (const [board, r] of Object.entries(reply.body.ranks)) { const k = i + '|' + board; bests[k] = Math.max(bests[k] ?? 0, sent); if (!r) fault('no place', board); else if (r.score !== bests[k]) fault('best on the board is wrong', `${board} ${r.score} vs ${bests[k]}`); }
               if (!st.includes(name)) fault('name missing after submit', st);
               await shot(mode === 'daily' ? 'sent-daily' : 'sent-endless');
             }
@@ -96,7 +98,7 @@ const t0 = Date.now();
         }
         from = 'again';
         if (Math.random() < 0.15 && (await p.locator('#dp .other').isVisible())) { S.switched++; await press('#dp .other'); await p.waitForTimeout(900); await shot('start-returning'); if ((await p.evaluate(() => __ping.phase)) !== 'ready') fault('switch did not go to the start screen', id); mode = mode === 'daily' ? 'endless' : 'daily'; from = 'start'; }
-      } catch (e) { fault('stuck', `${id} game ${n}: ${e.message.split('\n')[0]} ${(e.message.match(/locator\('.*?'\)/) || [''])[0]}`); await p.screenshot({ path: `${out}/STUCK-${i}-${n}.png` }).catch(() => {}); await p.goto(`http://localhost:${PORT}/?lang=${lang}`).catch(() => {}); await p.waitForTimeout(1500); from = 'start'; }
+      } catch (e) { fault('stuck', `${id} game ${n}: ${e.message.split('\n')[0]} ${(e.message.match(/locator\('.*?'\)/) || [''])[0]}`); await p.screenshot({ path: `${out}/STUCK-${i}-${n}.png` }).catch(() => {}); skips[i] = []; await p.goto(`http://localhost:${PORT}/?lang=${lang}`).catch(() => {}); await p.waitForTimeout(1500); from = 'start'; }
     }
     await ctx.close();
   }));

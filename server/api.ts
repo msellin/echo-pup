@@ -54,7 +54,7 @@ const OPEN_PER_IP = 64; // per mode; a gym or office shares one IP (owner 2026-1
 // best run can still be sent some tries later (src/leaderboard.ts `skipped`).
 const OPEN_ESCAPE = { player: 10, ip: 200 };
 const SCORES_PER_IP_DAY = 1000; // shared Wi-Fi: ~30 players x ~30 runs
-const PLAYERS_PER_IP_DAY = 60; // different players from one connection: a loop with a new id each time can add no more rows
+export const PLAYERS_PER_IP_DAY = 200; // different players from one connection (mobile operators put many phones behind one): a loop with a new id each time can add no more rows
 const RUNLOG_PER_IP_DAY = 400;
 const DAY_MS = 864e5;
 const MAX_BODY = 100_000;
