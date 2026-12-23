@@ -237,6 +237,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
   // --- The run on the death panel ----------------------------------------------------------------------------------
   let deaths = 0;
   let waiting: RunRecord | null = null; // the run on the death panel, while it is not submitted
+  let skipped: RunRecord | null = null; // today's best run in a cave with a way out that was not submitted: Submit sends it if it beats the one on the card
   let sending: Promise<SubmitResult> | null = null;
   let screen: 'submit' | 'result' = 'result';
   let status: RunStatus = { kind: 'off' };
@@ -330,8 +331,9 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
     reopen() {
       if (waiting) screen = 'submit';
     },
-    /** A new run or another mode: a run that was not submitted is gone. */
+    /** A new run or another mode: a run that was not submitted is gone (but see `skipped`). */
     discard() {
+      if (waiting && escapeRule(waiting.mode, waiting.day) && (skipped?.day !== waiting.day || waiting.score > skipped!.score)) skipped = waiting;
       waiting = null;
     },
     /** The start screen appeared: refresh today's place. */
@@ -358,8 +360,11 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
       waiting = null;
       const id = deaths;
       toResult({ kind: 'sending', name });
-      sending = submit(rec);
+      const better = skipped && skipped.day === rec.day && skipped.mode === rec.mode && skipped.score > rec.score ? skipped : null;
+      // The better run's ticket may be too old by now: then the run on the card counts.
+      sending = better ? submit(better).then((r) => (r.error === 'expired' || r.error === 'ticket used' ? submit(rec) : r)) : submit(rec);
       return sending.then((r) => {
+        if (r.ok) skipped = null;
         if (r.ok && !r.bot) {
           markSubmitted();
           void askToday();

@@ -5,6 +5,7 @@ import { Miniflare } from 'miniflare';
 import { cacheCaves } from '../sim/cavecache';
 import { PROFILES, makePerson, playRun, setSeed } from '../sim/players';
 import { cavesLeft, poolCave } from '../server/pool';
+import { ESCAPE } from '../src/config';
 import { handle, type Db, type Env } from '../server/api';
 
 const poolSeed = async (d: Db, day: string) => (await poolCave(d, day))?.seed ?? null;
@@ -68,6 +69,19 @@ async function main() {
   const had = await rows();
   check((await ticket(pid(1), t0 + 200_000)).status === 429 && (await rows()) === had, 'game starts over the daily limit still write');
   check((await ticket(pid(1), t0 + 864e5)).status === 200, 'the next day starts fresh');
+  // A cave with a way out: a skipped best run can still be sent some tries later, but tickets cannot be piled up without end.
+  (ESCAPE as { from: string }).from = '2026-12-28';
+  const t1 = Date.parse('2026-12-28T08:00:00Z');
+  const cave = async (id: string, now: number) =>
+    (await (await handle(new Request('http://x/api/ticket?mode=daily', { method: 'POST', headers: { 'x-player': id } }), env, now)).json()) as { ticket: string; seed: number; day: string };
+  for (const [n, more, want] of [[1, 9, 200], [2, 10, 410]]) {
+    const id = pid(7000 + n);
+    const t = await cave(id, t1);
+    const run = { ...play(t.seed, 2, -1, 180).lastRecord!, mode: 'daily', day: t.day, ticket: t.ticket };
+    for (let i = 0; i < more; i++) await cave(id, t1 + 1000 * (i + 1));
+    const got = await handle(new Request('http://x/api/score', { method: 'POST', body: JSON.stringify({ player: id, name: 'Later', ticket: t.ticket, run }) }), env, t1 + 60_000);
+    check(got.status === want, `a run sent ${more} tickets later: ${got.status} ${await got.text()}`);
+  }
   await mf2.dispose();
 
   check((await poolSeed(empty, '2030-01-01')) === null, 'missing table: null');

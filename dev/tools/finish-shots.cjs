@@ -12,7 +12,7 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref
 (async () => {
   const b = await chromium.launch({ executablePath: exe, headless: true });
   await Promise.all(sizes.map(async ([w, h]) => {
-    const n = `${w}x${h}-${lang}`, phone = w < 1000, errs = []; let best = 0, sent = 0;
+    const n = `${w}x${h}-${lang}`, phone = w < 1000, errs = []; let best = 0, sent = 0, last = 0;
     const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone })).newPage(); p.setDefaultTimeout(8000);
     p.on('pageerror', (e) => errs.push(e.message));
     const day = new Date().toISOString().slice(0, 10);
@@ -21,7 +21,7 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref
     await p.route('**/api/**', (r) => {
       const u = new URL(r.request().url()), send = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
       if (u.pathname === '/api/ticket') { const m = u.searchParams.get('mode'); return send({ ticket: Buffer.from(JSON.stringify({ p: 'x'.repeat(20) })).toString('base64') + '.' + Math.random(), seed: 7, day: m === 'daily' ? day : null, quiet: m === 'daily' ? 3870 : undefined, build: 'proto-8' }); }
-      if (u.pathname === '/api/score') { const s = (best = Math.max(best, r.request().postDataJSON().run.score)); return send({ ok: true, ranks: { ['daily:' + day]: { score: s, total: 12, rank: 3 } }, next: { name: 'Jaanika', gap: 38 }, points: { total: 70, added: !sent++ } }); }
+      if (u.pathname === '/api/score') { const s = (best = Math.max(best, (last = r.request().postDataJSON().run.score))); return send({ ok: true, ranks: { ['daily:' + day]: { score: s, total: 12, rank: 3 } }, next: { name: lang === 'et' ? 'Maximilian-Aleksander' : 'Jaanika', gap: 38 }, points: { total: 70, added: !sent++ } }); }
       if (u.pathname === '/api/board') return send({ top: [], bots: [], me: sent ? { rank: 3, score: best, total: 12, tag: 'ab' } : null });
       return send({ ok: true });
     });
@@ -58,7 +58,7 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref
     if (await p.evaluate(() => __ping.phase !== 'dead')) errs.push('a tap skipped the win');
     await p.waitForTimeout(1900); await s('14-win-first'); await check('win first');
     await run('#dp .again'); await to(497, 1210); await p.waitForFunction(() => __ping.escaped); await p.waitForTimeout(3200); await s('15-win-second'); await check('win second');
-    await press('#dp .save'); await p.waitForTimeout(600); await press('#dp .send'); await p.waitForTimeout(900); await s('16-win-saved'); await check('win saved');
+    await press('#dp .save'); await p.waitForTimeout(600); await press('#dp .send'); await p.waitForTimeout(900); await s('16-win-saved'); await check('win saved'); if (last < 3800) errs.push('the skipped better run was not sent: ' + last);
     await run('#dp .again'); await to(497, 1500); await p.waitForFunction(() => __ping.escaped); await p.waitForTimeout(3200); await s('17-win-quiet'); await check('win quiet');
     await run('#dp .again'); await to(255, 700); await crash(); await s('18-crash-after-win'); await check('crash after win');
     await press('#dp .other'); await p.waitForTimeout(800); await s('19-start-after-win');

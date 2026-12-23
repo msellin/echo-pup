@@ -40,14 +40,14 @@ const t0 = Date.now();
         const m = await p.evaluate(() => __ping.mode); if (m !== mode) fault('wrong mode', `${m} instead of ${mode}`);
         const until = OUT && mode === 'daily' && Math.random() < 0.7 ? 60 : Math.random() < 0.25 ? 2 + Math.random() * 3 : 6 + Math.random() * 16; // seconds this bot tries to stay alive
         const g = await p.evaluate(([until, cheat]) => new Promise((res) => {
-          const g = window.__ping, t0 = performance.now(); let last = 0;
+          const g = window.__ping, t0 = performance.now(); let last = 0, aim = 0.12; // a new aim after every tap: no two bots fly the same run (that is what a script looks like)
           const tap = () => (cheat ? document.querySelector('#c').dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true })) : window.realTap());
           const f = () => {
             const t = performance.now(); if (g.phase === 'dead') return res({ esc: g.escaped, stars: g.stars, score: Math.floor(g.score), m: Math.floor(g.px / 20), s: (t - t0) / 1000 });
             if (t - t0 > 90000) return res(null);
             const X = g.px + 45; let c = -1e9, fl = 1e9;
             for (const s of g.cave.segs) { if (s.maxX < g.px - 20 || s.minX > X + 40) continue; const hi = Math.max(s.y1, s.y2), lo = Math.min(s.y1, s.y2); if (s.kind === 'ceiling' || (s.kind === 'spike' && s.feat.top)) c = Math.max(c, hi); else fl = Math.min(fl, lo); }
-            if ((t - t0) / 1000 < until && g.py > (c + fl) / 2 + (fl - c) * 0.12 && g.vy > -40 && t - last > 140) { last = t; tap(); }
+            if ((t - t0) / 1000 < until && g.py > (c + fl) / 2 + (fl - c) * aim && g.vy > -40 && t - last > 140) { last = t; aim = 0.06 + Math.random() * 0.12; tap(); }
             requestAnimationFrame(f);
           }; f();
         }), [until, cheat]);

@@ -50,6 +50,9 @@ export interface Env {
 const TICKET_TTL_MS = 24 * 3600 * 1000;
 const OPEN_PER_PLAYER = 3; // per mode: the run being played, the next one fetched ahead, one spare (second tab)
 const OPEN_PER_IP = 64; // per mode; a gym or office shares one IP (owner 2026-12-22: 8 dropped honest scores from ~5 phones)
+// The Daily cave with a way out: everyone has the same cave, so nobody can pick an easy one by collecting tickets, and a skipped
+// best run can still be sent some tries later (src/leaderboard.ts `skipped`).
+const OPEN_ESCAPE = { player: 10, ip: 200 };
 const SCORES_PER_IP_DAY = 1000; // shared Wi-Fi: ~30 players x ~30 runs
 const PLAYERS_PER_IP_DAY = 60; // different players from one connection: a loop with a new id each time can add no more rows
 const RUNLOG_PER_IP_DAY = 400;
@@ -265,8 +268,8 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
         .bind(col === 'player' ? player : ip, mode, col === 'player' ? player : ip, mode);
     await db.batch([
       db.prepare('INSERT INTO issued (nonce, player, ip, mode, at) VALUES (?,?,?,?,?)').bind(t.nonce, player, ip, mode, now),
-      keepNewest('player', OPEN_PER_PLAYER),
-      keepNewest('ip', OPEN_PER_IP),
+      keepNewest('player', escapeRule(mode, day) ? OPEN_ESCAPE.player : OPEN_PER_PLAYER),
+      keepNewest('ip', escapeRule(mode, day) ? OPEN_ESCAPE.ip : OPEN_PER_IP),
     ]);
     if (Math.random() < 0.01) await db.prepare('DELETE FROM issued WHERE at < ?').bind(now - 3 * TICKET_TTL_MS).run();
     // The score that makes a flight through this cave a quiet one (docs/three-modes-plan.md, section 1).
