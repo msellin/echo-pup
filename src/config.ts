@@ -66,7 +66,7 @@ export const CFG = {
 };
 export type Cfg = typeof CFG;
 
-export const BUILD_ID = 'proto-8';
+export const BUILD_ID = 'proto-9';
 
 /** The finishable Daily cave (docs/three-modes-plan.md §1; the rule itself is in src/escape.ts). Game and server both
  *  read this. `from` is the first UTC day with the rule: set it to the release Monday, and bump BUILD_ID in the same

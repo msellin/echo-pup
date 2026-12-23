@@ -1,7 +1,7 @@
 // npm test: recorded runs must replay to the exact same death step and score; tampered runs must fail.
 import { replay } from '../src/replay';
 import { play } from './bot';
-import type { RunRecord } from '../src/game';
+import { Game, type RunRecord } from '../src/game';
 
 let fails = 0;
 const check = (cond: boolean, msg: string) => {
@@ -87,6 +87,19 @@ const fly = (mode: 'daily' | 'endless', day: string, seed = 3, skill = 3, stopAt
     };
   });
 };
+
+// The walls before the first rock bounce the bat: nobody may sink through a steep floor there (it happened to real players).
+for (let seed = 1; seed <= 200; seed++)
+  for (const every of [1e9, 240]) {
+    const g = new Game(seed);
+    g.best = { score: 0, silence: 0 };
+    g.input();
+    while (g.phase === 'run' && g.px < 2600) {
+      if (g.tick && g.tick % every === 0) g.input();
+      g.update(1 / 120);
+    }
+    check(g.phase !== 'dead' || !!g.hitSeg, `seed ${seed}: the bat left the cave at ${Math.round(g.px / 20)} m`);
+  }
 
 // Stand-in browser storage, to read back what an escaped run saves.
 const kept = new Map<string, string>();

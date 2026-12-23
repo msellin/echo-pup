@@ -2,6 +2,8 @@
 - **Released 2026-12-23:** start screen, week race, My stats, visit counter, checked Daily caves (first one on 2026-12-24), and the 500 m win rule switched off.
 - **Approved plan:** `docs/three-modes-plan.md`. The Daily win and crash screens are built (off). Next, switch on: `ESCAPE.from` = a Monday, bump `BUILD_ID`,
   `UPDATE_GOLDEN=1 npm test`, all in one commit.
+- **proto-9 (2026-12-23), physics fix:** soft walls judge the bounce against the wall's slope; before, the bat could sink through a steep floor
+  before the first rock (27% of one-tap runs). A build id change: pages already open must be reloaded before their runs count.
 - **Estonian is hidden for now** (owner 2026-12-23, sharing in an English group): `OFFER_ET` in src/i18n.ts; `true` brings back the ET button and
   the browser's language. `?lang=et` links and players who chose Estonian keep it.
 - **Flood limits (server/quota.ts, 2026-12-23):** per connection and day 3,000 game starts, 1,000 page visits, 200 different players on the lists. Table `quota`

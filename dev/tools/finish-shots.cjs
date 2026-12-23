@@ -20,7 +20,7 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref
     await p.addInitScript(() => { if (localStorage.getItem('ping.caves.v1')) return; const t = Date.now(), d = (k) => new Date(t - k * 864e5).toISOString().slice(0, 10); localStorage.setItem('ping.caves.v1', JSON.stringify({ days: { [d(1)]: { m: 380, stars: 2, score: 1500, out: false, quiet: false }, [d(2)]: { m: 500, stars: 3, score: 4100, out: true, quiet: true } }, out: 0, quiet: 0 })); });
     await p.route('**/api/**', (r) => {
       const u = new URL(r.request().url()), send = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
-      if (u.pathname === '/api/ticket') { const m = u.searchParams.get('mode'); return send({ ticket: Buffer.from(JSON.stringify({ p: 'x'.repeat(20) })).toString('base64') + '.' + Math.random(), seed: 7, day: m === 'daily' ? day : null, quiet: m === 'daily' ? 3870 : undefined, build: 'proto-8' }); }
+      if (u.pathname === '/api/ticket') { const m = u.searchParams.get('mode'); return send({ ticket: Buffer.from(JSON.stringify({ p: 'x'.repeat(20) })).toString('base64') + '.' + Math.random(), seed: 7, day: m === 'daily' ? day : null, quiet: m === 'daily' ? 3870 : undefined, build: 'proto-9' }); }
       if (u.pathname === '/api/score') { const s = (best = Math.max(best, (last = r.request().postDataJSON().run.score))); return send({ ok: true, ranks: { ['daily:' + day]: { score: s, total: 12, rank: 3 } }, next: { name: lang === 'et' ? 'Maximilian-Aleksander' : 'Jaanika', gap: 38 }, points: { total: 70, added: !sent++ } }); }
       if (u.pathname === '/api/board') return send({ top: [], bots: [], me: sent ? { rank: 3, score: best, total: 12, tag: 'ab' } : null });
       return send({ ok: true });

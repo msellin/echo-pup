@@ -360,8 +360,11 @@ export class Game {
 
   private bump(s: Seg) {
     const up = s.kind === 'ceiling';
-    if (up ? this.vy > 0 : this.vy < 0) return; // already on its way back
-    this.vy = up ? CFG.softCeilV : -CFG.softFloorV;
+    // How fast the wall itself closes in on the bat: a steep floor climbs faster than a small hop, and the bat would sink through it.
+    const slope = (this.speed * (s.y2 - s.y1)) / (s.x2 - s.x1 || 1);
+    const wall = up ? Math.max(0, slope) : Math.min(0, slope);
+    if (up ? this.vy > wall : this.vy < wall) return; // already on its way back
+    this.vy = up ? wall + CFG.softCeilV : wall - CFG.softFloorV;
     this.bumps++;
     this.bumpAt = this.time;
     this.bumpY = this.py;
