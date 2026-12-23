@@ -57,3 +57,85 @@ Three researchers (look and sound; goals; playing together and new players) gave
 - **One Breath** with one-try results hidden until you have flown: the competitive player's favourite.
 - **Sizes corrected by the engineer:** two bats on one phone and the clip are L; Rescue my pup nearly L; Christmas is M with contrast checks on phones.
 - **Christmas** 6.5 (short window, already late), monthly seasons 4.7; "Today's cave colour" (6.9) gives most of the effect for hours of work.
+
+## What similar games do (2026-12-23)
+No source gave a return rate for any single feature, so the links to our ideas are by comparison only.
+
+### One-tap games: what brought people back (2026-12-23)
+Limit used: 14 searches/reads. "Opened" = page read; "search summary only" = only the search tool's summary, so weaker.
+Evidence is solid-ish for 7 games; Stack, Color Switch and Helix Jump gave nothing usable. No source gave return rates for any daily hook.
+
+### Games
+- Flappy Bird: medals at 10/20/30/40 points; spread after a PewDiePie review; about $50k/day in ads; built in 2-3 days. No daily hook. https://en.wikipedia.org/wiki/Flappy_Bird (opened)
+- Crossy Road: retention was the main metric; testing showed "about 65%" (window not defined in the summary of the page); characters sold directly, and players ask each other which they have unlocked; over $6M from video ads in 90 days. https://www.pocketgamer.biz/crossy-road-sharing-retention/ (opened)
+- Jetpack Joyride: three missions always active, 1-3 stars each, stars raise a level with a title; three pieces "S-A-M" collected in one day give a special vehicle, five days in a row a costume. https://en.wikipedia.org/wiki/Jetpack_Joyride (opened)
+- Tiny Wings: hills look different every day; goals upgrade a nest that raises the score multiplier; at least 10.5M iPhone copies (article flags the citation). https://en.wikipedia.org/wiki/Tiny_Wings (opened)
+- Leap Day (Nitrome): new level daily, same for all, from 17 visual themes; calendar with a gold trophy per finished day; trophies unlock characters; reviews praise the daily habit but complain that characters are hard to earn, of ads, and of nothing new. https://apps.apple.com/us/app/id1083451870 (search summary only)
+- Chrome Dino: offline-page easter egg; 270M games a month (2018), mostly where mobile data is poor; later night mode, pterodactyls, a birthday hat and cake. https://blog.google/products/chrome/chrome-dino/ (search summary only)
+- Geometry Dash: daily level and weekly demon with in-game rewards; diamonds unlock icons; has a practice mode (seen only as an achievement title). https://geometry-dash.fandom.com/wiki/Weekly_Demon (search summary only)
+- Helix Jump: a combo (3 levels in a row gives a free bounce) and ball skins, from Switch editions; no retention data. https://www.nintendo.com/games/detail/helix-jump-party-edition-switch (search summary only)
+- Stack, Color Switch: no reliable source found. Nothing claimed.
+- Not one-tap: a daily puzzle team (PeerPush) says a visible streak counter did more than emails against one-and-done players; no numbers seen. https://peerpush.com/blog/how-we-fixed-a-one-and-done-problem-on-a-daily-puzzle-game (search summary only)
+
+### Our 44: support
+- 22 medals: Flappy Bird.
+- 15 three picture missions: Jetpack (three active, stars), Tiny Wings (goals in sets; "sets of three" from a review summary). Strongest match in the list.
+- 18 so-close ring: only indirectly, as a display for 15/22.
+- 16, 17 streak and milestones: Jetpack five-days-in-a-row costume; PeerPush streak.
+- 24 moon calendar: Leap Day calendar.
+- 19 choose your bat: Crossy Road characters, Leap Day trophy unlocks.
+- 4, 5, 14, 13 changing looks: Tiny Wings daily look, Leap Day themes, Dino night mode and birthday hat.
+- 43 short videos / creators: Flappy Bird took off through a YouTuber.
+
+### Our 44: caution
+- 17, 19, 24: Leap Day reviews complain unlocks are too hard to earn. Make the first ones easy.
+- 20, 21, 35, 36: not contradicted, but no game studied here needed anything like them (weak evidence). Flappy Bird spread with almost no extra features.
+- 15: a design breakdown notes some Jetpack missions require buying from the store (search summary). Keep ours free of that.
+
+### New ideas (not in the list; inferred from the above, untested)
+N1 Flyer title: stars from Daily/missions add up to ONE title shown by the leaderboard name (Jetpack level titles). Differs from the badge list: one evolving word, no list to browse. S-M
+N2 Secret bats: a few bat looks with unannounced conditions, so players ask each other (Crossy Road). Differs from 19, where the bats are visible in the cave. S-M
+N3 Practice from a named place: unranked start at The Narrows / Deep Dark (Geometry Dash practice mode). Differs from 40's slow cave. Needs a start-offset in physics, not scored. M
+N4 Three pieces today: three echo shards spread over today's cave, kept across tries; all three give a special bat until midnight (Jetpack S-A-M). Close to 26, but expires daily and pays at once. M
+N5 Works with no signal: Endless playable offline from the home-screen app (Dino's audience). Check first whether it already does. S
+
+### Few-tap and simple browser games: what brought people back (2026-12-23)
+"opened" = page read through a fetch tool. "search summary only" = only the search tool's summary was read. No retention rate was found for any of these games.
+
+### Games (features | daily hook | known result | URL | source depth)
+- Flappy Bird: one tap; medals at 10/20/30/40 points; no daily hook mentioned | No.1 free app early 2014 after a PewDiePie review (it sold poorly at first); difficulty was a frequent complaint | https://en.wikipedia.org/wiki/Flappy_Bird | opened
+- Wordle: one puzzle a day, same for all, about 3 minutes; spoiler-free emoji grid (a player invented it); the daily hook is the limit itself | spread through family chat and Twitter curiosity; no URL in the grid by choice; no counts or streak data on this page | https://www.gamedeveloper.com/marketing/josh-wardle-reflects-on-the-the-unconventional-road-to-wordle-s-success | opened
+- Alto's Adventure: hand-made sets of three goals, familiar mixed with new | no daily hook mentioned; no numbers | https://www.gamedeveloper.com/design/quests-in-alto-s-adventure | opened. A review (hardcoregaming101 or similar in the results) found some goals need luck or too long a session | https://www.hardcoregaming101.net/altos-adventure/ | search summary only
+- Fruit Ninja: modes incl. a no-bomb Zen mode, unlockable blades and backgrounds; no daily challenge on the page | 300 million downloads by May 2012, 1 billion by 2015; some reviewers: random bonuses make high scores hard to beat | https://en.wikipedia.org/wiki/Fruit_Ninja | opened
+- Angry Birds: up to three stars per level, replay for missing stars, many free content updates; no daily hook found | some players called three-star shots frustrating or luck | https://en.wikipedia.com/wiki/Jaakko_Iisalo , https://metafilter.com/101401/Angry-Birds | search summary only
+- Cut the Rope: three optional stars per level, risk for reward, stars unlock worlds; no daily hook found | no numbers | https://en.wikipedia.org/wiki/Cut_the_Rope_(video_game) | search summary only
+- Candy Crush: lives and levels | complaints in an analysis of 1-3 star reviews: lives system, difficulty spikes, "one move short" levels | https://unstar.app/vi/blog/candy-crush-royal-match-gardenscapes-homescapes-toon-blast-puzzle-games-ranked-2026 | search summary only
+- Subway Surfers: daily Word Hunt (collect letters), bigger prizes the more often you play, new city every three weeks | company: 20 million daily users (2025 interview) | https://www.pocketgamer.biz/interview/71122/seven-years-on-sybo-games-subway-surfers-2-5-billion-downloads/ , https://wikipedia.com/wiki/Subway_Surfers | search summary only
+- 2048: one rule, open code, many variants; no daily hook | went viral from Hacker News | https://www.wikipedia.org/wiki/2048_(video_game) | search summary only
+- Slither.io: instant play, no daily hook found | word of mouth plus YouTubers incl. PewDiePie; 68 million mobile downloads, 67 million browser users | https://en.wikipedia.org/wiki/Slither.io , https://tech.co/?p=227351 | search summary only
+- Suika Game: simple rules, cute art; no daily hook found | 3 million eShop downloads by 30 Oct 2023 after streamers and VTubers played it | https://en.wikipedia.org/wiki/Suika_Game | search summary only
+- Extra, a small daily puzzle (maker's post): same daily puzzle without login, streak, today's top 5 plus own rank on result | found a bug that blocked first-time players arriving from shared links; no result numbers yet | https://peerpush.com/blog/how-we-fixed-a-one-and-done-problem-on-a-daily-puzzle-game | opened
+- Streak pressure (not a game study): Mistplay changed a 7-day streak bonus to "Daily Play" and says players were happier; a solo dev kept a reward-only streak | https://business.mistplay.com/resources/player-retention , https://solodevstack.com/blog/orchard-deck-retention-without-dark-patterns | search summary only
+
+### Our 44 ideas
+Supported (evidence is by analogy; none measured on a game like ours):
+- 30, 23 (Wordle: spoiler-free result to show others; one shared short thing a day)
+- 27, 32 (Wordle: talk in group chats started it)
+- 15 (Alto's three goals; keep each reachable in one short run and not luck of the cave)
+- 22 (Flappy medals, Angry Birds / Cut the Rope three stars). Note the built three-star Daily already covers much of this
+- 16, 17 (only in the forgiving form: slack or reward-only, no guilt)
+- 4, 5, 13, 14 (Subway Surfers' regular new city)
+- 19 (Fruit Ninja unlockable looks; the page does not say they drove return)
+- 40 (Flappy difficulty complaints; Zen mode)
+- 42 (2048 and Hacker News), 43 (creator video drove Flappy, Slither, Suika, though others' videos, not the maker's)
+Speaks against or warns:
+- 16/17 as a hard streak: pressure disliked (Mistplay, search summary)
+- 23 one try only, 39 one-hour window: weak warning from Candy Crush lives complaints (inference, not tested)
+- 15, 26, 12-type goals that depend on luck of the level: Alto review, Angry Birds comments
+- 30 without a link: Wardle left the URL out, but he already had spread; a small game probably needs the link (inference)
+
+### New ideas (not in the list)
+1. Text result for the Daily that pastes into a chat or Facebook: day number, stars, a few symbols, link. Idea 30 is a picture and 23 covers only the second cave. (Wordle)
+2. Send a handful of small YouTubers / streamers a challenge link "beat my score in this cave". 43 is our own clips. (Flappy, Slither, Suika)
+3. Test and count the shared-link path: from opening a Facebook or challenge link (incl. in-app browser) to first tap. (peerpush bug)
+4. Result line "farther than 7 of 10 pups today", so the half under 290 m also get a standing. (inference; peerpush shows own rank)

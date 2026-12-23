@@ -6,7 +6,7 @@ only simplifies as they asked and was not scored again. All agree that the rest 
 **In one line each:** Daily = get out of today's cave. Way home = ten caves, one after another, to an ending. Endless = how far can you get. Each answers a different wish; only one has a date.
 
 ## 1. Daily cave (built first, released alone)
-*Built and released 2026-12-23, on from the cave of 2026-12-24 (`ESCAPE.from` in src/config.ts). Rules: src/escape.ts. Drawing (stars, daylight, the flight out): src/finishview.ts. Cards: `fillFinish` in src/deathpanel.ts. What this device did each day: src/days.ts.
+*Built and released 2026-12-23, on from the cave of 2026-12-23 (`ESCAPE.from` in src/config.ts). Rules: src/escape.ts. Drawing (stars, daylight, the flight out): src/finishview.ts. Cards: `fillFinish` in src/deathpanel.ts. What this device did each day: src/days.ts.
 As built, different from the text below: "Submit score" and Share (win) or Endless (crash) are the two small buttons, "Way home" comes later; the week row shows only on screens over 640 px high; the first win can be submitted too; the goal line is one gap ("148 points to a quiet flight. Fewer taps!");
 a run in this cave never opens the submit screen by itself; a tap beside the card is ignored after a win and while a new best of 100+ is not submitted. If a better run of the day was skipped, Submit sends that one (kept until the page is reloaded; the server accepts it up to 9 game starts later). A quiet flight = 85% of the cave's `quiet` + 2,500, sent with the ticket. Any change of the date needs a
 new `BUILD_ID` and golden runs (`UPDATE_GOLDEN=1 npm test`) in the same commit.*

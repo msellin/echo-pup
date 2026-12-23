@@ -1,6 +1,6 @@
 # State on 2026-12-23 (read this first)
-- **Released 2026-12-23:** start screen, week race, My stats, visit counter, checked Daily caves (first one on 2026-12-24), and the Daily win (500 m way out, stars, quiet flight), on from the cave of 2026-12-24.
-- **Approved plan:** `docs/three-modes-plan.md`. The Daily win is on from 2026-12-24 (`ESCAPE.from`, `proto-10`; owner's go 2026-12-23, before Christmas
+- **Released 2026-12-23:** start screen, week race, My stats, visit counter, checked Daily caves (first one on 2026-12-24), and the Daily win (500 m way out, stars, quiet flight), on from the cave of 2026-12-23.
+- **Approved plan:** `docs/three-modes-plan.md`. The Daily win is on from 2026-12-23 (switched on during the day, owner's go; that day's cave was swapped for a checked one) (`ESCAPE.from`, `proto-11`; owner's go 2026-12-23, before Christmas
   instead of a Monday: race points are per day, so a midweek start is fair). To switch it off: `ESCAPE.from` = '2099-01-05', bump `BUILD_ID`, `UPDATE_GOLDEN=1 npm test`, deploy.
   Next: two weeks of numbers. `test:api` on a fresh database needs `schema.sql` and `migrations/0001_groups.sql`.
 - **proto-9 (2026-12-23), physics fix:** soft walls judge the bounce against the wall's slope; before, the bat could sink through a steep floor

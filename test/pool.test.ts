@@ -40,12 +40,12 @@ async function main() {
     const r = await handle(new Request('http://x/api/ticket?mode=daily', { method: 'POST', headers: { 'x-player': 'abcdefghijklmnopqrstuvwx' } }), env, Date.parse(at));
     return ((await r.json()) as { seed: number }).seed;
   };
-  const noPool = await daily('2026-12-24T00:00:05Z'); // empty pool: the old cave
+  const noPool = await daily('2026-12-23T00:00:05Z'); // empty pool: the old cave
   await live.prepare('INSERT INTO caves (seed, out_pct, star2_pct, star1_pct, quiet) VALUES (4000000001, 1, 1, 1, 1)').run();
-  const before = await daily('2026-12-23T23:59:50Z');
-  const first = await daily('2026-12-24T00:00:05Z');
+  const before = await daily('2026-12-22T23:59:50Z');
+  const first = await daily('2026-12-23T00:00:05Z');
   check(before !== 4000000001 && noPool !== 4000000001 && before !== noPool, 'a day outside the pool got a pool cave');
-  check(first === 4000000001 && (await daily('2026-12-24T22:00:00Z')) === first, `the first pool day: ${first}`);
+  check(first === 4000000001 && (await daily('2026-12-23T22:00:00Z')) === first, `the first pool day: ${first}`);
   check((await daily('2026-12-25T01:00:00Z')) !== first, 'an empty pool gave a used cave again');
   // One connection cannot fill the lists or the database: a new player id for every score, and starting games all day.
   const ip = { 'cf-connecting-ip': '10.9.8.7' };

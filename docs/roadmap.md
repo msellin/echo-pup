@@ -11,14 +11,14 @@ different levels and caves. The empty space on desktop screens is fine: the simp
       the Daily. "Add to home screen" on the start screen after the first run. `docs/start-screen-plan.md`
 - [x] **Leaderboard, small version (M), released 2026-12-23:** reasons to submit, to play again and to come back (week race in the Daily), clean window, My stats page.
       `docs/leaderboard-plan.md`; the larger version is parked in `docs/leaderboard-plan-full.md`.
-- [x] **A Daily cave you can finish, on from 2026-12-24:** ends as a win at 500 m, three stars, checked caves so days are equally hard.
+- [x] **A Daily cave you can finish, on from 2026-12-23:** ends as a win at 500 m, three stars, checked caves so days are equally hard.
       Checked caves: `docs/sim-pool.md`. `docs/three-modes-plan.md`, section 1. Whole plan 9.1 from five reviewers, 8.6 and 8.9 from two newcomers.
 - [ ] **Two weeks of numbers, then the Way home (L, 8-11 days):** ten short caves with an ending, as a third mode; caves 1-3 to friends first. Same plan, section 2.
 - [ ] **Later, if people finish them:** moths to catch in the caves (no points), five more caves. Not planned: weekly levels, a collecting mode, weekend
       caves, friend duels, badges, daily missions, accounts. Scores: `docs/third-mode-options.md`, `docs/winning-ideas.md`
 
 - [ ] **44 ideas scored (2026-12-23), nothing approved:** `docs/ideas-review.md`. Top: group board after a run + invite 8.6, lights-on crash 8.2, lights-out opening 7.9,
-      CrazyGames 7.7, posts on Show HN / Reddit / itch.io 7.7. Accounts: `docs/accounts-review.md`.
+      CrazyGames 7.7, posts on Show HN / Reddit / itch.io 7.7. Accounts: `docs/accounts-review.md`. Platforms, launch order, earning: `docs/launch-plan.md`.
 
 ## 1. First: beginners survive the start
 - [x] **Soft walls in the opening (proto-8, 2026-12-22).** docs/sim-soft-walls.md.

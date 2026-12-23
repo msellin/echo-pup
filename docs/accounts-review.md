@@ -14,3 +14,6 @@ same cave with the score to beat; (3) "Play on another phone". For 9+: a daily r
 **Move link, smallest safe design:** the player id is in effect the password, so never put it in a link. The server makes a random single-use code (10 minutes, only its
 hash stored) in `/#move=<code>`; the new phone asks "Continue as Margus?" and only that tap uses it up. Looks different from a group invite.
 **Revisit B** when about 15-20% come back after 7 days, or people keep reporting lost names. **C** only after B, with thousands of players a day.
+
+**Seen live (2026-12-23):** two players are on the weekly list twice, because each played in two browsers (phone and computer; Facebook's own browser on an iPhone). The move link
+(D3) fixes it if it also joins the scores already sent: keep the better score per board, one row per player. Never join by name alone: anyone can type any name.

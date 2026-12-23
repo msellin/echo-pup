@@ -66,14 +66,14 @@ export const CFG = {
 };
 export type Cfg = typeof CFG;
 
-export const BUILD_ID = 'proto-10';
+export const BUILD_ID = 'proto-11';
 
 /** The finishable Daily cave (docs/three-modes-plan.md §1; the rule itself is in src/escape.ts). Game and server both
  *  read this. `from` is the first UTC day with the rule: set it to the release Monday, and bump BUILD_ID in the same
  *  commit (an older page would fly on past 500 m and have its run refused). An object so that tests can move the date. */
 declare const __ESCAPE_FROM__: string | undefined; // our own tests only: PING_ESCAPE_FROM=<day> for the page, --define for the server
 export const ESCAPE = {
-  from: typeof __ESCAPE_FROM__ === 'string' && __ESCAPE_FROM__ ? __ESCAPE_FROM__ : '2026-12-24',
+  from: typeof __ESCAPE_FROM__ === 'string' && __ESCAPE_FROM__ ? __ESCAPE_FROM__ : '2026-12-23',
   m: 500,
   bonus: 2500,
   quietShare: 0.85, // a quiet flight: this share of the cave's best simulated flying score (table `caves`), plus the bonus
