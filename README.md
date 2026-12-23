@@ -117,8 +117,9 @@ title screen says so. Leaderboard names show up in the report if the player set 
 - **Runs are never lost to a server hiccup:** the server replays first, then spends the ticket and writes the score in
   one transaction. A database error leaves the ticket unspent (503, the game retries). The same player re-sending
   after a lost reply gets the success again.
-- **Tickets are bound to a player** and recorded when issued. Only the newest 3 open tickets per player and 8 per IP
-  (per mode) stay valid; at most 300 scores per IP per day. The daily cave's seed is keyed with the server secret, so
+- **Tickets are bound to a player** and recorded when issued. Only the newest 3 open tickets per player (10 in a Daily cave with a way out) and 64 per IP (200)
+  (per mode) stay valid; at most 1,000 scores from 60 different players, 3,000 game starts and
+  1,000 page visits per IP per day (`server/quota.ts`). The daily cave's seed is keyed with the server secret, so
   it can't be solved before the day starts, and the daily board closes at midnight UTC.
 - **Known limit:** offline solving of a held ticket after waiting out its run length stays possible. Review the top of
   the boards by hand.
