@@ -11,9 +11,8 @@ different levels and caves. The empty space on desktop screens is fine: the simp
       the Daily. "Add to home screen" on the start screen after the first run. `docs/start-screen-plan.md`
 - [x] **Leaderboard, small version (M), released 2026-12-23:** reasons to submit, to play again and to come back (week race in the Daily), clean window, My stats page.
       `docs/leaderboard-plan.md`; the larger version is parked in `docs/leaderboard-plan-full.md`.
-- [ ] **Then: a Daily cave you can finish (L, 8-12 days):** ends as a win at 500 m, three stars, checked caves so days are equally hard.
-      Done: checked caves (`docs/sim-pool.md`, from the cave of 2026-12-24) and the win rule (off, `ESCAPE.from` in src/config.ts). The win and
-      crash screens, stars and quiet flights are built too. Left: the switch-on on a Monday. `docs/three-modes-plan.md`, section 1. Whole plan 9.1 from five reviewers, 8.6 and 8.9 from two newcomers.
+- [x] **A Daily cave you can finish, on from 2026-12-24:** ends as a win at 500 m, three stars, checked caves so days are equally hard.
+      Checked caves: `docs/sim-pool.md`. `docs/three-modes-plan.md`, section 1. Whole plan 9.1 from five reviewers, 8.6 and 8.9 from two newcomers.
 - [ ] **Two weeks of numbers, then the Way home (L, 8-11 days):** ten short caves with an ending, as a third mode; caves 1-3 to friends first. Same plan, section 2.
 - [ ] **Later, if people finish them:** moths to catch in the caves (no points), five more caves. Not planned: weekly levels, a collecting mode, weekend
       caves, friend duels, badges, daily missions, accounts. Scores: `docs/third-mode-options.md`, `docs/winning-ideas.md`

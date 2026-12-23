@@ -25,7 +25,7 @@ const rows = (points, mine) => names.map((name, i) => ({ name, tag: 'ab' + i, ra
     await p.route('**/api/**', async (r) => {
       const u = new URL(r.request().url()); if (u.pathname === '/api/score') sent[r.request().postDataJSON().run.mode] = true; const send = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
       const day = new Date().toISOString().slice(0, 10);
-      if (u.pathname === '/api/ticket') { const m = u.searchParams.get('mode'); return send({ ticket: Buffer.from(JSON.stringify({ p: 'x'.repeat(20) })).toString('base64') + '.' + Math.random(), seed: 7, day: m === 'daily' ? day : null, build: 'proto-9' }); }
+      if (u.pathname === '/api/ticket') { const m = u.searchParams.get('mode'); return send({ ticket: Buffer.from(JSON.stringify({ p: 'x'.repeat(20) })).toString('base64') + '.' + Math.random(), seed: 7, day: m === 'daily' ? day : null, build: 'proto-10' }); }
       if (u.pathname === '/api/score') { const d = r.request().postDataJSON(); const daily = d.run.mode === 'daily'; const k = { score: daily ? 317 : 512, total: 12, rank: 7 }; return send({ ok: true, ranks: d.run.mode === 'daily' ? { ['daily:' + day]: k } : { 'week:x': k, all: k }, next: { name: 'Jaanika', gap: 38 }, ...(d.run.mode === 'daily' ? { points: { total: 70, added: !days++ } } : {}) }); }
       if (u.pathname === '/api/board') {
         const id = u.searchParams.get('b'), points = id.startsWith('points');
