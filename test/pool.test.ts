@@ -1,11 +1,13 @@
 // npm run test:pool: the cave pool against a real local D1 (Miniflare), and the simulation's cave cache.
 import { readFileSync } from 'node:fs';
+import { play } from './bot';
 import { Miniflare } from 'miniflare';
 import { cacheCaves } from '../sim/cavecache';
 import { PROFILES, makePerson, playRun, setSeed } from '../sim/players';
-import { cavesLeft, poolSeed } from '../server/pool';
+import { cavesLeft, poolCave } from '../server/pool';
 import { handle, type Db, type Env } from '../server/api';
 
+const poolSeed = async (d: Db, day: string) => (await poolCave(d, day))?.seed ?? null;
 let fails = 0;
 const check = (c: boolean, m: string) => {
   if (!c) {
@@ -44,6 +46,28 @@ async function main() {
   check(before !== 4000000001 && noPool !== 4000000001 && before !== noPool, 'a day outside the pool got a pool cave');
   check(first === 4000000001 && (await daily('2026-12-24T22:00:00Z')) === first, `the first pool day: ${first}`);
   check((await daily('2026-12-25T01:00:00Z')) !== first, 'an empty pool gave a used cave again');
+  // One connection cannot fill the lists or the database: a new player id for every score, and starting games all day.
+  const ip = { 'cf-connecting-ip': '10.9.8.7' };
+  const env = { DB: live, TICKET_SECRET: 'test' } as unknown as Env;
+  const t0 = Date.parse('2026-12-26T08:00:00Z');
+  const ticket = (id: string, now: number, from = ip) => handle(new Request('http://x/api/ticket?mode=endless', { method: 'POST', headers: { ...from, 'x-player': id } }), env, now);
+  const pid = (n: number) => `floodfloodfloodflood${String(n).padStart(4, '0')}`;
+  const send = async (id: string, now: number, from = ip) => {
+    const t = (await (await ticket(id, now, from)).json()) as { ticket: string; seed: number };
+    const run = { ...play(t.seed, 2, -1, 180).lastRecord!, mode: 'endless', day: null, ticket: t.ticket };
+    const body = JSON.stringify({ player: id, name: 'Looper', ticket: t.ticket, run });
+    return (await handle(new Request('http://x/api/score', { method: 'POST', headers: from, body }), env, now + 60_000)).status;
+  };
+  const got: number[] = [];
+  for (let i = 0; i < 63; i++) got.push(await send(pid(i), t0 + i * 1000));
+  check(got.slice(0, 60).every((s) => s === 200) && got.slice(60).every((s) => s === 429), `players from one connection: ${got.join(' ')}`);
+  check((await send(pid(5), t0 + 100_000)) === 200, 'a player already on the list was refused');
+  check((await send(pid(900), t0 + 100_000, { 'cf-connecting-ip': '10.1.1.1' })) === 200, 'another connection was refused');
+  await live.prepare("UPDATE quota SET n = 3000 WHERE kind = 'ticket'").run();
+  const rows = async () => (await live.prepare('SELECT COUNT(*) AS n FROM issued').first<{ n: number }>())!.n;
+  const had = await rows();
+  check((await ticket(pid(1), t0 + 200_000)).status === 429 && (await rows()) === had, 'game starts over the daily limit still write');
+  check((await ticket(pid(1), t0 + 864e5)).status === 200, 'the next day starts fresh');
   await mf2.dispose();
 
   check((await poolSeed(empty, '2030-01-01')) === null, 'missing table: null');

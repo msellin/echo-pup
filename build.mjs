@@ -28,7 +28,7 @@ const PWA = `<link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Echo Pup" />`;
 const page = template.replace('<!--PWA-->', () => (!portal && api === '' ? PWA : ''));
-const opts = { entryPoints: ['src/main.ts'], bundle: true, format: 'iife', target: 'es2019', minify: !serve, define: { __API__: JSON.stringify(api), __TELEMETRY__: JSON.stringify(process.env.PING_TELEMETRY ?? 'on'), __PORTAL__: JSON.stringify(portal), __ADS__: JSON.stringify(process.env.PING_ADS ?? 'off') } };
+const opts = { entryPoints: ['src/main.ts'], bundle: true, format: 'iife', target: 'es2019', minify: !serve, define: { __ESCAPE_FROM__: JSON.stringify(process.env.PING_ESCAPE_FROM ?? ''), __API__: JSON.stringify(api), __TELEMETRY__: JSON.stringify(process.env.PING_TELEMETRY ?? 'on'), __PORTAL__: JSON.stringify(portal), __ADS__: JSON.stringify(process.env.PING_ADS ?? 'off') } };
 
 if (serve) {
   fs.mkdirSync('www', { recursive: true });

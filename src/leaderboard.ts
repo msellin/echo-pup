@@ -4,6 +4,8 @@
 import { ICON } from './icons';
 import { deviceRecords, loadLastRun, markSubmitted, saveLastRun, hasSubmitted, Mode, todayUTC } from './stats';
 import { placeAt } from './places';
+import { caveTotals, dayLog } from './days';
+import { escapeRule } from './escape';
 import { hm, nth, t } from './i18n';
 import { Game } from './game';
 import { Renderer } from './render';
@@ -92,6 +94,8 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
       [t('Farthest'), `${t('{n} m', { n: r.m })}${place ? ` (${place})` : ''}`],
       [t('Days this week'), String(r.days.length)],
     ];
+    const caves = caveTotals();
+    if (caves.out || escapeRule('daily', todayUTC())) rows.push([t('Caves finished'), String(caves.out)], [t('Quiet flights'), String(caves.quiet)]);
     dl.innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
     addHome.hidden = !hooks.install.works();
   }
@@ -311,7 +315,8 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
       status = { kind: 'not' };
       if (rec.score <= 0) return;
       waiting = rec; // nothing is stored or posted until Submit, so a run can never land under someone else's name
-      if (rec.score >= ASK_FROM) screen = 'submit';
+      // A cave with a way out goes straight to its stars; saving the score is a button there (docs/three-modes-plan.md).
+      if (rec.score >= ASK_FROM && !escapeRule(rec.mode, rec.day)) screen = 'submit';
       void fillPitch(rec, deaths);
     },
     screen: () => screen,
@@ -333,9 +338,16 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
     askToday: () => void askToday(),
     /** The short status on "Play Daily cave": today's place, or the 10 points waiting. Nothing before the first submit. */
     dailyLine(): string {
+      if (escapeRule('daily', todayUTC())) {
+        const d = dayLog(todayUTC());
+        if (d.out) return t('Out! New cave in {t}', { t: untilNewCave() });
+        return d.stars ? t('{stars} Get out!', { stars: '★'.repeat(d.stars) + '☆'.repeat(3 - d.stars) }) : t("Get out of today's cave");
+      }
       if (today?.day === todayUTC()) return t("You're {place} today", { place: nth(today.rank) });
       return hasSubmitted() ? t('Play today: +10 points') : '';
     },
+    /** A run of today's cave is on the board already: no more points for today. */
+    scoredToday: () => today?.day === todayUTC(),
     /** Resolves when a submitted run has reached the server (Share and the leaderboard need it there). */
     settled: (): Promise<unknown> => sending ?? Promise.resolve(),
     /** Post the run under the current name (only the Submit button gets here). */

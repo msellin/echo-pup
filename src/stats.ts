@@ -49,7 +49,7 @@ const BEST = 'ping.best.v1';
 const MUTE = 'ping.mute.v1';
 export const SESSION = Math.random().toString(36).slice(2, 8);
 
-function read<T>(k: string, d: T): T {
+export function read<T>(k: string, d: T): T {
   try {
     const v = localStorage.getItem(k);
     return v ? (JSON.parse(v) as T) : d;
@@ -57,7 +57,7 @@ function read<T>(k: string, d: T): T {
     return d;
   }
 }
-function write(k: string, v: unknown) {
+export function write(k: string, v: unknown) {
   try {
     localStorage.setItem(k, JSON.stringify(v));
   } catch {

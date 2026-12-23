@@ -5,6 +5,7 @@
 // their /api keeps working for open tabs and older builds.
 import { Env, handle } from './api';
 import { sweepBots } from './bots';
+import { cleanQuota } from './quota';
 import { linkPage } from './pages';
 
 const OLD_HOSTS = ['ping.sellinmargus.workers.dev', 'echopup.sellinmargus.workers.dev'];
@@ -34,6 +35,6 @@ export default {
   },
   /** Every 5 minutes: label scores made by a script. */
   async scheduled(_event: unknown, env: Env): Promise<void> {
-    await sweepBots(env.DB);
+    await Promise.all([sweepBots(env.DB), cleanQuota(env.DB)]);
   },
 };

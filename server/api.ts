@@ -8,13 +8,15 @@
 //  2. Replay: the server re-simulates the taps with the game's own code and stores only the score it computes.
 //  3. Per-IP rate limits, and at most 1000 accepted scores per IP per day (shared networks).
 // NOT prevented: someone who waits out a ticket's run length can solve that cave offline. Review the top by hand.
-import { BUILD_ID } from '../src/config';
+import { BUILD_ID, ESCAPE } from '../src/config';
+import { escapeRule } from '../src/escape';
 import { RunRecord } from '../src/game';
 import { replay } from '../src/replay';
 import { isoWeek, utcDay } from '../src/boards';
 import { cleanName } from '../src/names';
 import { isScript } from './bots';
-import { poolSeed } from './pool';
+import { poolCave } from './pool';
+import { spend } from './quota';
 import { groupRoute } from './groups';
 import { DayRow, Standing, dailyClosed, daysOfWeek, weekStandings } from './points';
 
@@ -49,6 +51,7 @@ const TICKET_TTL_MS = 24 * 3600 * 1000;
 const OPEN_PER_PLAYER = 3; // per mode: the run being played, the next one fetched ahead, one spare (second tab)
 const OPEN_PER_IP = 64; // per mode; a gym or office shares one IP (owner 2026-12-22: 8 dropped honest scores from ~5 phones)
 const SCORES_PER_IP_DAY = 1000; // shared Wi-Fi: ~30 players x ~30 runs
+const PLAYERS_PER_IP_DAY = 60; // different players from one connection: a loop with a new id each time can add no more rows
 const RUNLOG_PER_IP_DAY = 400;
 const DAY_MS = 864e5;
 const MAX_BODY = 100_000;
@@ -246,12 +249,13 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     if (env.TICKET_LIMIT && !(await env.TICKET_LIMIT.limit({ key: ipOf(req) })).success) return json({ error: 'slow down' }, 429);
     const player = req.headers.get('x-player');
     if (!validPlayer(player)) return json({ error: 'player' }, 400);
+    const ip = await ipHash(req, env.TICKET_SECRET);
+    if (!(await spend(db, ip, 'ticket', now))) return json({ error: 'slow down' }, 429);
     const mode = url.searchParams.get('mode') === 'daily' ? 'daily' : 'endless';
     const day = mode === 'daily' ? utcDay(now) : null;
-    const pooled = mode === 'daily' && day! >= POOL_FROM ? await poolSeed(db, day!) : null;
-    const seed = pooled ?? (mode === 'daily' ? await serverDailySeed(day!, env.TICKET_SECRET) : crypto.getRandomValues(new Uint32Array(1))[0]);
+    const pooled = mode === 'daily' && day! >= POOL_FROM ? await poolCave(db, day!) : null;
+    const seed = pooled?.seed ?? (mode === 'daily' ? await serverDailySeed(day!, env.TICKET_SECRET) : crypto.getRandomValues(new Uint32Array(1))[0]);
     const t: Ticket = { v: 2, p: player, mode, day, seed, iat: now, nonce: randomNonce(), build: BUILD_ID };
-    const ip = await ipHash(req, env.TICKET_SECRET);
     const keepNewest = (col: 'player' | 'ip', n: number) =>
       db
         .prepare(
@@ -265,7 +269,9 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
       keepNewest('ip', OPEN_PER_IP),
     ]);
     if (Math.random() < 0.01) await db.prepare('DELETE FROM issued WHERE at < ?').bind(now - 3 * TICKET_TTL_MS).run();
-    return json({ ticket: await signTicket(t, env.TICKET_SECRET), seed, mode, day, build: BUILD_ID });
+    // The score that makes a flight through this cave a quiet one (docs/three-modes-plan.md, section 1).
+    const quiet = pooled && escapeRule('daily', day) ? Math.round((pooled.quiet * ESCAPE.quietShare + ESCAPE.bonus) / 10) * 10 : undefined;
+    return json({ ticket: await signTicket(t, env.TICKET_SECRET), seed, mode, day, quiet, build: BUILD_ID });
   }
 
   if (url.pathname === '/api/board' && req.method === 'GET') {
@@ -347,8 +353,11 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     };
     if (row.used_at !== null) return row.used_by === player ? done() : json({ error: 'ticket used' }, 409); // a retry after a lost reply
     if (row.void) return json({ error: 'expired' }, 410);
-    const today = await db.prepare('SELECT COUNT(*) AS n FROM issued WHERE ip = ? AND used_at > ?').bind(ip, now - DAY_MS).first<{ n: number }>();
-    if ((today?.n ?? 0) >= SCORES_PER_IP_DAY) return json({ error: 'slow down' }, 429);
+    const today = await db
+      .prepare('SELECT COUNT(*) AS n, COUNT(DISTINCT used_by) AS players, MAX(used_by = ?) AS known FROM issued WHERE ip = ? AND used_at > ?')
+      .bind(player, ip, now - DAY_MS)
+      .first<{ n: number; players: number; known: number | null }>();
+    if ((today?.n ?? 0) >= SCORES_PER_IP_DAY || (!today?.known && (today?.players ?? 0) >= PLAYERS_PER_IP_DAY)) return json({ error: 'slow down' }, 429);
 
     // Replay first (no database writes yet), then spend the ticket and write the scores in one transaction:
     // a database error leaves the ticket unspent, so the run can be sent again.
@@ -381,6 +390,7 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
   if (url.pathname === '/api/visit' && req.method === 'POST') {
     // A page was opened (?ran=1: its first run started). Only counted per day, so visits without a run can be seen.
     if (env.RUN_LIMIT && !(await env.RUN_LIMIT.limit({ key: ipOf(req) })).success) return json({ error: 'slow down' }, 429);
+    if (!(await spend(db, await ipHash(req, env.TICKET_SECRET), 'visit', now))) return json({ error: 'slow down' }, 429);
     const ran = url.searchParams.get('ran') === '1' ? 1 : 0;
     await db
       .prepare('INSERT INTO visits (day, n, ran) VALUES (?,?,?) ON CONFLICT (day) DO UPDATE SET n = n + excluded.n, ran = ran + excluded.ran')

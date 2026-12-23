@@ -92,6 +92,7 @@ interface Held {
   seed: number;
   day: string | null;
   at: number;
+  quiet?: number;
 }
 /** Called whenever a fresh ticket arrives (the game switches an idle ready screen to the ranked cave). */
 export let onTicket: () => void = () => {};
@@ -122,10 +123,10 @@ export function prefetchTicket(mode: Mode): Promise<void> {
     try {
       const res = await fetch(`${API}/api/ticket?mode=${mode}`, { method: 'POST', headers: { 'x-player': playerId } });
       if (res.ok) {
-        const j = (await res.json()) as { ticket: string; seed: number; day: string | null; build: string };
+        const j = (await res.json()) as { ticket: string; seed: number; day: string | null; quiet?: number; build: string };
         if (j.build !== BUILD_ID) outdated = true;
         else {
-          held[mode] = { ticket: j.ticket, seed: j.seed, day: j.day, at: Date.now() };
+          held[mode] = { ticket: j.ticket, seed: j.seed, day: j.day, at: Date.now(), quiet: j.quiet };
           got = true;
         }
       }
@@ -152,12 +153,12 @@ export function prefetchTicket(mode: Mode): Promise<void> {
 }
 
 /** Hand the held ticket to a starting run (each ticket is good for one score), and fetch the next one. */
-export function takeTicket(mode: Mode): { seed: number; ticket: string; day: string | null; at: number } | null {
+export function takeTicket(mode: Mode): { seed: number; ticket: string; day: string | null; at: number; quiet?: number } | null {
   const h = ticketReady(mode) ? held[mode] : undefined;
   delete held[mode];
   void prefetchTicket(mode);
   if (!h) return null;
-  return { seed: h.seed, ticket: h.ticket, day: h.day, at: h.at };
+  return { seed: h.seed, ticket: h.ticket, day: h.day, at: h.at, quiet: h.quiet };
 }
 
 /** Set when the server runs a newer build: this page can't post scores until it is reloaded. */

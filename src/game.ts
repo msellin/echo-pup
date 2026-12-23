@@ -119,7 +119,9 @@ export class Game {
   unpauses: number[] = [];
   lastRecord: RunRecord | null = null;
   /** Leaderboard seed tickets: given the mode, returns a server-issued seed (or null = play offline, unranked). */
-  ticketFor: ((mode: Mode) => { seed: number; ticket: string; day: string | null; at: number } | null) | null = null;
+  ticketFor: ((mode: Mode) => { seed: number; ticket: string; day: string | null; at: number; quiet?: number } | null) | null = null;
+  /** The score that makes getting out of this cave a quiet flight, when the server knows it. */
+  quiet: number | null = null;
   private ticketAt = 0;
   /** Oldest ticket a run may start with (the server accepts 24 h; the run itself needs time too). */
   static TICKET_START_MAX_MS = 20 * 3600 * 1000;
@@ -140,6 +142,7 @@ export class Game {
     if (tk && tk.day) this.day = tk.day; // the server's date decides which daily cave this is
     const seed = this.fixedSeed ?? tk?.seed ?? (this.mode === 'daily' ? dailySeed(this.day) : (Math.random() * 2 ** 32) >>> 0);
     this.seed = seed;
+    this.quiet = tk?.quiet ?? null;
     this.cave = new Cave(new Rng(seed));
     this.tick = 0;
     this.taps = [];
@@ -206,8 +209,13 @@ export class Game {
     return false;
   }
 
+  /** Seconds after a run before the result shows and a tap counts: longer after a win, for the flight into daylight. */
+  endLockS() {
+    return this.escaped ? ESCAPE.showS : CFG.deathLockS;
+  }
+
   canRestart() {
-    return this.phase === 'dead' && this.time - this.deadAt >= CFG.deathLockS;
+    return this.phase === 'dead' && this.time - this.deadAt >= this.endLockS();
   }
 
   input() {

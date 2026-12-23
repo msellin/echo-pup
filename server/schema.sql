@@ -77,3 +77,12 @@ CREATE TABLE IF NOT EXISTS caves (
   quiet     INTEGER NOT NULL,    -- best simulated flying score over the first 500 m
   day       TEXT UNIQUE          -- the UTC day it was used on; NULL = not used yet
 );
+
+-- How much one connection has done today (server/quota.ts). Old days are deleted by the 5-minute job.
+CREATE TABLE IF NOT EXISTS quota (
+  day  TEXT NOT NULL,
+  ip   TEXT NOT NULL, -- the same scrambled code as in issued
+  kind TEXT NOT NULL, -- ticket | visit
+  n    INTEGER NOT NULL,
+  PRIMARY KEY (day, ip, kind)
+);

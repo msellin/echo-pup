@@ -15,6 +15,8 @@ import { prefetchTicket } from './net';
 cleanOldDailyBests();
 import { setupLeaderboard } from './leaderboard';
 import { telemetry, telemetryOn, visit } from './telemetry';
+import { addToDay, caveTotals } from './days';
+import { escapeRule } from './escape';
 import { challengeTarget, groupsOpen, setupGroups, shareRun } from './groups';
 import { ICON } from './icons';
 import { fadeShow, layerExit } from './ui';
@@ -40,11 +42,20 @@ let handTaps = 0; // taps in this run that came from a real finger, mouse or key
 game.onDeath = () => {
   if (game.lastRecord && game.taps.length - handTaps > 2) game.lastRecord.auto = true; // a script: listed, not ranked
   if (!game.escaped) sfx.death(); // getting out is no crash
+  if (escapeRule(game.mode, game.day)) {
+    const score = Math.floor(game.score);
+    firstWin = game.escaped && !caveTotals().out;
+    addToDay(game.day, { m: metres(game.px), stars: game.stars, score, out: game.escaped, quiet: game.escaped && game.quiet !== null && score >= game.quiet });
+  }
   addToRecords(metres(game.px), game.longestSilence, game.maxMult, Math.floor(game.score), game.mode);
   lb.onDeath();
   telemetry.onDeath();
   portalRunEnd();
 };
+game.onStar = (n) => n < 3 && sfx.star(n); // the third is the way out, with its own sound
+game.onDaylight = () => sfx.daylight();
+game.onEscaped = () => sfx.escaped();
+let firstWin = false; // the run just ended is this device's first way out ever
 game.onRestart = () => {
   lb.discard(); // no Save, no post: a retry never puts a run on the board (owner 2026-12-22)
   telemetry.onRestart();
@@ -120,14 +131,14 @@ void document.fonts?.load('700 16px "Chakra Petch"').then(() => renderer.resize(
 // Resume after a pause: a tap starts a 3-2-1 (display only); the game stays paused, so physics and replays don't change.
 const RESUME_MS = 1200;
 let resumeAt = 0;
-function act(type: string, trusted: boolean) {
+function act(type: string, trusted: boolean, button = false) {
   if (adPlaying()) return; // portal ad on screen
   unlockAudio();
   if (game.paused && game.phase === 'run') {
     if (!resumeAt) resumeAt = performance.now() + RESUME_MS;
     return;
   }
-  if (deathPanel.blocks()) return; // Submit or Don't submit first
+  if (deathPanel.blocks(type, button)) return; // Submit or Don't submit first; a win waits for its button
   const before = game.phase === 'run' ? game.taps.length : (handTaps = 0);
   game.inputType = trusted ? type : 'script';
   game.input();
@@ -190,7 +201,8 @@ window.addEventListener('blur', pause);
 // Death panel 2.0 (HTML, src/deathpanel.ts): Play again, Share, Leaderboard and the mode switch. Retrying from it takes
 // the same path as a tap; a tap anywhere outside the card and Space / Enter still retry.
 const deathPanel = setupDeathPanel(game, renderer, lb, {
-  retry: act,
+  retry: (type, trusted) => act(type, trusted, true),
+  firstWin: () => firstWin,
   share: (b) => void lb.settled().then(() => shareRun(b)), // src/groups.ts: best of today, challenge link
   board: () => void lb.settled().then(() => lbBtn.click()),
   setMode: switchMode,

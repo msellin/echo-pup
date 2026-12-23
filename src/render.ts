@@ -1,10 +1,13 @@
 import { hm, t as tr } from './i18n';
 import { loadRuns } from './stats';
-import { CFG, clamp } from './config';
+import { CFG, ESCAPE, clamp } from './config';
 import { Seg, distPS } from './cave';
 import { Game } from './game';
 import { controls, curveBack, curveTo, linkSegs } from './smooth';
 import { placeBetween } from './places';
+import { escapeRule } from './escape';
+import { type DayLog, dayLog } from './days';
+import { type View, drawBigStars, drawDaylight, drawMarks, drawOutside, drawStarCount, flownOut } from './finishview';
 import { ARROW, ROTATE_HINT, TAGLINE, TAGLINES } from './variant';
 
 // Palette and timings: docs/design.md, upgraded per docs/visual-review.md (items noted as V1..V13).
@@ -123,6 +126,8 @@ export class Renderer {
   private motes: Mote[] = [];
   private motesFor: unknown = null;
   private digitW = 0;
+  private before: DayLog = dayLog(''); // today's cave as it was when this run started
+  private starAt: number[] = []; // game time each star of this run was flown through
   /** Bottom of the challenge pill (CSS px, 0 when hidden): the title moves down to clear it. */
   titleTop = 0;
   /** Seconds left of the resume countdown after a paused tap (set by main). */
@@ -276,6 +281,17 @@ export class Renderer {
     this.ix = live ? g.prevPx + (g.px - g.prevPx) * alpha : g.px;
     this.iy = live ? g.prevPy + (g.py - g.prevPy) * alpha : g.py;
     this.calm = !!this.motionQuery?.matches;
+    const finish = escapeRule(g.mode, g.day);
+    if (g.phase !== 'dead') this.before = finish ? dayLog(g.day) : dayLog('');
+    if (this.starAt.length > g.stars) this.starAt = [];
+    while (this.starAt.length < g.stars) this.starAt.push(g.time);
+    if (g.escaped) {
+      // Out: the bat flies on into the morning and settles above the result card.
+      const t = g.time - g.deadAt;
+      const high = (this.safeTop + (this.cssH > this.cssW ? this.cssH * 0.13 : this.cssH * 0.3) - this.offY) / this.scale;
+      this.ix = g.px + flownOut(g);
+      this.iy = g.py + (high - g.py) * (1 - Math.pow(1 - clamp(t / 1.8, 0, 1), 3)) + (this.calm ? 0 : 5 * Math.sin(t * 3.2) * Math.min(1, t));
+    }
     this.beginTransitions(g);
     if (g.phase !== 'dead') this.prevBest = g.best.score;
     const ctx = this.ctx;
@@ -294,6 +310,7 @@ export class Renderer {
     const sinceStart = g.time - g.runStart;
     this.fracNow = this.frac;
     if (this.attract) this.fracNow = 0.5;
+    else if (g.escaped && this.cssH > this.cssW) this.fracNow += (0.5 - this.frac) * (1 - Math.pow(1 - clamp((g.time - g.deadAt - 0.3) / 1.6, 0, 1), 3));
     else if (this.fromTitle && g.phase === 'run' && sinceStart < 0.3 && !this.calm)
       this.fracNow = 0.5 + (this.frac - 0.5) * (1 - Math.pow(1 - sinceStart / 0.3, 3));
     if (this.attract && !this.calm) this.iy += 4 * Math.sin((g.time * Math.PI * 2) / 1.6); // a slow hover bob
@@ -302,7 +319,7 @@ export class Renderer {
     // V10 shake: ±9 px over 180 ms, ease-out-cubic, after an 80 ms hit-stop.
     let shake = 0;
     const since = g.time - g.deadAt;
-    if (!this.calm && g.phase === 'dead' && since < 0.26) shake = 9 * Math.pow(1 - clamp((since - 0.08) / 0.18, 0, 1), 3);
+    if (!this.calm && g.phase === 'dead' && !g.escaped && since < 0.26) shake = 9 * Math.pow(1 - clamp((since - 0.08) / 0.18, 0, 1), 3);
     const sx = shake ? (Math.random() * 2 - 1) * shake : 0;
     const sy = shake ? (Math.random() * 2 - 1) * shake : 0;
     const k = dpr * sc;
@@ -328,6 +345,10 @@ export class Renderer {
     }
 
     this.drawLight(g);
+    const view: View | null = finish
+      ? { ctx, scale: sc, x0: camX, x1: camX + this.viewW, y0: -this.offY / sc, y1: (this.cssH - this.offY) / sc, calm: this.calm }
+      : null;
+    if (view) drawDaylight(view, g);
 
     // Filled rocks: each lit rock is a dark magenta shape with fine 45° hatching, so it reads as a solid thing and
     // colour-blind players can tell it from a wall by texture. The rock that killed you turns dark red.
@@ -397,6 +418,10 @@ export class Renderer {
     }
 
     this.drawRings(g);
+    if (view && g.phase !== 'ready') {
+      drawOutside(view, g);
+      drawMarks(view, g, this.before, this.starAt);
+    }
     this.drawTrail(g);
     this.drawPlayer(g);
 
@@ -404,7 +429,7 @@ export class Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     if (this.vignette) ctx.drawImage(this.vignette, 0, 0);
-    if (g.phase === 'dead' && since < 0.38) {
+    if (g.phase === 'dead' && !g.escaped && since < 0.38) {
       // Death: a red vignette that fades over 300 ms after the hit-stop.
       const W = this.canvas.width;
       const H = this.canvas.height;
@@ -672,7 +697,7 @@ export class Renderer {
   private drawPlayer(g: Game) {
     const ctx = this.ctx;
     const sc = this.scale;
-    if (g.phase === 'dead') {
+    if (g.phase === 'dead' && !g.escaped) {
       // V10 + polish: 80 ms hit-stop, then 28 shards, a red ring with a white one 120 ms behind it, and the bat
       // tumbling 540° as it falls away over 600 ms. Reduced motion: the red dot only (and the red vignette).
       const t = g.time - g.deadAt - 0.08;
@@ -726,7 +751,7 @@ export class Renderer {
 
     // One bat on the start screen: tall screens show it flying, short ones only the one in the title.
     if (this.attract && !this.tall()) return;
-    if (!this.attract) {
+    if (!this.attract && !g.escaped) {
     ctx.fillStyle = COL.player;
     ctx.globalAlpha = 0.06;
     ctx.beginPath();
@@ -747,11 +772,11 @@ export class Renderer {
 
     const sincePing = g.time - g.lastPingAt;
     const pop = !this.calm && g.lastPingAt >= 0 && sincePing < 0.14 ? 1 + 0.35 * (1 - sincePing / 0.14) ** 2 : 1;
-    const tilt = (clamp(g.vy / 600, -1, 1) * 25 * Math.PI) / 180;
+    const tilt = g.escaped ? -0.12 : (clamp(g.vy / 600, -1, 1) * 25 * Math.PI) / 180;
     ctx.save();
     ctx.translate(this.ix, this.iy);
     ctx.rotate(tilt);
-    const big = this.attract ? (this.tall() ? 3.8 : 3) : 1; // start screen: a bigger bat, no ring round it (it looked like a button)
+    const big = this.attract ? (this.tall() ? 3.8 : 3) : g.escaped ? 1 + clamp((g.time - g.deadAt) / 1.4, 0, 1) * 1.2 : 1; // start screen: a bigger bat, no ring round it (it looked like a button)
     ctx.scale(pop * big, pop * big);
     if (!ARROW) {
       // Roost: on the ready screen the bat hangs upside down under a small ledge; the first tap flips it upright
@@ -799,6 +824,8 @@ export class Renderer {
       if (this.calm) f = 1;
       else if (s < 0.18) f = s < 0.07 ? 1 - 1.7 * (s / 0.07) : -0.7 + 1.7 * ((s - 0.07) / 0.11);
       else f = 0.85 + 0.15 * Math.sin((g.time * Math.PI * 2) / 0.8);
+    } else if (g.escaped) {
+      f = this.calm ? 1 : 0.35 + 0.65 * Math.sin((g.time * Math.PI * 2) / 0.55);
     } else if (g.phase !== 'run') {
       f = g.phase === 'ready' ? 0.35 + 0.08 * Math.sin((g.time * Math.PI * 2) / 2.4) : 1 - 0.33 * (0.5 + 0.5 * Math.sin((g.time * Math.PI * 2) / 1.2)); // hanging: wing folded, slow breath
     }
@@ -870,6 +897,8 @@ export class Renderer {
   private noteX = 0; // the bat's position when places were last checked
   private warned = false; // "Walls are hard now" was shown this run
   /** One short line under the score: a named place, or the end of the soft walls (only for a player who touched them). */
+  private noteStars = 0;
+  private noteLight = false;
   private note(g: Game): string {
     if (g.px < this.noteX) {
       this.warned = false;
@@ -879,6 +908,15 @@ export class Renderer {
     if (g.bumps && !this.warned && g.px > g.cave.firstRockX - g.speed) {
       this.warned = true;
       s = tr('Walls are hard now');
+    }
+    // The finishable cave: its stars, and the light ahead.
+    if (g.stars !== this.noteStars) {
+      this.noteStars = g.stars;
+      if (g.stars === 1 || g.stars === 2) s = tr(g.stars === 1 ? 'First star!' : 'Second star!');
+    }
+    if (g.daylight !== this.noteLight) {
+      this.noteLight = g.daylight;
+      if (g.daylight) s = tr('Daylight ahead!');
     }
     this.noteX = g.px;
     if (s) {
@@ -926,7 +964,16 @@ export class Renderer {
 
     // Daily mode: a small chip top right (not magenta: that is the rock colour). Under BEST when that shows there.
     const bestTopRight = g.phase !== 'run' && g.best.score > 0;
+    if (g.phase === 'run' && escapeRule(g.mode, g.day) && this.camX + this.viewW > ESCAPE.m * 20 - 100) {
+      // Against the morning sky the numbers need a dark plate.
+      ctx.fillStyle = 'rgba(0,8,12,.72)';
+      this.rr(W / 2 - 92, top - 8, 184, (portrait || W < 600 ? 34 : 40) + 66, 12);
+      ctx.fill();
+      this.rr(right - 104, top - 6, 110, 62, 12);
+      ctx.fill();
+    }
     if (g.mode === 'daily' && g.phase === 'run') this.chip(tr('DAILY {d}', { d: g.day.slice(5) }), right, bestTopRight ? top + 22 : top);
+    if (escapeRule(g.mode, g.day) && g.phase === 'run') drawStarCount(ctx, right, top + 30, Math.max(this.before.stars, g.stars), g.stars > this.before.stars ? g.time - (this.starAt[g.stars - 1] ?? -9) : 9, this.calm);
 
     if (g.phase === 'ready') {
       if (this.attract && this.wordmark) this.drawTitle(g, top);
@@ -971,6 +1018,16 @@ export class Renderer {
       if (!g.paused && g.multUp && g.multChangedAt >= 0 && since < 0.4) {
         const bx = this.viewW * this.fracNow * this.scale;
         this.text(`x${g.mult}`, bx + 22, this.offY + this.iy * this.scale - 30, 18, COL.green, 'left');
+      }
+    } else if (g.escaped) {
+      // The words come first; the card takes them over.
+      const t = g.time - g.deadAt;
+      if (!this.deathBox) {
+        const px = portrait || W < 700 ? 34 : 56;
+        const y = H * (portrait ? 0.3 : 0.36);
+        this.text(tr('You made it out!'), W / 2, y, px, COL.hud, 'center', clamp((t - 0.1) / 0.2, 0, 1));
+        drawBigStars(ctx, W / 2, y + px * 2, px * 0.62, t, this.calm);
+        this.text(`+${ESCAPE.bonus}`, W / 2, y + px * 3.1, Math.round(px * 0.7), COL.hud, 'center', clamp((t - 0.7) / 0.2, 0, 1));
       }
     } else if (g.best.score > 0 && !this.deathBox) this.text(tr('BEST {n}', { n: Math.max(g.best.score, score) }), right, top, 14, beating ? COL.green : COL.hud2, 'right');
 
@@ -1267,7 +1324,7 @@ export class Renderer {
   }
   private drawDeathPanel(g: Game, _score: number, top: number, portrait: boolean) {
     const box = this.deathBox;
-    if (!box || g.time - g.deadAt < CFG.deathLockS) return;
+    if (!box || g.time - g.deadAt < g.endLockS()) return;
     const W = this.cssW;
     const H = this.cssH;
     const pw = Math.min(box.w, W - 16);
@@ -1306,6 +1363,12 @@ export class Renderer {
           }
       // No clear spot: push it as far right as it goes, so as much of the rock as possible shows.
       if (!clear) cx = Math.max(W / 2, W - 8 - this.safeRight - pw / 2);
+    }
+    if (!portrait && escapeRule(g.mode, g.day)) y = Math.max(y, Math.min(60 + this.safeTop, lowest - ph)); // clear of the sound button
+    if (g.escaped) {
+      // Nothing was hit: the card leaves the bat its sky.
+      cx = portrait ? W / 2 : Math.min(W - 8 - this.safeRight - pw / 2, Math.max(W / 2, W * 0.6));
+      y = portrait ? lowest - ph : Math.min(lowest - ph, Math.max((H - ph) / 2, 60 + this.safeTop)); // clear of the sound button
     }
     this.deathAt = { x: cx - pw / 2, y };
   }

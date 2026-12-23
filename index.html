@@ -221,6 +221,23 @@
       #dp .score i { display: inline-block; width: .6em; font-style: normal; text-align: center; }
       #dp .best .score { color: var(--green); text-shadow: 0 0 16px rgba(57,255,20,.55); }
       #dp .score.pop { animation: pop 350ms ease-out; }
+      #dp .wonhead { margin: 0; font: 700 var(--fs-28)/1.1 var(--font-display); color: #FFE27A; text-shadow: 0 0 18px rgba(255,226,122,.45); text-wrap: balance; }
+      #dp .stars { display: flex; gap: 10px; color: rgba(255,255,255,.5); } #dp .stars .ico { width: 40px; height: 40px; stroke-width: 1.5; }
+      #dp .stars .on { color: #FFE27A; filter: drop-shadow(0 0 8px rgba(255,226,122,.5)); } #dp .stars .on .ico { fill: currentColor; }
+      #dp .stars .new { animation: starIn 420ms var(--ease-out) both; } #dp .stars .new:nth-child(2) { animation-delay: 140ms; } #dp .stars .new:nth-child(3) { animation-delay: 280ms; }
+      @keyframes starIn { from { transform: scale(.2) rotate(-40deg); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } }
+      #dp .card.won { border-color: #FFE27A; box-shadow: 0 0 28px rgba(255,226,122,.35), 0 10px 40px rgba(0,0,0,.5); } #dp .card.won .score { color: #fff; text-shadow: none; }
+      #dp .fin .score { font-size: 44px; } #dp .fin .top { min-height: 0; } #dp .fin .cause { display: none; } #dp .card.fin.sent .why { display: grid; }
+      #dp .card[data-screen="submit"] .stars, #dp .card[data-screen="submit"] .wonhead { display: none; }
+      @media (max-height: 640px) { #dp .week { display: none !important; } #dp .fin .stars .ico { width: 32px; height: 32px; } #dp .fin .score { font-size: 36px; } }
+      #dp .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 2px; } #dp .week div { display: grid; justify-items: center; gap: 3px; font: 600 14px/1.2 var(--font-display); color: #A9B4BC; white-space: nowrap; }
+      #dp .week svg { width: 34px; height: 30px; } #dp .week path { fill: #10191E; stroke: #56636C; stroke-width: 1.5; } #dp .week .st { fill: none; stroke: none; }
+      #dp .week .played path { stroke: var(--cyan); } #dp .week .out path { stroke: #FFE27A; } #dp .week .out .st { fill: #FFE27A; stroke: none; } #dp .week .quiet path { fill: #FFE27A; } #dp .week .quiet .st { fill: #3A2A00; }
+      #dp .week .today { color: #000; } #dp .week .today span { padding: 0 7px; border-radius: 999px; background: #fff; }
+      #dp .week p { grid-column: 1 / 8; margin-top: 3px; font: 600 15px/1.2 var(--font-display); color: #C3CDD4; }
+      #dp .row2 .save { flex-direction: column; gap: 1px; height: 54px; } #dp .save b { font: inherit; line-height: 1.1; } #dp .save small { font: 600 14px/1.1 var(--font-display); color: #C3CDD4; white-space: nowrap; }
+      #dp .fin .row2 button { height: 54px; } #dp .fin.best .save { border: 2px solid var(--green); } #dp .fin.best .save small { color: var(--green); }
+      #dp .card.won .where { display: none; } #dp .fin .newbest { white-space: nowrap; }
       #dp .cause { font: 600 var(--fs-16)/1.2 var(--font-display); color: var(--dim); }
       #dp .ctx { font: 600 var(--fs-16)/1.3 var(--font-display); }
       #dp .ctx.good { color: var(--green); }
@@ -278,6 +295,7 @@
       @media (max-height: 500px) and (orientation: portrait) { #dp .card { gap: 6px; padding: 8px 12px 10px; } #dp .info { gap: 4px; } #dp .score { font-size: 38px; } #dp .top { min-height: 0; } #dp .cause { display: none; } #dp .status { min-height: 50px; padding: 4px 10px; } #dp .status.ok span { font-size: 22px; } #dp .acts { gap: 6px; } #dp .again { height: 52px; } #dp .row2 button { height: 44px; } #dp form { gap: 6px; margin: 2px 0 0; } #dp input { height: 46px; } #dp .send { min-height: 54px; margin-top: 2px; } #dp .decline { height: 44px; margin-top: 0; } #dp .newbest { padding: 3px 10px; } #dp .row3 { margin-bottom: -4px; } }
       /* Short landscape: what happened on the left, what to do on the right. */
       @media (max-height: 520px) and (orientation: landscape) {
+        #dp .card.won .top { display: none; } #dp .wonhead { font-size: 22px; } #dp .card.fin.sent .why { display: none; } #dp .card.fin .newbest { font-size: 13px; padding: 4px 8px; white-space: nowrap; } #dp .fin .info { gap: 5px; }
         #dp .card { width: min(620px, calc(100vw - 16px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto; gap: 8px 16px; padding: 14px; }
         #dp .info { min-width: 0; justify-content: center; } #dp .card[data-screen="result"] .info { min-height: 0; } #dp .card[data-screen="submit"] .info { grid-row: 1 / 3; } #dp form, #dp .acts { grid-column: 2; grid-row: 1 / 3; } #dp .status { grid-column: 1; grid-row: 2; }
         #dp .score { font-size: 60px; } #dp .status.ok span { font-size: 22px; } #dp input { height: 46px; } #dp form { gap: 6px; margin: 0; } #dp .acts { justify-content: center; } #dp .send { min-height: 58px; } #dp .decline { height: 44px; margin-top: 2px; }
@@ -285,6 +303,7 @@
       /* Large screens: the same card, bigger. */
       @media (min-width: 900px) and (min-height: 700px) {
         #dp .again .ico { width: 26px; height: 26px; } #dp .row2 .ico, #dp .row3 .ico { width: 22px; height: 22px; } #dp .newbest { font-size: 17px; }
+        #dp .fin .score { font-size: 72px; } #dp .wonhead { font-size: 42px; } #dp .stars { gap: 16px; } #dp .stars .ico { width: 60px; height: 60px; } #dp .week div, #dp .week p { font-size: 19px; } #dp .fin .row2 button { height: 74px; } #dp .save small { font-size: 18px; } #dp .week svg { width: 50px; height: 44px; }
         #dp .card { width: 543px; padding: 28px 31px 31px; gap: 21px; } #dp .score { font-size: 109px; } #dp .where, #dp .cause, #dp .ctx, #dp label { font-size: 22px; }
         #dp .status { min-height: 80px; } #dp .status b { font-size: 21px; } #dp .status.ok span { font-size: 34px; } #dp .status em, #dp .tomorrow { font-size: 20px; } #dp input { height: 68px; font-size: 28px; } #dp .priv { font-size: 17px; }
         #dp .send { min-height: 92px; } #dp .send b, #dp .again { font-size: 31px; } #dp .again { height: 83px; } #dp .row2 button, #dp .decline { height: 64px; font-size: 21px; } #dp .row3 button { font-size: 21px; }
@@ -342,7 +361,7 @@
       @media (prefers-reduced-motion: reduce) {
         #dp.open .card, #lb.open .panel, #gp.open .wb { animation: fadeIn 120ms linear both; }
         #lb.open, #gp.open { animation-duration: 120ms; }
-        #dp .score.pop { animation: none; }
+        #dp .score.pop, #dp .stars .new { animation: none; }
         #modebar, #notice, #copy { transition-duration: 120ms; }
       }
       #debug { position: fixed; top: 8px; left: 8px; z-index: 10; background: rgba(0,0,0,.85); color: #9aa4ad; font: 12px ui-monospace, Menlo, monospace; padding: 8px; border: 1px solid #333; border-radius: 6px; max-height: 90vh; overflow: auto; }
@@ -372,6 +391,8 @@
       <div class="card" role="group" aria-label="Run over" data-screen="result">
         <div class="info">
           <div class="top"><span class="where"></span><span class="newbest" hidden></span></div>
+          <h3 class="wonhead" hidden>You made it out!</h3>
+          <div class="stars" role="img" hidden></div>
           <div class="score"></div>
           <div class="why"><p class="cause"></p><p class="ctx"></p></div>
         </div>
@@ -384,10 +405,11 @@
         </form>
         <div class="status on2"><i aria-hidden="true"></i><div><b></b><span></span><em></em></div><button class="late" aria-label="Submit score">Submit</button></div>
         <div class="acts on2">
-          <button class="again">Play again</button>
+          <button class="again"><span class="lbl">Play again</span></button>
           <p class="tomorrow" hidden>New cave tomorrow</p>
-          <div class="row2"><button class="board">Leaderboard</button><button class="share"><span class="lbl">Share</span></button></div>
+          <div class="row2"><button class="save" hidden><b>Submit score</b><small>+10 week points</small></button><button class="board">Leaderboard</button><button class="share"><span class="lbl">Share</span></button></div>
           <div class="row3"><button class="other"><b></b></button></div>
+          <div class="week" role="img" hidden></div>
         </div>
       </div>
     </div>
@@ -450,7 +472,7 @@
         </div>
         <p class="tip">Fewer taps, more points.</p>
         <div class="caves">
-          <p><b>Daily cave</b> Same for everyone, new every day.</p>
+          <p><b>Daily cave</b> <span class="goal"></span>Same for everyone, new every day.</p>
           <p><b>Endless</b> A new cave every time.</p>
         </div></div>
         <button class="ok">Got it</button>

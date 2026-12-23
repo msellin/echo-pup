@@ -209,6 +209,22 @@ export const sfx = {
     // Soft wall: a dull, short thud, nothing like the death sound.
     tone('sine', 190, 90, 0.1, 0.3, 0.003, 0.12);
   },
+  /** A star flown through: two bright notes, the second star higher than the first. */
+  star(n: number) {
+    const f = n === 1 ? 1046.5 : 1318.5;
+    tone('triangle', f, f, 0.09, 0.2, 0.004, 0.18);
+    tone('triangle', f * 1.5, f * 1.5, 0.12, 0.2, 0.004, 0.5, 0.09);
+    tone('sine', f * 3, f * 3, 0.1, 0.05, 0.01, 0.4, 0.09);
+  },
+  /** The first daylight: a soft rising fifth, under everything else. */
+  daylight() {
+    tone('sine', 261.6, 392, 0.9, 0.12, 0.3, 0.9);
+  },
+  /** Out of the cave: a slow major chord that opens upwards. */
+  escaped() {
+    [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => tone('triangle', f, f, 0.2, 0.17, 0.01, 1.3 - i * 0.12, i * 0.12));
+    tone('sine', 130.8, 130.8, 0.4, 0.2, 0.05, 1.6);
+  },
   newBest() {
     // A major arpeggio, the last note left ringing with an octave above it.
     tone('triangle', 880, 880, 0.09, 0.18, 0.005, 0.12);

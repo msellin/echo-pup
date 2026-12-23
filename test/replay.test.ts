@@ -114,7 +114,10 @@ check(!replay({ ...rec, ticks: early.ticks, score: early.score, taps: rec.taps.f
 check(replay({ ...rec, taps: [...rec.taps, rec.ticks] }).score === rec.score, 'a tap on the winning step changed the run');
 check(!replay({ ...rec, taps: [...rec.taps, rec.ticks + 1] }).ok, 'a tap after the ending accepted');
 check(!replay({ ...rec, ticks: rec.ticks + 60, taps: [...rec.taps, rec.ticks + 30] }).ok, 'a run flying on after the ending accepted');
-out.time += 1;
+out.time = out.deadAt + ESCAPE.showS - 0.1;
+out.input();
+check(out.phase === 'dead' && out.escaped, 'a tap during the flight out skipped the win');
+out.time = out.deadAt + ESCAPE.showS + 0.1;
 out.input();
 check(out.phase === 'run' && !out.escaped && out.stars === 0 && out.score === 0 && rec.ticks > 1000, 'a tap after getting out starts a fresh run');
 

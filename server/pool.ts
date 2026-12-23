@@ -10,8 +10,8 @@ const noTable = <T>(fallback: T) => (e: unknown): T => {
 };
 
 /** The day's cave, or null when there is none to give: the caller then uses serverDailySeed. */
-export async function poolSeed(db: Db, day: string): Promise<number | null> {
-  const read = () => db.prepare('SELECT seed FROM caves WHERE day = ?').bind(day).first<{ seed: number }>();
+export async function poolCave(db: Db, day: string): Promise<{ seed: number; quiet: number } | null> {
+  const read = () => db.prepare('SELECT seed, quiet FROM caves WHERE day = ?').bind(day).first<{ seed: number; quiet: number }>();
   try {
     let row = await read();
     if (!row) {
@@ -25,7 +25,7 @@ export async function poolSeed(db: Db, day: string): Promise<number | null> {
         .run();
       row = await read();
     }
-    return row ? row.seed >>> 0 : null;
+    return row ? { seed: row.seed >>> 0, quiet: row.quiet } : null;
   } catch (e) {
     return noTable(null)(e);
   }

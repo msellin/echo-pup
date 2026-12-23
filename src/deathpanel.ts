@@ -12,6 +12,11 @@ import { ICON } from './icons';
 import { cleanName, nameHelp } from './names';
 import { flushPending, getName, useName } from './net';
 import { nextGoal } from './places';
+import { dayLog, weekDays } from './days';
+import { STAR_M, escapeRule } from './escape';
+import { ESCAPE } from './config';
+import { metres } from './places';
+import { todayUTC } from './stats';
 import { ASK_FROM, type setupLeaderboard } from './leaderboard';
 
 const ARM_S = 0.6; // after the death lock, the submit screen's buttons wait this long: late taps must not press them
@@ -19,6 +24,8 @@ const CALM_MS = 300; // ...and this long after the last tap
 
 export interface DeathPanelHooks {
   retry: (inputType: string, trusted: boolean) => void;
+  /** The run on the panel is this device's first way out ever. */
+  firstWin: () => boolean;
   share: (btn: HTMLButtonElement) => void;
   board: () => void;
   setMode: (m: Mode) => void;
@@ -53,6 +60,17 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   const boardBtn = $<HTMLButtonElement>('.board');
   const other = $<HTMLButtonElement>('.other');
   const otherText = $('.other b');
+  // A cave with a way out (docs/three-modes-plan.md, section 1): stars instead of the cause, one line, two small buttons.
+  const save = $<HTMLButtonElement>('.save');
+  const againText = $('.again .lbl');
+  const starsEl = $('.stars');
+  const wonEl = $('.wonhead');
+  const weekEl = $('.week');
+  const row2 = $('.row2');
+  const row3 = $('.row3');
+  const topEl = $('.top');
+  let fin = false;
+  let won = false;
 
   clear.innerHTML = ICON.close;
   again.insertAdjacentHTML('afterbegin', ICON.replay);
@@ -63,7 +81,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   // Late taps: a press counts only if the screen has been up for a moment and the tapping has stopped.
   let lastPress = -1e9;
   let pressOk = false;
-  const settledIn = () => game.time - game.deadAt >= CFG.deathLockS + ARM_S;
+  const settledIn = () => game.time - game.deadAt >= game.endLockS() + ARM_S;
   addEventListener(
     'pointerdown',
     () => {
@@ -80,18 +98,23 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   // Play again: on pointerdown, like a canvas tap (no click delay); keyboard activation comes as a click with detail 0.
   again.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if ((won || unsavedBest()) && !pressOk) return; // still tapping from the flight
     hooks.retry(e.pointerType || 'pointer', e.isTrusted);
   });
   again.addEventListener('click', (e) => e.detail === 0 && hooks.retry('keyboard', e.isTrusted));
   shareBtn.addEventListener('click', () => hooks.share(shareBtn));
   boardBtn.addEventListener('click', () => hooks.board());
-  other.addEventListener('click', () => hooks.setMode(game.mode === 'daily' ? 'endless' : 'daily'));
+  other.addEventListener('click', (e) => (!fin || allowed(e)) && hooks.setMode(game.mode === 'daily' ? 'endless' : 'daily'));
   no.addEventListener('click', (e) => {
     if (!allowed(e)) return;
     input.blur();
     lb.decline();
   });
   late.addEventListener('click', () => lb.reopen());
+  save.addEventListener('click', (e) => allowed(e) && lb.reopen());
+
+  /** A new best of a cave with a way out that is not submitted yet: a stray tap must not throw it away. */
+  const unsavedBest = () => fin && game.lastRunNewBest && lb.canSubmit() && Math.floor(game.score) >= ASK_FROM;
 
   let error = '';
   // The line over the name field: an error, else the reason to submit (same place, so nothing below it moves).
@@ -149,6 +172,62 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   let focused = false;
   let hideTimer = 0;
 
+  /** The one line of a cave with a way out: metres to the next star, or points to a quiet flight. */
+  function finishLine(score: number): string {
+    const today = dayLog(game.day);
+    if (won) {
+      const q = game.quiet;
+      if (q !== null && score >= q) return tr('Quiet flight! Cave mastered.');
+      if (q !== null && !today.quiet && !hooks.firstWin()) return tr('{n} points to a quiet flight. Fewer taps!', { n: q - score });
+      return today.score > score ? tr('Your best today: {n}', { n: today.score }) : tr('Fewer taps, more points.');
+    }
+    if (today.out) return tr('Out today. Your best: {n}', { n: today.score });
+    const m = metres(game.px);
+    const next = today.stars < 2 ? STAR_M[today.stars] : ESCAPE.m;
+    return tr(['{n} m to your first star', '{n} m to your second star'][today.stars] ?? '{n} m to the way out', { n: Math.max(1, next - m) });
+  }
+  const CAVE = '<svg viewBox="0 0 34 30" aria-hidden="true"><path d="M3 27C3 12 9 4 17 4s14 8 14 23z"/><path class="st" d="M17 11l1.9 4 4.4.6-3.2 3 .8 4.4-3.9-2.1-3.9 2.1.8-4.4-3.2-3 4.4-.6z"/></svg>';
+  function fillWeek() {
+    const today = game.day; // a run over midnight still shows its own cave
+    const days = weekDays(today);
+    const hours = Math.max(1, Math.ceil((Date.parse(`${todayUTC()}T00:00:00Z`) + 864e5 - Date.now()) / 36e5));
+    const letters = tr('M T W T F S S').split(' ');
+    weekEl.innerHTML = days
+      .map((d, i) => {
+        const l = dayLog(d);
+        const cls = [l.m && 'played', l.out && 'out', l.quiet && 'quiet', d === today && 'today'].filter(Boolean).join(' ');
+        return `<div class="${cls}">${CAVE}<span>${letters[i]}</span></div>`;
+      })
+      .join('') + `<p>${tr('Next cave in {n} h', { n: hours })}</p>`;
+    weekEl.setAttribute('aria-label', tr('Caves finished this week: {n}', { n: days.filter((d) => dayLog(d).out).length }));
+  }
+  function fillFinish(score: number) {
+    fin = escapeRule(game.mode, game.day);
+    won = fin && game.escaped;
+    card.classList.toggle('fin', fin);
+    card.classList.toggle('won', won);
+    wonEl.hidden = !won;
+    starsEl.hidden = !fin;
+    weekEl.hidden = !won;
+    (fin && !won ? row2 : row3).append(other);
+    row3.hidden = fin;
+    topEl.hidden = won && bestChip.hidden;
+    shareBtn.hidden = fin && !won;
+    againText.textContent = tr(!fin ? 'Play again' : !won ? 'Try again' : dayLog(game.day).quiet ? 'Play again' : 'Fly it quieter');
+    if (!fin) return;
+    const got = dayLog(game.day).stars;
+    starsEl.innerHTML = [0, 1, 2].map((i) => `<span class="${i < got ? 'on' : ''}${i < game.stars ? ' new' : ''}">${ICON.star}</span>`).join('');
+    starsEl.setAttribute('aria-label', tr('{n} of 3 stars', { n: got }));
+    otherText.textContent = `${tr('Endless')} ›`;
+    if (won) fillWeek();
+    save.querySelector('small')!.hidden = lb.scoredToday();
+    if (!renderer.challenge()) {
+      ctxEl.classList.add('next');
+      ctxEl.classList.toggle('good', won && game.quiet !== null && score >= game.quiet);
+      ctxEl.textContent = finishLine(score);
+    }
+  }
+
   function fill(score: number, isBest: boolean, prevBest: number) {
     const hit = game.hitSeg;
     cause.textContent = tr(hit?.kind === 'spike' ? 'You hit a rock' : (hit ? hit.kind === 'ceiling' : game.py < CFG.worldH / 2) ? 'You flew too high' : 'You flew too low');
@@ -178,6 +257,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     other.querySelector('.ico')?.remove();
     other.insertAdjacentHTML('afterbegin', daily ? ICON.infinity : ICON.calendar);
     otherText.textContent += ' ›';
+    fillFinish(score);
     input.value = getName();
     nameChanged();
     showErr('');
@@ -219,16 +299,18 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
               : ['no', ICON.minus, tr('Not submitted'), ''];
     // After submitting, the card holds the place, not the next goal; in the Daily cave, the reason to come back.
     card.classList.toggle('sent', s.kind === 'sent');
-    tomorrow.hidden = !(s.kind === 'sent' && s.daily);
+    tomorrow.hidden = fin || !(s.kind === 'sent' && s.daily);
     statusNote.textContent = note ?? '';
     statusNote.hidden = !note;
-    statusEl.hidden = s.kind === 'off';
+    statusEl.hidden = s.kind === 'off' || (fin && s.kind === 'not');
     statusEl.className = `status on2 ${cls}`;
     statusIcon.innerHTML = icon;
     statusHead.textContent = head;
     statusSub.textContent = sub;
     statusSub.hidden = !sub;
-    late.hidden = !lb.canSubmit();
+    late.hidden = fin || !lb.canSubmit();
+    save.hidden = !(fin && lb.canSubmit());
+    boardBtn.hidden = !save.hidden;
   }
 
   function show() {
@@ -249,7 +331,13 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   return {
     isUp: () => up,
     /** The submit screen is up: a tap beside the card, Space or a late tap must not start a run. */
-    blocks: () => (game.phase === 'dead' && submitting()) || lb.sinceResult() < 500,
+    blocks: (type: string, button: boolean) => {
+      if ((game.phase === 'dead' && submitting()) || lb.sinceResult() < 500) return true;
+      if (button || game.phase !== 'dead') return false; // the card's own button checks for late taps itself
+      // After a win, or with a good run not saved yet, only the button (or a key, once the flight is over) starts again.
+      if (won) return type !== 'keyboard' || !settledIn();
+      return type !== 'keyboard' && unsavedBest();
+    },
     /** Enter on the submit screen highlights the big button first; the next Enter presses it. */
     enter: () => submitting() && send.focus(),
     /** Every frame, after the renderer drew (it has placed the panel). */
@@ -283,7 +371,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
         if (!input.value && matchMedia('(hover: hover) and (pointer: fine)').matches) input.focus();
       }
       // Score counts up over 350 ms (ease-out), then a new best pops once (CSS, off with reduced motion).
-      const u = clamp((game.time - game.deadAt - CFG.deathLockS) / 0.35, 0, 1);
+      const u = clamp((game.time - game.deadAt - game.endLockS()) / 0.35, 0, 1);
       setScore(Math.round(score * (1 - Math.pow(1 - u, 3))));
       if (isBest && u >= 1 && !popped) {
         popped = true;

@@ -1,0 +1,280 @@
+// The finishable Daily cave on the canvas: stars, the mark of today's best try, daylight and the flight out
+// (docs/three-modes-plan.md, section 1). Drawing only: nothing here changes the cave, the physics or the score.
+import { ESCAPE, clamp } from './config';
+import type { Seg } from './cave';
+import type { Game } from './game';
+import { curveBack, curveTo } from './smooth';
+import { DAYLIGHT_M, STAR_M } from './escape';
+import { t } from './i18n';
+
+const PX = 20; // world units per metre
+const EXIT = ESCAPE.m * PX;
+const GLOW = EXIT - DAYLIGHT_M * PX;
+export const STAR = '#FFE27A';
+
+/** What the renderer knows about this frame. */
+export interface View {
+  ctx: CanvasRenderingContext2D;
+  scale: number;
+  x0: number; // world units: left and right edge, top and bottom of the screen
+  x1: number;
+  y0: number;
+  y1: number;
+  calm: boolean;
+}
+
+/** A five-pointed star path around the current origin. */
+export function starPath(ctx: CanvasRenderingContext2D, r: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const q = i % 2 ? r * 0.46 : r;
+    ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q);
+  }
+  ctx.closePath();
+}
+
+/** Ceiling and floor height at x (rocks left out). */
+function wallsAt(segs: Seg[], x: number): [number, number] | null {
+  let c: number | null = null;
+  let f: number | null = null;
+  for (const s of segs) {
+    if (s.kind === 'spike' || s.minX > x || s.maxX < x) continue;
+    const y = s.y1 + ((s.y2 - s.y1) * (x - s.x1)) / (s.x2 - s.x1 || 1);
+    if (s.kind === 'ceiling') c = y;
+    else f = y;
+  }
+  return c === null || f === null ? null : [c, f];
+}
+
+/** Seconds since the bat got out, or -1. */
+const outFor = (g: Game) => (g.escaped ? g.time - g.deadAt : -1);
+
+/** How far the bat has flown on since it got out: full speed, then slower and slower. */
+export const flownOut = (g: Game) => {
+  const t0 = Math.max(0, outFor(g));
+  return g.speed * (Math.min(t0, 0.9) + (t0 > 0.9 ? (1 - Math.exp(-(t0 - 0.9) * 1.4)) / 1.4 : 0));
+};
+
+/** Under the walls: daylight falls into the last stretch. Rocks stand black against it, so none is hidden by the light. */
+export function drawDaylight(v: View, g: Game) {
+  if (v.x1 < EXIT - GLOW || v.x0 > EXIT) return;
+  const { ctx } = v;
+  const list = (kind: Seg['kind']) => g.cave.segs.filter((s) => s.kind === kind && s.minX < EXIT && s.maxX > EXIT - GLOW && s.maxX > v.x0 - 40 && s.minX < v.x1 + 40);
+  const ceil = list('ceiling');
+  const floor = list('floor');
+  if (!ceil.length || !floor.length) return;
+  const strong = g.escaped ? 0.95 : 0.72;
+  const gr = ctx.createLinearGradient(EXIT - GLOW, 0, EXIT, 0);
+  for (const u of [0, 0.25, 0.5, 0.7, 0.85, 1]) gr.addColorStop(u, `rgba(255,205,138,${(strong * Math.pow(u, 2.4)).toFixed(3)})`);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.moveTo(ceil[0].x1, ceil[0].y1);
+  for (const s of ceil) curveTo(ctx, s);
+  const last = floor[floor.length - 1];
+  ctx.lineTo(last.x2, last.y2);
+  for (let i = floor.length - 1; i >= 0; i--) curveBack(ctx, floor[i]);
+  ctx.closePath();
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#000';
+  const seen = new Set<unknown>();
+  for (const s of g.cave.segs) {
+    if (!s.feat || seen.has(s.feat) || s.maxX < v.x0 - 40 || s.minX > v.x1 + 40 || s.minX < EXIT - GLOW - 200 || s.minX > EXIT) continue;
+    seen.add(s.feat);
+    const p = s.feat.parts;
+    ctx.beginPath();
+    ctx.moveTo(p[0].x1, p[0].y1);
+    for (const q of p) curveTo(ctx, q);
+    const into = s.feat.top ? -40 : 40; // down into the wall, so no light shows under its foot
+    ctx.lineTo(p[p.length - 1].x2, p[p.length - 1].y2 + into);
+    ctx.lineTo(p[0].x1, p[0].y1 + into);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Over the walls: everything past the way out is morning. */
+export function drawOutside(v: View, g: Game) {
+  if (v.x1 < EXIT - 10) return;
+  const w = wallsAt(g.cave.segs, EXIT - 1);
+  if (!w) return;
+  const { ctx } = v;
+  const [c, f] = w;
+  const right = v.x1 + 20;
+  const top = v.y0 - 20;
+  const low = v.y1 + 20;
+  ctx.save();
+  // The cave mouth opens upwards and downwards.
+  ctx.beginPath();
+  ctx.moveTo(EXIT, c);
+  // Rounded rock: bulges that grow with the distance from the mouth.
+  const edge = (d: number) => 70 * (1 - Math.exp(-d / 55)) + d * 0.22 + 9 * Math.sin(d / 23) * Math.min(1, d / 40);
+  for (let y = c; y > top - 12; y -= 12) ctx.lineTo(EXIT + edge(c - y), y);
+  ctx.lineTo(Math.max(right, EXIT + 500), top - 12);
+  ctx.lineTo(Math.max(right, EXIT + 500), low + 12);
+  for (let y = low + 12 - ((low + 12 - f) % 12); y > f; y -= 12) ctx.lineTo(EXIT + edge((y - f) * 1.15), y);
+  ctx.lineTo(EXIT, f);
+  ctx.closePath();
+  ctx.globalAlpha = 1;
+  const H = v.y1 - v.y0;
+  const at = (u: number) => v.y0 + H * u;
+  const sky = ctx.createLinearGradient(0, v.y0, 0, v.y1);
+  sky.addColorStop(0, '#1B4F8F');
+  sky.addColorStop(0.34, '#6A7FB8');
+  sky.addColorStop(0.52, '#F0A079');
+  sky.addColorStop(0.68, '#FFDFA0');
+  sky.addColorStop(1, '#FFDFA0');
+  ctx.fillStyle = sky;
+  ctx.fill();
+  ctx.clip();
+  // The sun, just over the hills.
+  const sunX = Math.max(EXIT + 150, v.x0 + (v.x1 - v.x0) * 0.72);
+  const sunY = at(0.63);
+  const halo = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 210);
+  halo.addColorStop(0, 'rgba(255,250,225,1)');
+  halo.addColorStop(0.18, 'rgba(255,244,200,0.75)');
+  halo.addColorStop(1, 'rgba(255,230,160,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(sunX - 210, sunY - 210, 420, 420);
+  // Two rows of hills; the far one moves less.
+  for (const [base, high, drift, color] of [[0.7, 26, 0.75, '#7C6F86'], [0.8, 34, 0.35, '#2B4A55']] as const) {
+    const off = v.x0 * drift;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(v.x0 - 10, v.y1 + 40);
+    for (let x = v.x0 - 10; x <= right + 20; x += 12) {
+      const q = x - off;
+      ctx.lineTo(x, at(base) - high * (0.5 + 0.5 * Math.sin(q / 95)) - high * 0.5 * Math.sin(q / 41 + 1.3));
+    }
+    ctx.lineTo(right + 20, v.y1 + 40);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  // The glow in the mouth: brightest where the cave ends, so there is no seam between the light and the sky.
+  const my = (c + f) / 2;
+  const glow = ctx.createRadialGradient(EXIT, my, 0, EXIT, my, 260);
+  glow.addColorStop(0, 'rgba(255,240,205,0.95)');
+  glow.addColorStop(0.35, 'rgba(255,226,170,0.6)');
+  glow.addColorStop(1, 'rgba(255,214,150,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(EXIT - 260, my - 260, 520, 520);
+}
+
+/** The stars in the cave and the mark of today's farthest try. */
+export function drawMarks(v: View, g: Game, before: { stars: number; m: number; out: boolean }, gotAt: number[]) {
+  const { ctx, scale } = v;
+  if (!before.out && before.m >= 40 && g.phase === 'run') {
+    const x = before.m * PX;
+    const w = x > v.x0 && x < v.x1 ? wallsAt(g.cave.segs, x) : null;
+    if (w) {
+      ctx.strokeStyle = '#39FF14'; // the colour of NEW BEST
+      ctx.globalAlpha = 0.75;
+      ctx.lineWidth = 2.5 / scale;
+      ctx.setLineDash([5, 9]);
+      ctx.beginPath();
+      ctx.moveTo(x, w[0] + 6);
+      ctx.lineTo(x, w[1] - 6);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      ctx.font = `700 ${16 / scale}px "Chakra Petch", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = t('BEST');
+      const half = ctx.measureText(label).width / 2 + 6 / scale;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(x - half, w[0] + 8, half * 2, 24 / scale);
+      ctx.fillStyle = '#39FF14';
+      ctx.fillText(label, x, w[0] + 8 + 12 / scale);
+    }
+  }
+  [...STAR_M, ESCAPE.m].forEach((m, i) => {
+    const x = m * PX;
+    if (x < v.x0 - 80 || x > v.x1 + 80) return;
+    const w = wallsAt(g.cave.segs, x - 1);
+    if (!w) return;
+    const y = (w[0] + w[1]) / 2;
+    const got = g.stars > i;
+    const since = got ? g.time - (gotAt[i] ?? -9) : 0;
+    ctx.save();
+    ctx.translate(x, y);
+    if (got) {
+      // Flown through: it bursts into a ring and is gone (the counter at the top right keeps it).
+      const u = since / 0.45;
+      if (u < 1) {
+        ctx.strokeStyle = ctx.fillStyle = STAR;
+        ctx.globalAlpha = 1 - u;
+        ctx.lineWidth = 3 / scale;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14 + (v.calm ? 0 : 50 * (1 - (1 - u) * (1 - u))), 0, Math.PI * 2);
+        ctx.stroke();
+        starPath(ctx, 14 + (v.calm ? 0 : 8 * u));
+        ctx.fill();
+      }
+    } else {
+      const old = before.stars > i;
+      const glow = v.calm ? 1 : 0.85 + 0.15 * Math.sin(g.time * 3);
+      starPath(ctx, 14);
+      ctx.lineJoin = 'round';
+      if (old) {
+        // Already earned today: only an outline.
+        ctx.globalAlpha = 0.6;
+        ctx.strokeStyle = STAR;
+        ctx.lineWidth = 2 / scale;
+        ctx.stroke();
+      } else {
+        ctx.globalAlpha = 0.22 * glow;
+        ctx.strokeStyle = STAR;
+        ctx.lineWidth = 12;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = STAR;
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  });
+  ctx.globalAlpha = 1;
+}
+
+/** While the bat flies out: three big stars, the third one landing last (CSS px, centred at x). `at`: seconds since. */
+export function drawBigStars(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, at: number, calm: boolean) {
+  for (let i = 0; i < 3; i++) {
+    const u = calm ? 1 : clamp((at - (i < 2 ? 0.15 : 0.45)) / 0.3, 0, 1);
+    if (u <= 0) continue;
+    ctx.save();
+    ctx.translate(x + (i - 1) * r * 2.5, y);
+    ctx.globalAlpha = u;
+    starPath(ctx, r * (i < 2 ? 1 : 1 + 1.6 * (1 - u) * (1 - u)));
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#000';
+    ctx.stroke();
+    ctx.fillStyle = STAR;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** Three small stars for the corner of the screen (CSS px), right-aligned at x. */
+export function drawStarCount(ctx: CanvasRenderingContext2D, x: number, y: number, n: number, sinceNew: number, calm: boolean) {
+  for (let i = 0; i < 3; i++) {
+    const on = i < n;
+    const pop = on && i === n - 1 && !calm ? 1 + 0.7 * Math.pow(1 - clamp(sinceNew / 0.35, 0, 1), 2) : 1;
+    ctx.save();
+    ctx.translate(x - 9 - (2 - i) * 22, y + 9);
+    starPath(ctx, 8 * pop);
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = on ? STAR : 'rgba(255,255,255,.55)';
+    ctx.fillStyle = on ? STAR : 'rgba(0,0,0,.5)';
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}

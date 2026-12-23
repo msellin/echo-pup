@@ -3,6 +3,8 @@
 //
 // Links and groups only on our own site and itch (PORTAL === ''): portals forbid links off their site and Poki blocks
 // external requests, so there Share copies text without our URL and no group UI is shown.
+import { dayLog } from './days';
+import { escapeRule } from './escape';
 import { LOCALE, t, withLang } from './i18n';
 import { ICON } from './icons';
 import { Game } from './game';
@@ -431,6 +433,11 @@ async function shareText(): Promise<string> {
   const day = todayUTC();
   const best = bestToday(mode);
   let line = t(mode === 'daily' ? "Today's cave: {n}" : 'Endless: {n}', { n: fmt(best) });
+  const log = dayLog(day);
+  if (mode === 'daily' && escapeRule('daily', day)) {
+    const stars = '★'.repeat(log.stars) + '☆'.repeat(3 - log.stars);
+    line = t(log.out ? 'I got out! {stars} {n} points' : '{stars} {n} points', { stars, n: fmt(best) });
+  }
   if (!linksOn) return `🦇 Echo Pup · ${dayText(day)}\n${line}\n${t('Can you beat it?')}`;
   let link = `${base()}/`;
   if (mode === 'daily' && getName()) {
