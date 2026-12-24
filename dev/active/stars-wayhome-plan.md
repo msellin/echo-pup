@@ -38,6 +38,11 @@ Order: 1. stars, released alone. 2. Way home with the same stars. Background: do
 ## State
 - [x] Stars built and checked (2026-12-24): unit, replay, finish-shots with DAY=2026-12-25 on five sizes.
 - [ ] Caves: sim/wayhome.ts, src/wayhome-caves.ts, docs/sim-wayhome.md (being picked).
-- [ ] Way home mode: `ESCAPE.m` is used in game.ts, finishview.ts (EXIT), deathpanel.ts and render.ts; it needs the cave's own length there. Mode type
-  in src/stats.ts, start button in src/start.ts, progress like src/days.ts. No server part, no leaderboard, no Submit. Telemetry: mode 'home'.
+- [x] New star rule (all three from the score) and the Way home mode built: src/wayhome.ts, src/wayhomeview.ts; checks:
+  unit, replay, dev/tools/finish-shots.cjs and wayhome-shots.cjs. Not built: the "easier caves" line after Daily crashes, homes and scenes.
 - New ideas with scores: docs/variety-ideas.md. Best: glowing crystals 6.7, to test in one late cave.
+- [x] Stars live 2026-12-24 (commit 2f037cc). The itch.io copy still has the old stars.
+- [x] Ten caves picked (docs/sim-wayhome.md). Way home shows only in a browser that has opened the site with `?wayhome=1` (src/start.ts); not deployed yet.
+- [ ] The owner flies all ten, a weaker player caves 1-3. Look at: cave 7 harder than 8, cave 3 for beginners, 9-10. Play stats carry the cave number.
+- [ ] After that: open it for everyone (remove the switch), the "easier caves" line after Daily crashes, crystals in one late cave.
+- Owner asked what comes after cave 10: proposal is five new caves a month (11 onward), each set with one new thing. Not decided.

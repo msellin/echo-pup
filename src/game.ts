@@ -496,6 +496,7 @@ export class Game {
       revealToImpactMs: s && s.firstRevealedAt >= 0 ? Math.round((this.time - s.firstRevealedAt) * 1000) : null,
       restartDelayMs: null,
       mode: this.mode,
+      cave: this.mode === 'home' ? this.caveNo : undefined,
       day: this.mode === 'daily' ? this.day : null,
       cfg: { ...CFG },
       tagline: TAGLINE,

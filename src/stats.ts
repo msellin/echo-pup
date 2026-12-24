@@ -25,6 +25,7 @@ export interface RunLog {
   revealToImpactMs: number | null;
   restartDelayMs: number | null; // filled in when the next run starts
   mode: Mode;
+  cave?: number; // Way home: which cave
   day: string | null;
   cfg: Record<string, unknown>; // full tuning config of this build
   tagline?: number; // playtest variant (src/variant.ts)
