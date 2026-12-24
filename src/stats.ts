@@ -66,7 +66,8 @@ export function write(k: string, v: unknown) {
   }
 }
 
-export type Mode = 'endless' | 'daily';
+/** 'home' is Way home: never stored as the chosen mode, its progress is in src/wayhome.ts. */
+export type Mode = 'endless' | 'daily' | 'home';
 /** Today's date in UTC: the daily cave is the same for everyone worldwide for one UTC day. */
 export const todayUTC = () => new Date().toISOString().slice(0, 10);
 const bestKey = (mode: Mode, day = todayUTC()) => (mode === 'daily' ? `ping.best.daily.${day}` : BEST);

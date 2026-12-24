@@ -8,7 +8,7 @@ import { PORTAL, adPlaying, initPortal, portalPause, portalRunEnd, portalRunStar
 import { setupDebug } from './debug';
 import { Game } from './game';
 import { Renderer } from './render';
-import { addToRecords, cleanOldDailyBests, copyResults } from './stats';
+import { addToRecords, cleanOldDailyBests, copyResults, loadMode } from './stats';
 import { metres } from './places';
 import { homeState, setupInstall } from './install';
 import { prefetchTicket } from './net';
@@ -18,6 +18,9 @@ import { telemetry, telemetryOn, visit } from './telemetry';
 import { frameTook, watchErrors } from './health';
 import { API } from './net';
 import { addToDay } from './days';
+import { addCaveRun, currentCave, nextCave, starTotal, started } from './wayhome';
+import { setupCaveList } from './wayhomeview';
+import { CAVES } from './wayhome-caves';
 import { CROWN, escapeRule } from './escape';
 import { challengeTarget, groupsOpen, setupGroups, shareRun } from './groups';
 import { ICON } from './icons';
@@ -44,16 +47,20 @@ let handTaps = 0; // taps in this run that came from a real finger, mouse or key
 game.onDeath = () => {
   if (game.lastRecord && game.taps.length - handTaps > 2) game.lastRecord.auto = true; // a script: listed, not ranked
   if (!game.escaped) sfx.death(); // getting out is no crash
-  if (escapeRule(game.mode, game.day)) {
-    const score = Math.floor(game.score);
+  const score = Math.floor(game.score);
+  if (game.mode === 'home') {
+    addCaveRun(game.caveNo, { m: metres(game.px), score, escaped: game.escaped });
+    game.queued = game.escaped ? nextCave(game.caveNo) : 0; // any tap after a win flies the next cave
+  } else if (escapeRule(game.mode, game.day)) {
     addToDay(game.day, { m: metres(game.px), stars: game.stars, score, out: game.escaped, quiet: game.escaped && score >= CROWN });
   }
-  addToRecords(metres(game.px), game.longestSilence, game.maxMult, Math.floor(game.score), game.mode);
+  // Way home has its own stars and scores; here only the distance and the day count.
+  addToRecords(metres(game.px), game.longestSilence, game.maxMult, game.mode === 'home' ? 0 : score, game.mode);
   lb.onDeath();
   telemetry.onDeath();
   portalRunEnd();
 };
-game.onGate = (n) => n < 3 && sfx.star(n); // the third is the way out, with its own sound
+game.onGate = (n) => n <= game.marks.length && sfx.star(n); // the way out has its own sound
 game.onDaylight = () => sfx.daylight();
 game.onEscaped = () => sfx.escaped();
 game.onRestart = () => {
@@ -117,7 +124,7 @@ function goHome() {
   homeBtn.blur();
   lb.discard();
   void prefetchTicket(game.mode).then(() => game.reseedIfIdle());
-  game.setMode(game.mode);
+  game.setMode(game.mode === 'home' ? loadMode() : game.mode);
   game.firstRunOfSession = false;
 }
 homeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -226,7 +233,8 @@ const deathPanel = setupDeathPanel(game, renderer, lb, {
   share: (b) => void lb.settled().then(() => shareRun(b)), // src/groups.ts: best of today, challenge link
   board: () => void lb.settled().then(() => lbBtn.click()),
   setMode: switchMode,
-  covered: () => lb.isOpen() || groupsOpen(),
+  list: () => caveList.open(),
+  covered: () => lb.isOpen() || groupsOpen() || caveList.isOpen(),
 });
 
 /** First-run ceiling hint: is the bat rising and, left alone, about to hit a ceiling it has seen within `lead` s?
@@ -259,7 +267,13 @@ const start = setupStart(game, {
   blocked: adPlaying,
   shown: () => lb.askToday(),
   daily: () => lb.dailyLine(),
+  home: () =>
+    CAVES.length && started()
+      ? t('Cave {n} of {all} · {s} of {t} stars', { n: currentCave(), all: CAVES.length, s: starTotal(), t: CAVES.length * 3 })
+      : t('Ten short caves, easy at first'),
+  list: () => caveList.open(),
 });
+const caveList = setupCaveList((n, e) => start.playCave(n, (e as PointerEvent).pointerType || (e.detail === 0 ? 'keyboard' : 'mouse'), e.isTrusted));
 
 // --- Fixed-step loop: identical physics at 60 and 120 Hz ---
 const STEP = 1 / 120;
@@ -308,7 +322,7 @@ function frame(now: number) {
   const showCopy = ((!telemetryOn && !PORTAL) || debugAllowed) && game.phase === 'dead' && game.time - game.deadAt >= 0.8;
   fadeShow(copyBtn, showCopy);
   // Bottom row: only on the ready screen (the death panel has its own buttons); it fades out as a run starts.
-  const onStart = game.phase === 'ready' && !game.paused && !lb.isOpen() && !groupsOpen();
+  const onStart = game.phase === 'ready' && !game.paused && !lb.isOpen() && !groupsOpen() && !caveList.isOpen();
   start.tick(onStart);
   install.start(onStart);
   fadeShow(modeBar, game.phase === 'ready' && !game.paused && !lb.isOpen(), 'flex');

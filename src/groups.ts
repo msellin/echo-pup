@@ -13,7 +13,7 @@ import { lamps, season, setFriend } from './season';
 import { PORTAL } from './portal';
 import { API, flushPending, getName, playerId, setName } from './net';
 import { GROUP_NAME_MAX, cleanGroupName, cleanName, groupNameHelp, nameHelp } from './names';
-import { loadBest, saveMode, todayUTC } from './stats';
+import { Mode, loadBest, saveMode, todayUTC } from './stats';
 
 /** Groups, challenge links and our URL in Share text. */
 export const linksOn = PORTAL === '' && API !== null;
@@ -76,7 +76,7 @@ const TARGET_KEY = 'ping.challenge.v1';
 
 /** Endless best of today (the stored endless best is all-time); daily bests are per day already. */
 const endlessKey = (day: string) => `ping.daybest.endless.${day}`;
-function bestToday(mode: 'endless' | 'daily') {
+function bestToday(mode: Mode) {
   const day = todayUTC();
   if (mode === 'daily') return loadBest('daily', day).score;
   return Number(read(endlessKey(day)) ?? 0) || 0;

@@ -43,8 +43,10 @@ check(
 // Golden replays: saved runs must keep their exact scores. If physics or generation changes on purpose,
 // bump BUILD_ID (old clients' runs become invalid anyway) and refresh with: UPDATE_GOLDEN=1 npm test
 import fs from 'node:fs';
+import { CAVES } from '../src/wayhome-caves';
 import { BUILD_ID, ESCAPE } from '../src/config';
-import { gatesFor, starsFor } from '../src/escape';
+import { gatesFor, starsFor, starsOut } from '../src/escape';
+import { homeTargets } from '../src/wayhome';
 import { loadBest, loadRuns, resultsText } from '../src/stats';
 const GOLD = 'test/golden.json';
 if (process.env.UPDATE_GOLDEN) {
@@ -106,7 +108,7 @@ const kept = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
 const out = fly('daily', DAY);
 const rec = out.lastRecord!;
-check(out.escaped && out.phase === 'dead' && out.gates === 3 && out.stars >= 1, 'daily run did not get out');
+check(out.escaped && out.phase === 'dead' && out.gates === 3 && out.stars === starsFor(DAY, 500, true, Math.floor(out.score)), 'daily run did not get out');
 check(out.px >= 10000 && out.prevPx < 10000, `got out on the wrong step: ${out.prevPx} -> ${out.px}`);
 check(events.join() === 'star 1,star 2,daylight 420,star 3,escaped,over', `events: ${events.join()}`);
 const flown = rec.score - ESCAPE.bonus;
@@ -168,8 +170,21 @@ for (const g of (JSON.parse(fs.readFileSync(GOLD, 'utf8')) as { runs: RunRecord[
 ESCAPE.from = OFF;
 check(gatesFor(199, false) === 0 && gatesFor(200, false) === 1 && gatesFor(350, false) === 2 && gatesFor(499, false) === 2 && gatesFor(500, true) === 3, 'gate distances');
 const D = '2026-12-25';
-check([[499, false, 4000], [500, true, 3000], [500, true, 3499], [500, true, 3500], [500, true, 4199], [500, true, 4200]].map(([m, o, s]) => starsFor(D, m as number, o as boolean, s as number)).join() === '0,1,1,2,2,3', 'stars by score');
+check([[499, false, 4000], [500, true, 2500], [500, true, 3199], [500, true, 3200], [500, true, 3399], [500, true, 3400], [500, true, 3799], [500, true, 3800]].map(([m, o, s]) => starsFor(D, m as number, o as boolean, s as number)).join() === '0,0,0,1,1,2,2,3', 'stars by score');
 check(starsFor('2026-12-24', 350, false, 900) === 2 && starsFor('2026-12-24', 500, true, 3000) === 3, 'stars before 25 December');
+
+// Way home: a crash one step before the way out is a crash, the step that reaches it is a win; no bonus, no record to send.
+CAVES.splice(0, CAVES.length, { seed: 3, m: 5000, best: 9000 });
+const home = () => play(3, 3, -1, 1200, (g) => g.setMode('home'));
+const miss = home();
+check(!miss.escaped && miss.phase === 'dead' && miss.finishM === 5000, 'way home: the crashing run got out');
+CAVES[0].m = (miss.px + 0.5) / 20;
+const near = home();
+check(!near.escaped && near.tick === miss.tick && near.stars === 0 && !near.lastRunNewBest, 'way home: crash one step short');
+CAVES[0].m = miss.px / 20;
+const won = home();
+check(won.escaped && won.tick === miss.tick && Math.floor(won.score) === Math.floor(miss.score) && won.stars === starsOut(true, Math.floor(won.score), homeTargets(CAVES[0]).slice(0, 3)) && won.lastRunNewBest, 'way home: reaching the way out wins, without a bonus');
+check(miss.lastRecord === null && won.lastRecord === null, 'way home: nothing to send');
 
 console.log(`replay: 60 runs, longest ${(longest.ticks / 120).toFixed(0)} s of play replayed in ${longest.ms.toFixed(1)} ms, ${fails} failures`);
 process.exit(fails ? 1 : 0);

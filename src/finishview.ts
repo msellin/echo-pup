@@ -4,13 +4,13 @@ import { ESCAPE, clamp } from './config';
 import type { Seg } from './cave';
 import type { Game } from './game';
 import { curveBack, curveTo } from './smooth';
-import { DAYLIGHT_M, GATE_M } from './escape';
+import { DAYLIGHT_BEFORE_M } from './escape';
 import { t } from './i18n';
 import { WINTER, drawFir, drawSnow, drawTree, friend, lamps, newLamps, season, treeLines } from './season';
 
 const PX = 20; // world units per metre
-const EXIT = ESCAPE.m * PX;
-const GLOW = EXIT - DAYLIGHT_M * PX;
+const GLOW = DAYLIGHT_BEFORE_M * PX; // how deep the daylight reaches into the cave
+const exitX = (g: Game) => g.finishM * PX;
 export const STAR = '#FFE27A';
 
 /** What the renderer knows about this frame. */
@@ -59,6 +59,7 @@ export const flownOut = (g: Game) => {
 
 /** Under the walls: daylight falls into the last stretch. Rocks stand black against it, so none is hidden by the light. */
 export function drawDaylight(v: View, g: Game) {
+  const EXIT = exitX(g);
   if (v.x1 < EXIT - GLOW || v.x0 > EXIT) return;
   const { ctx } = v;
   const list = (kind: Seg['kind']) => g.cave.segs.filter((s) => s.kind === kind && s.minX < EXIT + 40 && s.maxX > EXIT - GLOW && s.maxX > v.x0 - 40 && s.minX < v.x1 + 40);
@@ -120,7 +121,7 @@ function winterHill(v: View, g: Game, hill: (x: number) => number, front: boolea
   ctx.beginPath();
   for (let x = v.x0 - 10; x <= right + 20; x += 6) ctx.lineTo(x, hill(x));
   ctx.stroke();
-  if (!front) return;
+  if (!front || g.mode === 'home') return; // the holiday tree belongs to the Daily
   const k = ctx.getTransform().a / Math.min(window.devicePixelRatio || 1, 2); // CSS px per world unit
   const low = !tall && (v.y1 - v.y0) * k < 500; // a phone on its side: the card leaves only a strip on the left
   const x = v.x0 + (low ? 58 / k : w * (tall ? 0.76 : 0.31)) + rest * 0.65;
@@ -158,6 +159,7 @@ function winterHill(v: View, g: Game, hill: (x: number) => number, front: boolea
 }
 
 export function drawOutside(v: View, g: Game) {
+  const EXIT = exitX(g);
   if (v.x1 < EXIT - 10) return;
   const w = wallsAt(g.cave.segs, EXIT - 1);
   if (!w) return;
@@ -240,7 +242,7 @@ function gatePath(ctx: CanvasRenderingContext2D, r: number) {
   ctx.lineTo(-r, 0);
   ctx.closePath();
 }
-/** The checkpoints, the star at the way out and the mark of today's farthest try. */
+/** The checkpoints, the diamond at the way out and the mark of today's farthest try. */
 export function drawMarks(v: View, g: Game, before: { m: number; out: boolean }, gotAt: number[]) {
   const { ctx, scale } = v;
   if (!before.out && before.m >= 40 && g.phase === 'run') {
@@ -268,15 +270,15 @@ export function drawMarks(v: View, g: Game, before: { m: number; out: boolean },
       ctx.fillText(label, x, w[0] + 8 + 12 / scale);
     }
   }
-  [...GATE_M, ESCAPE.m].forEach((m, i) => {
+  [...g.marks, g.finishM].forEach((m, i) => {
     const x = m * PX;
     if (x < v.x0 - 80 || x > v.x1 + 80) return;
     const w = wallsAt(g.cave.segs, x - 1);
     if (!w) return;
     const y = (w[0] + w[1]) / 2;
     const got = g.gates > i;
-    const last = m === ESCAPE.m;
-    const shape = () => (last ? starPath(ctx, 14) : gatePath(ctx, 11)); // checkpoints are no stars
+    const last = m === g.finishM;
+    const shape = () => gatePath(ctx, last ? 14 : 11); // none is a star: stars come from the score
     const since = got ? g.time - (gotAt[i] ?? -9) : 0;
     ctx.save();
     ctx.translate(x, y);

@@ -6,6 +6,8 @@ import { Game } from './game';
 import { t } from './i18n';
 import { ticketInflight, ticketReady } from './net';
 import { Mode, loadBest, todayUTC } from './stats';
+import { currentCave } from './wayhome';
+import { CAVES } from './wayhome-caves';
 
 const WAIT_MS = 5000; // a ticket that hangs never blocks playing: the run then starts unranked, as offline
 const NUDGE_MS = 2000;
@@ -21,14 +23,19 @@ interface Hooks {
   shown: () => void;
   /** A short status under "Play Daily cave" (today's place), or ''. The modes are explained under "?". */
   daily: () => string;
+  /** The line under "Way home", and the list of its caves. */
+  home: () => string;
+  list: () => void;
 }
 
 export function setupStart(game: Game, hooks: Hooks) {
   const group = document.getElementById('mode') as HTMLDivElement;
-  const buttons = Array.from(group.querySelectorAll('button'));
+  const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button[data-mode]'));
+  group.querySelector<HTMLDivElement>('.way')!.hidden = !CAVES.length;
+  group.querySelector('.caves')!.addEventListener('click', hooks.list);
   const linked = new URLSearchParams(location.search).get('mode');
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const modeOf = (b: HTMLButtonElement): Mode => (b.dataset.mode === 'daily' ? 'daily' : 'endless');
+  const modeOf = (b: HTMLButtonElement) => b.dataset.mode as Mode;
   /** Space / Enter with nothing focused, and the button that has the focus: Daily until it is played today. */
   const defaultMode = (): Mode => (linked === 'endless' || loadBest('daily', todayUTC()).score > 0 ? 'endless' : 'daily');
   /** The game is already sitting on this cave with its ticket. */
@@ -36,8 +43,12 @@ export function setupStart(game: Game, hooks: Hooks) {
   const loading = (m: Mode) => !onBoard(m) && !ticketReady(m) && ticketInflight(m);
 
   let pending: { mode: Mode; type: string; trusted: boolean; until: number } | null = null;
+  /** Fly this Way home cave. */
+  function playCave(n: number, type: string, trusted: boolean) {
+    if (game.phase !== 'run') play('home', type, trusted, false, n);
+  }
 
-  function play(m: Mode, type: string, trusted: boolean, wait = true) {
+  function play(m: Mode, type: string, trusted: boolean, wait = true, cave?: number) {
     if (hooks.blocked() || game.phase === 'run') return;
     unlockAudio(); // inside the gesture, even when the run starts a moment later
     if (wait && loading(m)) {
@@ -45,7 +56,8 @@ export function setupStart(game: Game, hooks: Hooks) {
       return;
     }
     pending = null;
-    if (game.mode !== m || game.phase !== 'ready' || game.day !== todayUTC() || (!game.ticket && ticketReady(m))) hooks.reset(m);
+    if (m === 'home') game.queued = cave ?? currentCave();
+    if (m === 'home' || game.mode !== m || game.phase !== 'ready' || game.day !== todayUTC() || (!game.ticket && ticketReady(m))) hooks.reset(m);
     hooks.act(type, trusted);
     (document.activeElement as HTMLElement | null)?.blur?.();
   }
@@ -73,6 +85,7 @@ export function setupStart(game: Game, hooks: Hooks) {
 
   return {
     play,
+    playCave,
     defaultMode,
     /** A tap on the background: nothing starts, the two buttons show themselves. */
     nudge() {
@@ -96,7 +109,7 @@ export function setupStart(game: Game, hooks: Hooks) {
       for (const b of buttons) {
         const m = modeOf(b);
         const busy = pending?.mode === m || loading(m);
-        setText(b.querySelector('small')!, busy ? t('Loading') : m === 'daily' ? hooks.daily() : '');
+        setText(b.querySelector('small')!, busy ? t('Loading') : m === 'daily' ? hooks.daily() : m === 'home' ? hooks.home() : '');
         b.classList.toggle('busy', busy);
       }
       if (pending && (!loading(pending.mode) || performance.now() > pending.until)) play(pending.mode, pending.type, pending.trusted, false);

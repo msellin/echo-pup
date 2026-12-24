@@ -8,7 +8,7 @@ const { chromium } = require('/Users/margussellin/www/codename/node_modules/play
 const [out, lang = 'en', only = '', PORT = 8790] = process.argv.slice(2);
 const sizes = [[390, 844], [320, 568], [320, 460], [568, 320], [1440, 900]].filter(([w, h]) => !only || only === `${w}x${h}`);
 fs.mkdirSync(out, { recursive: true });
-setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref();
+setTimeout(() => { console.error('timed out'); process.exit(2); }, 280000).unref();
 (async () => {
   const b = await chromium.launch({ executablePath: exe, headless: true });
   await Promise.all(sizes.map(async ([w, h]) => {
@@ -81,6 +81,13 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref
     await s('21-endless-end'); await check('endless end');
     await press('#dp .other'); await p.waitForTimeout(800); await run('#mode [data-mode=daily]'); await to(60, 200); await crash(); await press('#dp .save'); await p.waitForTimeout(700); await press('#dp .send'); await p.waitForTimeout(900);
     if (last < 4000) errs.push('an Endless submit lost the skipped Daily run: ' + last);
+    // A win with no star: from the cave of 25 December, getting out alone gives none.
+    if (day >= '2026-12-25') {
+      await p.evaluate(() => localStorage.removeItem('ping.caves.v1')); await p.reload(); await p.waitForTimeout(1500);
+      await run('#mode [data-mode=daily]'); await to(497, 100); await p.waitForFunction(() => __ping.escaped); await p.waitForTimeout(3200); await s('22-win-no-star'); await check('win no star');
+      const no = await p.evaluate(() => ({ stars: __ping.stars, lit: document.querySelectorAll('#dp .stars .on').length, won: !!document.querySelector('#dp .card.won') }));
+      if (no.stars || no.lit || !no.won) errs.push('a win with no star: ' + JSON.stringify(no));
+    }
     console.log(n, errs.length ? 'FAIL' : 'ok', errs.join(' | '));
   }));
   process.exit(0);

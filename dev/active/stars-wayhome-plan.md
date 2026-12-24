@@ -26,10 +26,12 @@ Order: 1. stars, released alone. 2. Way home with the same stars. Background: do
 - Third, smaller button on the start screen: "Way home: cave 4 of 10"; a list of the ten caves with their stars, any opened cave can be replayed.
 
 ## Decided 2026-12-24 after three reviewers (skilled 7, casual 5, designer 7 for the plain 3-star version; 5 stars: 5.5, 3, 5)
-- **Three stars:** out, 3,500, 4,200, and a **crown at 4,450** (src/escape.ts). From the cave of 25 December; earlier days keep their stars.
+- **Three stars, all from the score** (owner 2026-12-24: getting out alone gives none; "realistic, not too hard"): 3,200, 3,400 and 3,800,
+  and a **crown at 4,450** (src/escape.ts). A crash gives none, a win can have none. From the cave of 25 December; earlier days keep their stars.
 - The crash card shows the checkpoints until the first way out. "Tap less, score more!", not "longer pauses".
-- **Way home stars:** target = length + share x (best - length), so that flying at x1 is never close to a star: 32% = second, 77% = third, 93.5% = crown.
-  These equal 3,500, 4,200 and 4,450 in the Daily. Check caves 1-3 by hand, short caves may need more.
+- **Way home stars:** target = length + share x (best - length), rounded to 10: 13%, 26% and 52% = the stars, 93.5% = crown (src/wayhome.ts).
+  Getting out opens the next cave whatever the stars.
+- The mark at the way out is a diamond (cave) and the word "Out" (crash card), never a star that looks earned.
 - Difficulty: caves 1-3 for people who never beat the Daily, 6 like the Daily, 7-8 a little harder, 9-10 about 10-15 tries. Each cave has one idea.
 - Say on the Way home button and after a few Daily crashes that its first caves are easier. Say what a skip does: the next cave opens, the ending waits.
 

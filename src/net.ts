@@ -113,7 +113,7 @@ export function ticketReady(mode: Mode): boolean {
 export const ticketInflight = (mode: Mode) => !!inflight[mode];
 
 export function prefetchTicket(mode: Mode): Promise<void> {
-  if (API === null || ticketReady(mode)) return Promise.resolve();
+  if (API === null || mode === 'home' || ticketReady(mode)) return Promise.resolve();
   if (inflight[mode]) return inflight[mode]!;
   clearTimeout(retryTimer[mode]);
   delete retryTimer[mode];

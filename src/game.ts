@@ -1,5 +1,7 @@
 import { BUILD_ID, CFG, ESCAPE } from './config';
-import { DAYLIGHT_M, escapeRule, gatesFor, starsFor } from './escape';
+import { DAYLIGHT_BEFORE_M, GATE_M, escapeRule, gatesFor, starsFor, starsOut } from './escape';
+import { caveLog, homeMarks, homeTargets } from './wayhome';
+import { CAVES } from './wayhome-caves';
 import { fairSpeedCap, speedAt } from './fairness';
 import { Cave, Seg, distPS } from './cave';
 import { Rng } from './rng';
@@ -10,7 +12,7 @@ export const REPLAY_VERSION = 1;
 export interface RunRecord {
   v: number;
   build: string;
-  mode: Mode;
+  mode: Exclude<Mode, 'home'>;
   day: string | null;
   seed: number;
   taps: number[]; // physics step at which each ping happened (0 = the tap that started the run)
@@ -89,6 +91,9 @@ export class Game {
   stunned = false;
   mode: Mode = loadMode();
   day = todayUTC();
+  /** Way home: the cave on screen (from 1), and the one the next reset takes (0: the same). */
+  caveNo = 1;
+  queued = 0;
   best = loadBest(this.mode);
   newBestAt = -1;
   lastRunNewBest = false;
@@ -135,18 +140,21 @@ export class Game {
 
   private reset() {
     this.day = todayUTC();
-    const tk = this.fixedSeed === null && this.ticketFor ? this.ticketFor(this.mode) : null;
+    if (this.queued) this.caveNo = this.queued;
+    this.queued = 0;
+    const home = this.mode === 'home';
+    const tk = this.fixedSeed === null && this.ticketFor && !home ? this.ticketFor(this.mode) : null;
     this.ticket = tk?.ticket ?? null;
     this.ticketAt = tk?.at ?? 0;
     if (tk && tk.day) this.day = tk.day; // the server's date decides which daily cave this is
-    const seed = this.fixedSeed ?? tk?.seed ?? (this.mode === 'daily' ? dailySeed(this.day) : (Math.random() * 2 ** 32) >>> 0);
+    const seed = this.fixedSeed ?? tk?.seed ?? (home ? CAVES[this.caveNo - 1].seed : this.mode === 'daily' ? dailySeed(this.day) : (Math.random() * 2 ** 32) >>> 0);
     this.seed = seed;
     this.cave = new Cave(new Rng(seed));
     this.tick = 0;
     this.taps = [];
     this.unpauses = [];
     this.multTime = 0;
-    this.best = loadBest(this.mode, this.day);
+    this.best = home ? { score: caveLog(this.caveNo).score, silence: 0 } : loadBest(this.mode, this.day);
     this.cave.ensure(2400);
     this.px = 0;
     this.py = CFG.worldH / 2;
@@ -176,11 +184,24 @@ export class Game {
     this.stunned = false;
   }
 
-  /** Switch between endless and today's daily cave (only between runs). */
+  /** This cave has a way out. */
+  finishes() {
+    return this.mode === 'home' || escapeRule(this.mode, this.day);
+  }
+
+  /** Metres to the way out, and the checkpoints before it. */
+  get finishM() {
+    return this.mode === 'home' ? CAVES[this.caveNo - 1].m : ESCAPE.m;
+  }
+  get marks(): readonly number[] {
+    return this.mode === 'home' ? homeMarks(this.finishM) : GATE_M;
+  }
+
+  /** Switch the mode (only between runs). */
   setMode(m: Mode) {
     if (this.phase === 'run') return;
     this.mode = m;
-    saveMode(m);
+    if (m !== 'home') saveMode(m);
     this.reset();
     this.phase = 'ready';
   }
@@ -317,19 +338,19 @@ export class Game {
       this.cave.prune(this.px - 1400);
     }
 
-    if (escapeRule(this.mode, this.day)) {
+    if (this.finishes()) {
       // Reaching the way out wins on that very step, whatever else the bat touches there.
-      const out = this.px >= ESCAPE.m * 20;
+      const out = this.px >= this.finishM * 20;
       const m = Math.floor(this.px / 20); // metres (src/places.ts, which the server can't load)
-      const gates = gatesFor(m, out);
+      const gates = gatesFor(m, out, this.marks);
       if (gates > this.gates) this.onGate((this.gates = gates));
-      if (!this.daylight && m >= DAYLIGHT_M) {
+      if (!this.daylight && m >= this.finishM - DAYLIGHT_BEFORE_M) {
         this.daylight = true;
         this.onDaylight();
       }
       if (out) {
         this.escaped = true;
-        this.score += ESCAPE.bonus;
+        if (this.mode !== 'home') this.score += ESCAPE.bonus;
         return this.end(null);
       }
     }
@@ -410,9 +431,12 @@ export class Game {
     this.deadAt = this.time;
     this.hitSeg = s;
     const score = Math.floor(this.score);
-    if (escapeRule(this.mode, this.day)) this.stars = starsFor(this.day, Math.floor(this.px / 20), this.escaped, score);
-    const newBest = score > this.best.score;
-    this.lastRecord = {
+    const home = this.mode === 'home';
+    if (home) this.stars = starsOut(this.escaped, score, homeTargets(CAVES[this.caveNo - 1]).slice(0, 3));
+    else if (this.finishes()) this.stars = starsFor(this.day, Math.floor(this.px / 20), this.escaped, score);
+    // Way home: only a run that got out has a score to beat, and no record goes to the server.
+    const newBest = score > this.best.score && (!home || this.escaped);
+    this.lastRecord = this.mode === 'home' ? null : {
       v: REPLAY_VERSION,
       build: BUILD_ID,
       mode: this.mode,
@@ -426,12 +450,16 @@ export class Game {
       ticket: this.ticket,
     };
     this.lastRunNewBest = newBest;
-    const stored = loadBest(this.mode, this.day); // another tab may have saved a better best meanwhile
-    this.best = {
-      score: Math.max(this.best.score, stored.score, score),
-      silence: Math.max(this.best.silence, stored.silence, this.longestSilence),
-    };
-    saveBest(this.best, this.mode, this.day);
+    if (home) {
+      if (newBest) this.best = { score, silence: this.longestSilence };
+    } else {
+      const stored = loadBest(this.mode, this.day); // another tab may have saved a better best meanwhile
+      this.best = {
+        score: Math.max(this.best.score, stored.score, score),
+        silence: Math.max(this.best.silence, stored.silence, this.longestSilence),
+      };
+      saveBest(this.best, this.mode, this.day);
+    }
 
     // How visible the fatal wall was at impact: bright (full), fading, memory (faint remembered line) or never seen.
     let fatal: RunLog['fatalWall'] = 'never';

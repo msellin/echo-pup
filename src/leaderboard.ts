@@ -35,11 +35,11 @@ interface Hooks {
   install: { works: () => boolean; add: () => Promise<void> };
 }
 
-const TABS: Record<Mode, [BoardTab, string][]> = {
+const TABS: Record<Exclude<Mode, 'home'>, [BoardTab, string][]> = {
   daily: [['daily', 'Today'], ['points', 'This week']],
   endless: [['week', 'This week'], ['all', 'All time']],
 };
-const modeOfTab = (tab: BoardTab): Mode => (tab === 'daily' || tab === 'points' ? 'daily' : 'endless');
+const modeOfTab = (tab: BoardTab): keyof typeof TABS => (tab === 'daily' || tab === 'points' ? 'daily' : 'endless');
 
 export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
   const root = $<HTMLDivElement>('#lb');
@@ -215,7 +215,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
   q('.close').addEventListener('click', close);
   root.addEventListener('click', (e) => e.target === root && close());
   tabs.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab as BoardTab)));
-  sw.forEach((b) => b.addEventListener('click', () => show(TABS[b.dataset.mode as Mode][0][0])));
+  sw.forEach((b) => b.addEventListener('click', () => show(TABS[b.dataset.mode as keyof typeof TABS][0][0])));
   howBtn.addEventListener('click', () => {
     how.hidden = !how.hidden;
     if (!how.hidden) body.scrollTop = 0; // the list may be scrolled down to your row
@@ -342,7 +342,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
         const d = dayLog(todayUTC());
         if (!d.out) return t("Get out of today's cave");
         const stars = '★'.repeat(d.stars) + '☆'.repeat(3 - d.stars);
-        return crowned(d) ? t('Crown! New cave in {t}', { t: untilNewCave() }) : t(d.stars < 3 ? '{stars} Next star: {n}' : '{stars} Crown: {n}', { stars, n: [...STAR_SCORE, CROWN][Math.max(0, d.stars - 1)] });
+        return crowned(d) ? t('Crown! New cave in {t}', { t: untilNewCave() }) : t(d.stars < 3 ? '{stars} Next star: {n}' : '{stars} Crown: {n}', { stars, n: [...STAR_SCORE, CROWN][d.stars] });
       }
       if (today?.day === todayUTC()) return t("You're {place} today", { place: nth(today.rank) });
       return hasSubmitted() ? t('Play today: +10 points') : '';

@@ -11,6 +11,23 @@ const KEY = 'ping.lang';
 
 const ET: Record<string, string> = __PORTAL__ === '' ? {
   'Tuned with ?debug, not ranked': 'Muudetud seadetega (?debug), tabelisse ei lähe',
+  // Way home
+  'Way home': 'Kojutee',
+  'Cave {n} of {all} · {s} of {t} stars': 'Koobas {n}/{all} · tähti {s}/{t}',
+  'Ten short caves, easy at first': 'Kümme lühikest koobast, algus on kerge',
+  'All caves': 'Kõik koopad',
+  'Cave {n} of {all}': 'Koobas {n}/{all}',
+  'CAVE {n}': 'KOOBAS {n}',
+  '{s} of {t} stars': 'Tähti {s}/{t}',
+  'Cave {n}: {s} of 3 stars': 'Koobas {n}: tähti {s}/3',
+  'Cave {n}: locked': 'Koobas {n}: lukus',
+  'Cave {n}: skipped': 'Koobas {n}: vahele jäetud',
+  'Cave {n} is still dark.': 'Koobas {n} on veel pime.',
+  'Next cave': 'Järgmine koobas',
+  'Skip this cave': 'Jäta see koobas vahele',
+  'The next one opens. The ending waits.': 'Järgmine avaneb. Lõpp jääb ootama.',
+  'You are home!': 'Oled kodus!',
+  'Your best: {n}': 'Sinu parim: {n}',
   // The Daily cave with a way out
   'Daylight ahead!': 'Päevavalgus paistab!',
   'You made it out!': 'Said koopast välja!',
@@ -24,6 +41,9 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   '{stars} Crown: {n}': '{stars} Kroon: {n}',
   'Crown! That was nearly perfect.': 'Kroon! Peaaegu täiuslik lend.',
   'Best today: {b}': 'Tänane parim: {b}',
+  '{n} points to your first star.': 'Esimese täheni {n} punkti.',
+  'Get your first star': 'Võta esimene täht',
+  Out: 'Väljas',
   '{n} points to your second star.': 'Teise täheni {n} punkti.',
   '{n} points to your third star.': 'Kolmanda täheni {n} punkti.',
   '{n} points to the crown.': 'Kroonini {n} punkti.',

@@ -5,7 +5,7 @@ import { Seg, distPS } from './cave';
 import { Game } from './game';
 import { controls, curveBack, curveTo, linkSegs } from './smooth';
 import { placeBetween } from './places';
-import { GATE_M, escapeRule } from './escape';
+import { caveLog } from './wayhome';
 import { type DayLog, dayLog } from './days';
 import { flightBegins, hat } from './season';
 import { type View, drawBigStars, drawDaylight, drawMarks, drawOutside, drawStarCount, flownOut } from './finishview';
@@ -127,7 +127,7 @@ export class Renderer {
   private motes: Mote[] = [];
   private motesFor: unknown = null;
   private digitW = 0;
-  private before: DayLog = dayLog(''); // today's cave as it was when this run started
+  private before: Pick<DayLog, 'm' | 'out' | 'stars'> = dayLog(''); // this cave as it was when this run started
   private gateAt: number[] = []; // game time each star of this run was flown through
   /** Bottom of the challenge pill (CSS px, 0 when hidden): the title moves down to clear it. */
   titleTop = 0;
@@ -286,8 +286,8 @@ export class Renderer {
     this.ix = live ? g.prevPx + (g.px - g.prevPx) * alpha : g.px;
     this.iy = live ? g.prevPy + (g.py - g.prevPy) * alpha : g.py;
     this.calm = !!this.motionQuery?.matches;
-    const finish = escapeRule(g.mode, g.day);
-    if (g.phase !== 'dead') this.before = finish ? dayLog(g.day) : dayLog('');
+    const finish = g.finishes();
+    if (g.phase !== 'dead') this.before = g.mode === 'home' ? caveLog(g.caveNo) : finish ? dayLog(g.day) : dayLog('');
     if (this.gateAt.length > g.gates) this.gateAt = [];
     while (this.gateAt.length < g.gates) this.gateAt.push(g.time);
     if (g.escaped) {
@@ -813,7 +813,7 @@ export class Renderer {
     } else {
       if (g.daylight && !g.escaped) {
         // Yellow on a pale sky: a dark edge, the closer to the way out the stronger.
-        ctx.shadowColor = `rgba(30,18,0,${clamp((this.ix / 20 - 440) / 40, 0, 1)})`;
+        ctx.shadowColor = `rgba(30,18,0,${clamp((this.ix / 20 - g.finishM + 60) / 40, 0, 1)})`;
         ctx.shadowBlur = 7 * sc * this.dpr;
         this.drawBat(g, sincePing, flash);
         this.drawBat(g, sincePing, flash);
@@ -926,7 +926,7 @@ export class Renderer {
     // The finishable cave: its checkpoints, and the light ahead.
     if (g.gates !== this.noteGates) {
       this.noteGates = g.gates;
-      if (g.gates === 1 || g.gates === 2) s = tr('Checkpoint! {n} m', { n: GATE_M[g.gates - 1] });
+      if (g.gates && g.gates <= g.marks.length) s = tr('Checkpoint! {n} m', { n: g.marks[g.gates - 1] });
     }
     this.noteX = g.px;
     if (s) {
@@ -976,7 +976,7 @@ export class Renderer {
     // Daily mode: a small chip top right (not magenta: that is the rock colour). Under BEST when that shows there.
     const bestTopRight = g.phase !== 'run' && g.best.score > 0;
     const big = W >= 1000 && H >= 700 ? 1.4 : 1; // big screens: the multiplier and the line under it
-    if (g.phase === 'run' && escapeRule(g.mode, g.day) && this.camX + this.viewW > ESCAPE.m * 20 - 100) {
+    if (g.phase === 'run' && g.finishes() && this.camX + this.viewW > g.finishM * 20 - 100) {
       // Against the morning sky the numbers need a dark plate.
       ctx.fillStyle = 'rgba(0,8,12,.72)';
       const small = portrait || W < 600;
@@ -989,7 +989,8 @@ export class Renderer {
       }
     }
     if (g.mode === 'daily' && g.phase === 'run') this.chip(tr('DAILY {d}', { d: g.day.slice(5) }), right, bestTopRight ? top + 22 : top);
-    if (escapeRule(g.mode, g.day) && g.phase === 'run') drawStarCount(ctx, right, top + 30, this.before.stars);
+    if (g.mode === 'home' && g.phase === 'run') this.chip(tr('CAVE {n}', { n: g.caveNo }), right, bestTopRight ? top + 22 : top);
+    if (g.finishes() && g.phase === 'run') drawStarCount(ctx, right, top + 30, this.before.stars);
 
     if (g.phase === 'ready') {
       if (this.attract && this.wordmark) this.drawTitle(g, top);
@@ -1051,8 +1052,8 @@ export class Renderer {
         const px = portrait || W < 700 ? 34 : 56;
         const y = H * (portrait ? 0.3 : 0.36);
         this.text(tr('You made it out!'), W / 2, y, px, COL.hud, 'center', clamp((t - 0.1) / 0.2, 0, 1));
-        drawBigStars(ctx, W / 2, y + px * 2, px * 0.62, t, g.stars, this.calm);
-        this.text(`+${ESCAPE.bonus}`, W / 2, y + px * 3.1, Math.round(px * 0.7), COL.hud, 'center', clamp((t - 0.7) / 0.2, 0, 1));
+        if (g.stars) drawBigStars(ctx, W / 2, y + px * 2, px * 0.62, t, g.stars, this.calm); // none: three hollow ones would read as a failure
+        if (g.mode !== 'home') this.text(`+${ESCAPE.bonus}`, W / 2, y + px * (g.stars ? 3.1 : 1.8), Math.round(px * 0.7), COL.hud, 'center', clamp((t - 0.7) / 0.2, 0, 1));
       }
     } else if (g.best.score > 0 && !this.deathBox) this.text(tr('BEST {n}', { n: Math.max(g.best.score, score) }), right, top, 14, beating ? COL.green : COL.hud2, 'right');
 
@@ -1389,7 +1390,7 @@ export class Renderer {
       // No clear spot: push it as far right as it goes, so as much of the rock as possible shows.
       if (!clear) cx = Math.max(W / 2, W - 8 - this.safeRight - pw / 2);
     }
-    if (!portrait && escapeRule(g.mode, g.day)) y = Math.max(y, Math.min(60 + this.safeTop, lowest - ph)); // clear of the sound button
+    if (!portrait && g.finishes()) y = Math.max(y, Math.min(60 + this.safeTop, lowest - ph)); // clear of the sound button
     if (g.escaped) {
       // Nothing was hit: the card leaves the bat its sky.
       cx = portrait ? W / 2 : Math.min(W - 8 - this.safeRight - pw / 2, Math.max(W / 2, W * 0.6));

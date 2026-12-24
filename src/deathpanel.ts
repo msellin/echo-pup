@@ -13,7 +13,9 @@ import { cleanName, nameHelp } from './names';
 import { flushPending, getName, useName } from './net';
 import { nextGoal } from './places';
 import { dayLog, weekDays } from './days';
-import { CROWN, crowned, GATE_M, STAR_SCORE, escapeRule, gatesFor } from './escape';
+import { CROWN, crowned, GATE_M, STAR_SCORE, gatesFor } from './escape';
+import { allHome, canSkip, caveLog, homeTargets, skipCave } from './wayhome';
+import { CAVES } from './wayhome-caves';
 import { ESCAPE } from './config';
 import { drawTree, friend, lamps, lampsTomorrow, newLamps, season, treeLines } from './season';
 import { metres } from './places';
@@ -28,6 +30,8 @@ export interface DeathPanelHooks {
   share: (btn: HTMLButtonElement) => void;
   board: () => void;
   setMode: (m: Mode) => void;
+  /** The list of Way home caves. */
+  list: () => void;
   /** Another overlay (leaderboard, group panel) is open on top: the panel stays, but keys belong to that overlay. */
   covered: () => boolean;
 }
@@ -71,9 +75,12 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   const row2 = $('.row2');
   const row3 = $('.row3');
   const topEl = $('.top');
+  // Way home: "Get more stars", the list of caves and the quiet skip.
+  const redo = $<HTMLButtonElement>('.redo');
+  const listBtn = $<HTMLButtonElement>('.list');
+  const skipBtn = $<HTMLButtonElement>('.skip');
   let fin = false;
   let won = false;
-
   clear.innerHTML = ICON.close;
   again.insertAdjacentHTML('afterbegin', ICON.replay);
   shareBtn.insertAdjacentHTML('afterbegin', ICON.share);
@@ -95,6 +102,19 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     true,
   );
   const allowed = (e: MouseEvent) => (e.detail === 0 ? settledIn() : pressOk);
+
+  const click = (b: HTMLButtonElement, act: (type: string, trusted: boolean) => void) =>
+    b.addEventListener('click', (e) => allowed(e) && act(e.detail === 0 ? 'keyboard' : 'pointer', e.isTrusted));
+  click(redo, (type, trusted) => {
+    game.queued = 0; // the same cave
+    hooks.retry(type, trusted);
+  });
+  click(listBtn, () => hooks.list());
+  click(skipBtn, (type, trusted) => {
+    skipCave(game.caveNo);
+    game.queued = game.caveNo + 1;
+    hooks.retry(type, trusted);
+  });
 
   // The layer itself lets taps through (pointer-events: none), so a tap outside the card hits the canvas.
   card.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -176,19 +196,31 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   let focused = false;
   let hideTimer = 0;
 
+  /** Points from `best` to the next star or the crown, after a run of `score`. */
+  function goalLine(score: number, best: number, stars: number, targets: readonly number[], bestLine: string) {
+    const n = targets[stars] - best;
+    const goal = ['{n} points to your first star.', '{n} points to your second star.', '{n} points to your third star.', '{n} points to the crown.'][stars];
+    return best > score ? `${tr(bestLine, { b: best, n: best })}\n${tr(goal, { n })}` : `${tr(goal, { n })} ${tr('Tap less, score more!')}`;
+  }
   /** The one line of a cave with a way out: metres to the next gate, or points to the next star. */
   function finishLine(score: number): string {
     const today = dayLog(game.day);
     if (won && score >= CROWN) return tr('Crown! That was nearly perfect.');
     if (today.out) {
       if (crowned(today)) return tr('Your best today: {n}', { n: today.score });
-      const i = Math.max(0, today.stars - 1);
-      const n = [...STAR_SCORE, CROWN][i] - today.score;
-      const goal = ['{n} points to your second star.', '{n} points to your third star.', '{n} points to the crown.'][i];
-      return today.score > score ? `${tr('Best today: {b}', { b: today.score })}\n${tr(goal, { n })}` : `${tr(goal, { n })} ${tr('Tap less, score more!')}`;
+      return goalLine(score, today.score, today.stars, [...STAR_SCORE, CROWN], 'Best today: {b}');
     }
     const gate = GATE_M.find((x) => today.m < x);
     return tr(gate ? '{n} m farther to the next checkpoint' : '{n} m farther to the way out', { n: Math.max(1, (gate ?? ESCAPE.m) - metres(game.px)) });
+  }
+  /** Way home: metres to the way out after a crash, the points to the next star after getting out. */
+  function homeLine(score: number): string {
+    if (!won) return tr('{n} m farther to the way out', { n: Math.max(1, game.finishM - metres(game.px)) });
+    const log = caveLog(game.caveNo);
+    const targets = homeTargets(CAVES[game.caveNo - 1]);
+    if (score >= targets[3]) return tr('Crown! That was nearly perfect.');
+    if (log.score >= targets[3]) return tr('Your best: {n}', { n: log.score });
+    return goalLine(score, log.score, log.stars, targets, 'Your best: {n}');
   }
   /** One cave of the week row with the stars earned that day. */
   const cave = (n: number) => {
@@ -246,19 +278,63 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     drawTree(c, x, mound(x) + 2, h * 0.69, lamps(), { fresh: newLamps(), at: renderer.calm ? 9 : at, night: true });
     if (at > 1.5) treeAt = -1; // all lit: nothing moves any more
   }
+  /** The label of the button that flies the same cave again after a win. */
+  const moreText = (stars: number, crown: boolean) => tr(crown ? 'Play again' : !stars ? 'Get your first star' : stars < 3 ? 'Get more stars' : 'Go for the crown');
+  const starRow = (got: number, crown: boolean, newCrown: boolean) =>
+    [0, 1, 2].map((i) => `<span class="${i < got ? 'on' : ''}${i < game.stars ? ' new' : ''}">${ICON.star}</span>`).join('') +
+    (crown ? `<span class="on${newCrown ? ' new' : ''}">${ICON.crown}</span>` : '');
+  function fillHome(score: number) {
+    const n = game.caveNo;
+    const log = caveLog(n);
+    const crownAt = homeTargets(CAVES[n - 1])[3];
+    const crown = log.out && log.score >= crownAt;
+    const more = won && !allHome(); // "Next cave" is the big button, this cave again the small one
+    modeEl.textContent = tr('Cave {n} of {all}', { n, all: CAVES.length });
+    wonEl.textContent = tr(allHome() ? 'You are home!' : 'You made it out!');
+    starsEl.hidden = !log.out;
+    starsEl.classList.remove('gates');
+    starsEl.innerHTML = starRow(log.stars, crown, won && score >= crownAt);
+    starsEl.setAttribute('aria-label', tr('{n} of 3 stars', { n: log.stars }));
+    againText.textContent = !won ? tr('Try again') : more ? tr('Next cave') : moreText(log.stars, crown);
+    again.classList.toggle('ahead', more); // "Next cave" is no replay
+    redo.hidden = !more;
+    redo.textContent = moreText(log.stars, crown);
+    listBtn.textContent = tr('All caves');
+    skipBtn.hidden = won || !canSkip(n);
+    skipBtn.querySelector('b')!.textContent = tr('Skip this cave');
+    skipBtn.querySelector('small')!.textContent = tr('The next one opens. The ending waits.');
+    row3.hidden = skipBtn.hidden;
+    topEl.hidden = false;
+    ctxEl.classList.add('next');
+    ctxEl.classList.toggle('good', won && score >= crownAt);
+    ctxEl.textContent = homeLine(score);
+  }
   function fillFinish(score: number) {
-    fin = escapeRule(game.mode, game.day);
+    const home = game.mode === 'home';
+    fin = game.finishes();
     won = fin && game.escaped;
     card.classList.toggle('fin', fin);
     card.classList.toggle('won', won);
+    card.classList.toggle('home', home);
+    again.classList.remove('ahead');
+    redo.hidden = skipBtn.hidden = true;
+    listBtn.hidden = !home;
+    other.hidden = home;
+    wonEl.textContent = tr('You made it out!');
     wonEl.hidden = !won;
     starsEl.hidden = !fin;
-    weekEl.hidden = !won;
+    weekEl.hidden = !won || home;
     (fin && !won ? row2 : row3).append(other);
     row3.hidden = fin;
     topEl.hidden = won && bestChip.hidden;
-    shareBtn.hidden = fin && !won;
-    againText.textContent = tr(!fin ? 'Play again' : !won ? 'Try again' : crowned(dayLog(game.day)) ? 'Play again' : dayLog(game.day).stars < 3 ? 'Get more stars' : 'Go for the crown');
+    shareBtn.hidden = home || (fin && !won);
+    if (home) {
+      bestChip.classList.remove('gold');
+      treeEl.hidden = true;
+      treeAt = -1;
+      return fillHome(score);
+    }
+    againText.textContent = !fin ? tr('Play again') : !won ? tr('Try again') : moreText(dayLog(game.day).stars, crowned(dayLog(game.day)));
     // A crash after getting out: the gold stars are from earlier today.
     const earlier = fin && !won && dayLog(game.day).out;
     bestChip.classList.toggle('gold', earlier);
@@ -269,11 +345,11 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     if (!fin) return void (treeEl.hidden = true);
     const today = dayLog(game.day);
     const got = today.stars;
-    // Until the first way out: the two checkpoints and the star at the end. After it: the stars, and the crown.
+    // Until the first way out: the two checkpoints and the way out. After it: the stars, and the crown.
     starsEl.classList.toggle('gates', !today.out);
     starsEl.innerHTML = !today.out
-      ? GATE_M.map((x) => `<span class="${today.m >= x ? 'on' : ''}">${today.m >= x ? '✓ ' : ''}${tr('{n} m', { n: x })}</span>`).join('') + `<span>${ICON.star}</span>`
-      : [0, 1, 2].map((i) => `<span class="${i < got ? 'on' : ''}${i < game.stars ? ' new' : ''}">${ICON.star}</span>`).join('') + (crowned(today) ? `<span class="on${won && score >= CROWN ? ' new' : ''}">${ICON.crown}</span>` : '');
+      ? GATE_M.map((x) => `<span class="${today.m >= x ? 'on' : ''}">${today.m >= x ? '✓ ' : ''}${tr('{n} m', { n: x })}</span>`).join('') + `<span>${tr('Out')}</span>`
+      : starRow(got, crowned(today), won && score >= CROWN);
     starsEl.setAttribute('aria-label', today.out ? tr('{n} of 3 stars', { n: got }) : tr('Checkpoints: {n} of 2', { n: gatesFor(today.m, false) }));
     otherText.textContent = `${tr('Endless')} ›`;
     fillTree();
@@ -368,7 +444,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     statusSub.hidden = !sub;
     late.hidden = fin || !lb.canSubmit();
     save.hidden = !(fin && lb.canSubmit());
-    boardBtn.hidden = !save.hidden;
+    boardBtn.hidden = game.mode === 'home' || !save.hidden;
   }
 
   function show() {
