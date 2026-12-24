@@ -65,4 +65,7 @@ caves fail this: weak players stop at cave 4 (>30 tries), strong ones need 1-2 t
 - [x] Before release (2026-12-24): stars saved per cave (seed), order smoothed (old 11, 12, 13, 23 moved), clearer texts, play reports leave Way home out. Reviews of the built mode,
   first and second round: casual player 7 -> 8, game designer 8 -> 8.5, screen designer 8.3 -> 9; bug review: no blocker, Daily and Endless unchanged. All three say it makes the game better or no worse.
   The owner wants 9+ from all. What is missing: a person flying the caves, real tries per cave, new players being sent to the harder Daily first (owner's call).
-- [ ] Release to everyone = in src/start.ts keep `.way.hidden = !CAVES.length`, drop the `ping.wayhome.on` lines and the read/write import; rebuild, checks, `npm run deploy`, compare the live page.
+- [x] Released to everyone 2026-12-24 (owner's yes with scores 8, 8.5 and 9): the switch is gone from src/start.ts. Checked before: phones, tablets (820x1180, 1180x820), desktop;
+  every way between modes, leaderboard, cave list and start screen (dev/tools/nav-check.cjs). Not checked: a real phone or tablet, Safari; nobody has flown all caves.
+- [ ] After about 20 players per cave: tries, skips and last cave reached (play stats, mode 'home', `cave`); then fix the order once.
+- itch.io still has the old version.

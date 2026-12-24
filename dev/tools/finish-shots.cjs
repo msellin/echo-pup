@@ -6,13 +6,13 @@ const src = fs.readFileSync(__dirname + '/play-names.cjs', 'utf8');
 const exe = eval('(()=>{' + src.slice(src.indexOf('const fs='), src.indexOf('(async()=>')).replace(/;\s*$/, '') + ';return exe})()');
 const { chromium } = require('/Users/margussellin/www/codename/node_modules/playwright-core');
 const [out, lang = 'en', only = '', PORT = 8790] = process.argv.slice(2);
-const sizes = [[390, 844], [320, 568], [320, 460], [568, 320], [1440, 900]].filter(([w, h]) => !only || only === `${w}x${h}`);
+const sizes = [[390, 844], [320, 568], [320, 460], [568, 320], [820, 1180], [1180, 820], [1440, 900]].filter(([w, h]) => !only || only === `${w}x${h}`);
 fs.mkdirSync(out, { recursive: true });
 setTimeout(() => { console.error('timed out'); process.exit(2); }, 280000).unref();
 (async () => {
   const b = await chromium.launch({ executablePath: exe, headless: true });
   await Promise.all(sizes.map(async ([w, h]) => {
-    const n = `${w}x${h}-${lang}`, phone = w < 1000, errs = []; let best = 0, sent = 0, last = 0;
+    const n = `${w}x${h}-${lang}`, phone = w < 1400, errs = []; let best = 0, sent = 0, last = 0;
     const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone })).newPage(); p.setDefaultTimeout(8000);
     p.on('pageerror', (e) => errs.push(e.message));
     const day = process.env.DAY || new Date().toISOString().slice(0, 10); // DAY=2026-12-25: as if it were that day

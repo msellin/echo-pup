@@ -5,7 +5,7 @@ import { unlockAudio } from './audio';
 import { Game } from './game';
 import { t } from './i18n';
 import { ticketInflight, ticketReady } from './net';
-import { Mode, loadBest, todayUTC, read, write } from './stats';
+import { Mode, loadBest, todayUTC } from './stats';
 import { currentCave } from './wayhome';
 import { CAVES } from './wayhome-caves';
 
@@ -31,9 +31,7 @@ interface Hooks {
 export function setupStart(game: Game, hooks: Hooks) {
   const group = document.getElementById('mode') as HTMLDivElement;
   const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>('button[data-mode]'));
-  // Way home is still being tried out: only a browser that has opened the site with ?wayhome=1 sees it.
-  if (new URLSearchParams(location.search).get('wayhome') === '1') write('ping.wayhome.on', true);
-  group.querySelector<HTMLDivElement>('.way')!.hidden = !CAVES.length || !read('ping.wayhome.on', false);
+  group.querySelector<HTMLDivElement>('.way')!.hidden = !CAVES.length;
   group.querySelector('.caves')!.addEventListener('click', hooks.list);
   const linked = new URLSearchParams(location.search).get('mode');
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;

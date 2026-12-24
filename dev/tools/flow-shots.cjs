@@ -7,7 +7,7 @@ const c = os.homedir() + '/Library/Caches/ms-playwright';
 const find = (p, n = 0) => { if (n > 6) return null; for (const e of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, e.name); if (e.isFile() && /^(Google Chrome for Testing|Chromium)$/.test(e.name) && q.includes('MacOS')) return q; if (e.isDirectory() && !/Frameworks|Resources/.test(e.name)) { const r = find(q, n + 1); if (r) return r; } } return null; };
 const exe = fs.readdirSync(c).filter((d) => d.startsWith('chromium-')).sort((a, b) => b.split('-')[1] - a.split('-')[1]).map((d) => find(path.join(c, d))).find(Boolean);
 const out = process.argv[2], lang = process.argv[3] || 'en';
-const sizes = [[390, 844], [320, 568], [320, 460], [568, 320], [1440, 900]].filter(([w, h]) => !process.argv[4] || process.argv[4] === `${w}x${h}`);
+const sizes = [[390, 844], [320, 568], [320, 460], [568, 320], [820, 1180], [1180, 820], [1440, 900]].filter(([w, h]) => !process.argv[4] || process.argv[4] === `${w}x${h}`);
 const MIN_ROWS = { '320x568': 5, '320x460': 3, '568x320': 3 };
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 fs.mkdirSync(out, { recursive: true });
@@ -17,7 +17,7 @@ const rows = (points, mine) => names.map((name, i) => ({ name, tag: 'ab' + i, ra
 (async () => {
   const b = await chromium.launch({ executablePath: exe, headless: true });
   await Promise.all(sizes.map(async ([w, h]) => {
-    const size = `${w}x${h}`, n = `${size}-${lang}`, phone = w < 1000;
+    const size = `${w}x${h}`, n = `${size}-${lang}`, phone = w < 1400;
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone, ...(phone ? { userAgent: IPHONE } : {}) });
     const p = await ctx.newPage(); p.setDefaultTimeout(8000); const errs = [], rowsSeen = {};
     let lower = false, empty = false, days = 0; const sent = {};
@@ -39,7 +39,9 @@ const rows = (points, mine) => names.map((name, i) => ({ name, tag: 'ab' + i, ra
     const small = async (k) => { const o = await p.evaluate(() => [...document.querySelectorAll('#modebar button, #dp.open .send, #dp.open .again, #lb.open .sw button, #lb.open .tabs button, #lb.open .close, #lb.open .mine, #keep button')].filter((e) => e.offsetParent).filter((e) => { const q = e.getBoundingClientRect(); return q.height < 43.5 || q.width < 43.5; }).map((e) => `${e.textContent.trim() || e.className} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`)); if (o.length) errs.push(k + ' small: ' + o.join(', ')); };
     const die = (score) => p.evaluate((score) => new Promise((res, no) => { setTimeout(() => no(new Error('no run started')), 6000); const g = window.__ping; const f = () => { if (g.phase === 'run') { if (g.px > 500) { g.score = score; g.py = -100; return res(); } g.py = 300; g.vy = 0; } requestAnimationFrame(f); }; f(); }), score);
     const press = async (q) => { await p.waitForTimeout(400); const l = p.locator(q); if (phone) await l.tap(); else await l.click(); };
-    const submit = async (name) => { if (name) await p.locator('#dpname').fill(name); await press('#dp .send'); await p.waitForTimeout(700); };
+    // In a cave with a way out the name field opens with "Submit score" on the card.
+    const form = async () => { if (await p.locator('#dp .save').isVisible()) { await press('#dp .save'); await p.waitForTimeout(500); } };
+    const submit = async (name) => { if (!(await p.locator('#dp .send').isVisible())) await form(); if (name) await p.locator('#dpname').fill(name); await press('#dp .send'); await p.waitForTimeout(700); };
     const lists = async (prefix) => {
       for (const [mode, tab] of [['daily', 'daily'], ['daily', 'points'], ['endless', 'week'], ['endless', 'all']]) {
         await press(`#lb .sw [data-mode=${mode}]`); await press(`#lb .tabs [data-tab=${tab}]`); await p.waitForTimeout(700);
@@ -49,7 +51,7 @@ const rows = (points, mine) => names.map((name, i) => ({ name, tag: 'ab' + i, ra
     };
     await p.goto('http://localhost:8787/?lang=' + lang); await p.waitForTimeout(1600); await s('01-start-first'); await over('start'); await small('start');
     await press('#help'); await p.waitForTimeout(400); await s('02-help'); await press('#hp .x');
-    await press('#mode [data-mode=daily]'); await die(317); await p.waitForTimeout(1500); await s('03-submit'); await over('submit'); await small('submit');
+    await press('#mode [data-mode=daily]'); await die(317); await p.waitForTimeout(1500); await form(); await s('03-submit'); await over('submit'); await small('submit');
     if (phone) { // the on-screen keyboard: headless has none, so shrink the visual viewport and draw a grey block
       const kb = h > w ? Math.round(h * 0.42) : Math.round(h * 0.5);
       await p.evaluate((kb) => { Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => innerHeight - kb }); const d = document.createElement('div'); d.id = 'kb'; d.style.cssText = `position:fixed;left:0;right:0;bottom:0;height:${kb}px;background:#3a3d42;color:#9aa;z-index:99;display:grid;place-items:center;font:16px sans-serif`; d.textContent = 'keyboard'; document.body.append(d); document.querySelector('#dpname').focus(); }, kb);
@@ -58,7 +60,7 @@ const rows = (points, mine) => names.map((name, i) => ({ name, tag: 'ab' + i, ra
       await p.evaluate(() => { delete visualViewport.height; document.querySelector('#kb').remove(); document.activeElement.blur(); }); await p.waitForTimeout(300);
     }
     await press('#dp .send'); await p.waitForTimeout(300); await s('04b-no-name'); await over('no name');
-    await press('#dp .decline'); await p.waitForTimeout(700); await s('04c-not-submitted'); await over('not submitted'); await press('#dp .late'); await p.waitForTimeout(500);
+    await press('#dp .decline'); await p.waitForTimeout(700); await s('04c-not-submitted'); await over('not submitted'); if (await p.locator('#dp .late').isVisible()) await press('#dp .late'); else await form(); await p.waitForTimeout(500);
     await p.locator('#dpname').fill('Mari'); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(200); await s('04d-name-typed'); await over('name typed');
     await submit('Mari'); await s('05-sent-daily'); await over('sent'); await small('sent');
     await press('#dp .board'); await p.waitForTimeout(700); await s('06-board-after-run'); await lists('1-list-');

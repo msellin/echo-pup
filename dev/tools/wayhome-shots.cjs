@@ -7,7 +7,7 @@ const src = fs.readFileSync(__dirname + '/play-names.cjs', 'utf8');
 const exe = eval('(()=>{' + src.slice(src.indexOf('const fs='), src.indexOf('(async()=>')).replace(/;\s*$/, '') + ';return exe})()');
 const { chromium } = require('/Users/margussellin/www/codename/node_modules/playwright-core');
 const [out, onlyLang = '', only = '', PORT = 8790] = process.argv.slice(2);
-const sizes = [[390, 844], [320, 568], [568, 320], [1440, 900]].filter(([w, h]) => !only || only === `${w}x${h}`);
+const sizes = [[390, 844], [320, 568], [568, 320], [820, 1180], [1180, 820], [1440, 900]].filter(([w, h]) => !only || only === `${w}x${h}`);
 const langs = ['en', 'et'].filter((l) => !onlyLang || l === onlyLang);
 fs.mkdirSync(out, { recursive: true });
 setTimeout(() => { console.error('timed out'); process.exit(2); }, 280000).unref();
@@ -16,7 +16,7 @@ let failed = false;
 (async () => {
   const b = await chromium.launch({ executablePath: exe, headless: true });
   for (const lang of langs) await Promise.all(sizes.map(async ([w, h]) => {
-    const n = `${w}x${h}-${lang}`, phone = w < 1000, errs = [], shots = [];
+    const n = `${w}x${h}-${lang}`, phone = w < 1400, errs = [], shots = [];
     const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone })).newPage(); p.setDefaultTimeout(8000);
     p.on('pageerror', (e) => errs.push(e.message));
     await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
@@ -69,7 +69,7 @@ let failed = false;
     const store = (caves) => p.evaluate((c) => localStorage.setItem('ping.wayhome.v3', JSON.stringify(c)), { caves: Object.fromEntries(Object.entries(caves).map(([n, c]) => [SEEDS[n - 1], c])), far: 1 });
     const done = (o = {}) => ({ score: 700, stars: 2, m: 300, out: true, skipped: false, crashes: 1, ...o });
 
-    await p.goto(`http://localhost:${PORT}/?wayhome=1&lang=${lang}`); await p.waitForTimeout(1200);
+    await p.goto(`http://localhost:${PORT}/?lang=${lang}`); await p.waitForTimeout(1200);
     await start('01-start-new');
     await press('#mode .caves'); await list('02-list-new', 1);
     const N = await p.locator('#wh .grid button').count(); await press('#wh .x');
