@@ -283,6 +283,9 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   const starRow = (got: number, crown: boolean, newCrown: boolean) =>
     [0, 1, 2].map((i) => `<span class="${i < got ? 'on' : ''}${i < game.stars ? ' new' : ''}">${ICON.star}</span>`).join('') +
     (crown ? `<span class="on${newCrown ? ' new' : ''}">${ICON.crown}</span>` : '');
+  /** The checkpoints and the way out, those reached so far ticked. */
+  const gateRow = (marks: readonly number[], far: number) =>
+    marks.map((x) => `<span class="${far >= x ? 'on' : ''}">${far >= x ? '✓ ' : ''}${tr('{n} m', { n: x })}</span>`).join('') + `<span>${tr('Out')}</span>`;
   function fillHome(score: number) {
     const n = game.caveNo;
     const log = caveLog(n);
@@ -291,10 +294,14 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     const more = won && !allHome(); // "Next cave" is the big button, this cave again the small one
     modeEl.textContent = tr('Cave {n} of {all}', { n, all: CAVES.length });
     wonEl.textContent = tr(allHome() ? 'You are home!' : 'You made it out!');
-    starsEl.hidden = !log.out;
-    starsEl.classList.remove('gates');
-    starsEl.innerHTML = starRow(log.stars, crown, won && score >= crownAt);
-    starsEl.setAttribute('aria-label', tr('{n} of 3 stars', { n: log.stars }));
+    // Until the first way out: the checkpoints of a cave that has any. After it: the stars, and the crown.
+    const marks = game.marks;
+    const reached = gatesFor(log.m, false, marks);
+    const row = tr('Checkpoint {n} of {all}', { n: reached, all: marks.length });
+    starsEl.hidden = !log.out && !marks.length;
+    starsEl.classList.toggle('gates', !log.out);
+    starsEl.innerHTML = log.out ? starRow(log.stars, crown, won && score >= crownAt) : marks.length > 2 ? `<span class="${reached ? 'on' : ''}">${row}</span>` : gateRow(marks, log.m);
+    starsEl.setAttribute('aria-label', log.out ? tr('{n} of 3 stars', { n: log.stars }) : row);
     againText.textContent = !won ? tr('Try again') : more ? tr('Next cave') : moreText(log.stars, crown);
     again.classList.toggle('ahead', more); // "Next cave" is no replay
     redo.hidden = !more;
@@ -347,9 +354,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     const got = today.stars;
     // Until the first way out: the two checkpoints and the way out. After it: the stars, and the crown.
     starsEl.classList.toggle('gates', !today.out);
-    starsEl.innerHTML = !today.out
-      ? GATE_M.map((x) => `<span class="${today.m >= x ? 'on' : ''}">${today.m >= x ? '✓ ' : ''}${tr('{n} m', { n: x })}</span>`).join('') + `<span>${tr('Out')}</span>`
-      : starRow(got, crowned(today), won && score >= CROWN);
+    starsEl.innerHTML = !today.out ? gateRow(GATE_M, today.m) : starRow(got, crowned(today), won && score >= CROWN);
     starsEl.setAttribute('aria-label', today.out ? tr('{n} of 3 stars', { n: got }) : tr('Checkpoints: {n} of 2', { n: gatesFor(today.m, false) }));
     otherText.textContent = `${tr('Endless')} ›`;
     fillTree();

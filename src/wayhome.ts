@@ -1,4 +1,4 @@
-// "Way home": ten fixed caves (src/wayhome-caves.ts), their star targets and what this device did in each. No server.
+// "Way home": a ladder of fixed caves (src/wayhome-caves.ts), their star targets and what this device did in each. No server.
 import { starsOut } from './escape';
 import { read, write } from './stats';
 import { CAVES } from './wayhome-caves';
@@ -6,8 +6,11 @@ import { CAVES } from './wayhome-caves';
 /** Where the three stars and the crown sit between the cave's length (flying at x1) and its best score. */
 const SHARES = [0.13, 0.26, 0.52, 0.935];
 export const homeTargets = (c: { m: number; best: number }) => SHARES.map((q) => Math.round((c.m + q * (c.best - c.m)) / 10) * 10);
-/** Checkpoints of a cave: halfway in the longer ones. */
-export const homeMarks = (m: number) => (m >= 350 ? [Math.round(m / 2)] : []);
+/** Checkpoints of a cave: none in a short one, one halfway up to 600 m, above that one about every 250 m. */
+export function homeMarks(m: number) {
+  const n = m < 350 ? 0 : m <= 600 ? 1 : Math.round(m / 250) - 1;
+  return Array.from({ length: n }, (_, i) => Math.round((m * (i + 1)) / (n + 1)));
+}
 
 export interface CaveLog {
   /** Best score of a run that got out. */
@@ -19,7 +22,7 @@ export interface CaveLog {
   skipped: boolean;
   crashes: number;
 }
-const KEY = 'ping.wayhome.v1';
+const KEY = 'ping.wayhome.v2';
 interface Saved {
   caves: Record<number, CaveLog>;
 }
@@ -51,8 +54,8 @@ export const addCaveRun = (n: number, run: { m: number; score: number; escaped: 
 
 const passed = (n: number) => caveLog(n).out || caveLog(n).skipped;
 export const opened = (n: number) => n === 1 || passed(n - 1);
-/** "Skip this cave": after 3 crashes in caves 1-6 and 5 in 7-9, never in the last. */
-export const canSkip = (n: number) => n < CAVES.length && !passed(n) && caveLog(n).crashes >= (n <= 6 ? 3 : 5);
+/** "Skip this cave": after 10 crashes, never in the last. */
+export const canSkip = (n: number) => n < CAVES.length && !passed(n) && caveLog(n).crashes >= 10;
 export const skipCave = (n: number) => save(n, () => ({ skipped: true }));
 
 const numbers = () => CAVES.map((_, i) => i + 1);

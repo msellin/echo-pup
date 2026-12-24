@@ -5,6 +5,7 @@ import { Seg, distPS } from './cave';
 import { Game } from './game';
 import { controls, curveBack, curveTo, linkSegs } from './smooth';
 import { placeBetween } from './places';
+import { daylightM } from './escape';
 import { caveLog } from './wayhome';
 import { type DayLog, dayLog } from './days';
 import { flightBegins, hat } from './season';
@@ -813,7 +814,8 @@ export class Renderer {
     } else {
       if (g.daylight && !g.escaped) {
         // Yellow on a pale sky: a dark edge, the closer to the way out the stronger.
-        ctx.shadowColor = `rgba(30,18,0,${clamp((this.ix / 20 - g.finishM + 60) / 40, 0, 1)})`;
+        const d = daylightM(g.finishM);
+        ctx.shadowColor = `rgba(30,18,0,${clamp((this.ix / 20 - g.finishM + 0.75 * d) / (0.5 * d), 0, 1)})`;
         ctx.shadowBlur = 7 * sc * this.dpr;
         this.drawBat(g, sincePing, flash);
         this.drawBat(g, sincePing, flash);
@@ -918,7 +920,7 @@ export class Renderer {
       this.warned = false;
       this.noteAt = -9;
     }
-    let s = placeBetween(this.noteX, g.px);
+    let s = placeBetween(this.noteX, g.px, g.mode === 'home' ? g.marks : []);
     if (g.bumps && !this.warned && g.px > g.cave.firstRockX - g.speed) {
       this.warned = true;
       s = tr('Walls are hard now');

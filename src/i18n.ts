@@ -14,7 +14,7 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   // Way home
   'Way home': 'Kojutee',
   'Cave {n} of {all} · {s} of {t} stars': 'Koobas {n}/{all} · tähti {s}/{t}',
-  'Ten short caves, easy at first': 'Kümme lühikest koobast, algus on kerge',
+  'Short caves, easy at first': 'Lühikesed koopad, algus on kerge',
   'All caves': 'Kõik koopad',
   'Cave {n} of {all}': 'Koobas {n}/{all}',
   'CAVE {n}': 'KOOBAS {n}',
@@ -34,6 +34,7 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'Out! New cave in {t}': 'Väljas! Uue koopani {t}',
   'Checkpoint! {n} m': 'Vahepunkt! {n} m',
   'Checkpoints: {n} of 2': 'Vahepunkte: {n}/2',
+  'Checkpoint {n} of {all}': 'Vahepunkt {n}/{all}',
   '{n} m farther to the next checkpoint': 'Järgmise vahepunktini veel {n} m',
   'Crowns': 'Kroonid',
   'Crown! New cave in {t}': 'Kroon! Uus koobas: {t}',

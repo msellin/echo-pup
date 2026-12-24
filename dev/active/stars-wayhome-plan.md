@@ -56,3 +56,9 @@ caves fail this: weak players stop at cave 4 (>30 tries), strong ones need 1-2 t
 - After the ladder: ten new caves a month was the owner's thought, undecided. Decide when somebody passes about cave 20.
 - **Parked by the owner, not now:** a practice cave that shows where and when to tap and why (players should discover it themselves, and different
   caves are the way to do it); a mode with boosts (speed, slow motion, more light).
+
+### State of part 3 (2026-12-24, afternoon)
+- [x] 30 caves chosen and measured (docs/sim-wayhome.md), list, skip after 10 crashes, checkpoints and daylight by length; all checks pass at four sizes in en and et.
+- [x] Still hidden: only a browser that has opened `?wayhome=1` sees it. Not deployed, nobody has flown the caves.
+- Uneven: cave 11 easier than 10 for weak players, cave 12 a jump; cave 23 far easier than 22 and 24. The table includes the players used for choosing.
+- [ ] Waiting for the owner: deploy behind the private link; then docs/idea-workshop.md, "Proposal": new players start in cave 1, seconds on the crash card, jump ahead.

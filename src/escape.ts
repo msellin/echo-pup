@@ -18,6 +18,8 @@ const BY_SCORE_FROM = '2026-12-25';
 export const starsByScore = (day: string) => day >= BY_SCORE_FROM;
 /** Daylight starts this many metres before the way out. */
 export const DAYLIGHT_BEFORE_M = 80;
+/** A very short cave (Way home) keeps its dark longer. */
+export const daylightM = (finishM: number) => (finishM < 200 ? 40 : DAYLIGHT_BEFORE_M);
 
 /** Gates a run passed (checkpoints, then the way out), from its deepest point in metres and whether it got out. */
 export const gatesFor = (m: number, escaped: boolean, marks: readonly number[] = GATE_M) => (escaped ? marks.length + 1 : marks.filter((s) => m >= s).length);

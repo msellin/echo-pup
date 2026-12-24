@@ -270,7 +270,7 @@ const start = setupStart(game, {
   home: () =>
     CAVES.length && started()
       ? t('Cave {n} of {all} · {s} of {t} stars', { n: currentCave(), all: CAVES.length, s: starTotal(), t: CAVES.length * 3 })
-      : t('Ten short caves, easy at first'),
+      : t('Short caves, easy at first'),
   list: () => caveList.open(),
 });
 const caveList = setupCaveList((n, e) => start.playCave(n, (e as PointerEvent).pointerType || (e.detail === 0 ? 'keyboard' : 'mouse'), e.isTrusted));

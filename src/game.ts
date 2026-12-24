@@ -1,5 +1,5 @@
 import { BUILD_ID, CFG, ESCAPE } from './config';
-import { DAYLIGHT_BEFORE_M, GATE_M, escapeRule, gatesFor, starsFor, starsOut } from './escape';
+import { GATE_M, daylightM, escapeRule, gatesFor, starsFor, starsOut } from './escape';
 import { caveLog, homeMarks, homeTargets } from './wayhome';
 import { CAVES } from './wayhome-caves';
 import { fairSpeedCap, speedAt } from './fairness';
@@ -76,7 +76,7 @@ export class Game {
   deadAt = 0;
   /** The run ended as a win (src/escape.ts). The phase is 'dead' all the same: the run is over, a tap starts a new one. */
   escaped = false;
-  /** Gates passed in this run (0-3: two checkpoints and the way out) and, once it is over, its stars. Both 0 in a cave without the rule. */
+  /** Gates passed in this run (checkpoints, then the way out) and, once it is over, its stars. Both 0 in a cave without the rule. */
   gates = 0;
   stars = 0;
   /** The bat is close enough to the way out for daylight to show. */
@@ -344,7 +344,7 @@ export class Game {
       const m = Math.floor(this.px / 20); // metres (src/places.ts, which the server can't load)
       const gates = gatesFor(m, out, this.marks);
       if (gates > this.gates) this.onGate((this.gates = gates));
-      if (!this.daylight && m >= this.finishM - DAYLIGHT_BEFORE_M) {
+      if (!this.daylight && m >= this.finishM - daylightM(this.finishM)) {
         this.daylight = true;
         this.onDaylight();
       }

@@ -15,7 +15,7 @@ folder with a `shots/` subfolder.
 - `finish-shots.cjs`: the Daily cave with a way out: 20 pictures at 5 sizes with a fake server, plus layout checks. Needs a build with the switch on:
   `PING_ESCAPE_FROM=2026-01-01 npm run build`, copy `dist/` to a folder, `npm run build` again, then serve that folder on port 8790.
   `play-many.cjs` with `out` as the last argument plays that build (server: `npx wrangler dev ... --define "__ESCAPE_FROM__:'2026-01-01'"`).
-- `wayhome-shots.cjs`: Way home: start screen, list of caves, crash, win and ending cards at 4 sizes in en and et, plus layout checks
+- `wayhome-shots.cjs`: Way home: start screen, list of caves, crash, win and ending cards, a 120 m and a 1,200 m cave, at 4 sizes in en and et, plus layout checks
   and a contact sheet per size. `npm run build`, serve `dist/` on port 8790, then `node dev/tools/wayhome-shots.cjs <folder> [en|et] [WxH]`.
 - `health.sh [days]`: the live game, read-only: visits, games and smoothness by device, errors on players' devices.
 - `flow-shots`, `flow-hand` and `flow-bot` play the Daily with the old rule (the submit screen opens by itself): build with `PING_ESCAPE_FROM=2099-01-05`,

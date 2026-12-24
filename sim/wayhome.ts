@@ -1,13 +1,17 @@
-// The ten fixed caves of "Way home" (docs/sim-wayhome.md). A cave is a seed and a length; generator and physics are the game's.
+// The 30 caves of "Way home", a ladder in small steps (docs/sim-wayhome.md). A cave is a seed and a length; generator
+// and physics are the game's.
 //   esbuild sim/wayhome.ts --bundle --platform=node --outfile=sim/.wayhome.cjs && node sim/.wayhome.cjs table
-//   table             shape, best score (searched and flown) and simulated players for the caves in src/wayhome-caves.ts
-//   pick <slot...>    choose a cave for these slots (1-10) from the candidates, one JSON line each
-//   shape <seed> <m>  shape of one cave
-// Options: --workers 3   --limit <seconds> (stop after this long)
+//   table                      check the caves in src/wayhome-caves.ts: shape, best (searched and flown), all players
+//   eval <part> <first> <n>    fly the choosing players on candidates first..first+n-1 of part 1-3 (--from, --to: players)
+//   ladder                     choose 30 caves from what `eval` saved, with their best scores (ladder.json; --write 1
+//                              also writes src/wayhome-caves.ts)
+//   beginner [n]               24 beginner players: their first flights, and their tries on caves 1-n (10)
+//   shape <seed> <m>           shape of one cave
+// Options: --out <dir> (saved results, default /tmp/wayhome)   --workers 3   --limit <seconds>
+// Every finished cave is saved at once, and a repeated command skips what is saved.
 // Nothing here reads the Daily pool. Candidate seeds are a fixed hash sequence, so every run repeats.
-import { cacheCaves } from './cavecache';
 import { ChildProcess, fork } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PROFILES, makePerson, playRun, setSeed } from './players';
 import { Cave, Seg } from '../src/cave';
 import { CFG } from '../src/config';
@@ -19,6 +23,54 @@ import { CAVES } from '../src/wayhome-caves';
 const PX = 20;
 const DT = 1 / 120;
 const hash = (...n: number[]) => n.reduce((h, v) => Math.imul(h ^ (v + 0x9e3779b9), 0x01000193) >>> 0, 0x811c9dc5);
+
+// --- cave cache ------------------------------------------------------------------------------------------------------
+// As sim/cavecache.ts (generate once, replay from a copy), but the template grows as far as anyone flies: these caves
+// reach 1,200 m.
+interface Template {
+  cave: Cave;
+  at: number[]; // at[i] = how many segments exist after ensure(-800 + i * 40)
+}
+const real = Cave.prototype.ensure;
+const cache = new Map<number, Template>();
+type Copy = Cave & { tpl?: Template; used: number; feats: Map<object, NonNullable<Seg['feat']>> };
+let cached = true;
+const cacheCaves = (v: boolean) => {
+  cached = v;
+};
+Cave.prototype.ensure = function (this: Copy, toX: number) {
+  if (!this.tpl) {
+    if (!cached) return real.call(this, toX);
+    const seed = (this as unknown as { rng: { a: number } }).rng.a; // untouched: still the seed
+    let t = cache.get(seed);
+    if (!t) {
+      if (cache.size >= 8) cache.delete(cache.keys().next().value!);
+      cache.set(seed, (t = { cave: new Cave(new Rng(seed)), at: [] }));
+    }
+    this.tpl = t;
+    this.used = 0;
+    this.feats = new Map();
+  }
+  const t = this.tpl;
+  const i = Math.ceil((toX + 800) / 40);
+  while (t.at.length <= i) {
+    real.call(t.cave, -800 + t.at.length * 40);
+    t.at.push(t.cave.segs.length);
+  }
+  while (this.used < t.at[i]) {
+    const seg = { ...t.cave.segs[this.used++] };
+    // A rock lights up as a whole (feat.parts), so the copy needs its own list of its own parts.
+    if (seg.feat) {
+      let f = this.feats.get(seg.feat);
+      if (!f) this.feats.set(seg.feat, (f = { ...seg.feat, parts: [] }));
+      f.parts.push(seg);
+      seg.feat = f;
+    }
+    this.segs.push(seg);
+  }
+  // A real cave knows the first rock only once it has generated it.
+  if (t.cave.firstRockX <= toX) this.firstRockX = t.cave.firstRockX;
+};
 
 // --- shape -----------------------------------------------------------------------------------------------------------
 export interface Shape {
@@ -181,168 +233,312 @@ function bestScore(seed: number, m: number): number {
 type Id = [profile: number, n: number];
 type Panels = { w: Id[]; a: Id[]; strong: Id[] };
 const sets = () => JSON.parse(readFileSync('sim/panels.json', 'utf8')) as { pick: Panels; check: Panels };
-export interface Tries {
-  mid: number; // tries the middle player needed (cap + 1: did not finish)
-  in: number; // share (%) finishing within `within` tries
-  late: number; // share (%) of crashes at 60-80% of the way
-}
-function tries(panel: Id[], seed: number, m: number, cap: number, within: number): Tries {
-  const need: number[] = [];
-  let crashes = 0, late = 0;
-  for (const id of panel) {
+const CAP = 40; // tries
+/** Both player sets of sim/panels.json together: 48 weak, 48 middle, 24 strong. */
+const panel = (who: keyof Panels) => [...sets().pick[who], ...sets().check[who]];
+/** A player's record progression on a cave: [tries so far, furthest px], one entry each time they got further. */
+type Flight = [number, number][];
+function flights(panel: Id[], seed: number, m: number): Flight[] {
+  return panel.map((id) => {
     setSeed(hash(id[0], id[1]));
     const who = makePerson(PROFILES[id[0]]);
-    let k = 0;
-    for (; k < cap; k++) {
+    const got: Flight = [];
+    let far = 0;
+    for (let k = 0; k < CAP && far < m * PX; k++) {
       setSeed(hash(id[0], id[1], k, seed));
-      const at = playRun(who, k, { cave: seed, stopPx: m * PX }).px / (m * PX);
-      if (at >= 1) break;
-      crashes++;
-      if (at >= 0.6 && at < 0.8) late++;
+      const px = playRun(who, k, { cave: seed, stopPx: m * PX }).px;
+      if (px > far) got.push([k + 1, Math.round((far = px))]);
     }
-    need.push(k + 1);
-  }
-  need.sort((x, y) => x - y);
-  const h = need.length >> 1;
-  return {
-    mid: need.length % 2 ? need[h] : (need[h - 1] + need[h]) / 2,
-    in: Math.round((100 * need.filter((x) => x <= Math.min(within, cap)).length) / need.length),
-    late: crashes ? Math.round((100 * late) / crashes) : 0,
-  };
+    return got;
+  });
+}
+/** Tries each player needs to fly m metres of the cave (CAP + 1: did not). */
+const need = (f: Flight[], m: number) => f.map((p) => p.find(([, px]) => px >= m * PX)?.[0] ?? CAP + 1);
+const median = (v: number[]) => {
+  const s = [...v].sort((x, y) => x - y);
+  const h = s.length >> 1;
+  return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+};
+/** A finer measure than the median, for choosing: the geometric mean of the middle half. */
+const middle = (v: number[]) => {
+  const s = [...v].sort((x, y) => x - y).slice(v.length >> 2, v.length - (v.length >> 2));
+  return Math.exp(s.reduce((a, x) => a + Math.log(x), 0) / s.length);
+};
+
+// --- beginners -------------------------------------------------------------------------------------------------------
+// The panels have no real beginners: none of them crashes before 80 m on a first flight, 12 of 49 real players did
+// (docs/idea-workshop.md). These 24 are sim/players.ts people made slower and rougher; on the very first flight some do
+// not tap at all and some tap far too often.
+export const BEGINNER = { react: 350, aim: 12, horizon: 0.45, idle: 3, mash: 2, mashGap: 0.25, mashFor: 3 };
+function beginner(i: number, k: number, seed: number, to: number) {
+  setSeed(hash(i, 555));
+  const b = BEGINNER;
+  const who = makePerson({ ...PROFILES[0], reactMs: [b.react, 80], aim: b.aim, horizon: b.horizon, lapsePerS: 0.04, lapseMs: 400 });
+  setSeed(hash(i, k, seed, 555));
+  const kind = (i * 7) % 24; // spreads the kinds over the group
+  const first = k > 0 ? {} : kind < b.idle ? { newcomer: { discoverS: Infinity, promptS: () => 1, learns: true } } : kind < b.idle + b.mash ? { masher: { gapS: b.mashGap, forS: b.mashFor } } : {};
+  return playRun(who, k, { cave: seed, stopPx: to * PX, ...first }).px / PX;
+}
+/** First flights on 240 random caves: the distance below which 10, 25 and 50% stay, and the share under 80 m. With
+ *  `soft` off the walls are those of the first day of the real data, before they bounced in the opening. */
+function firstFlights(soft: boolean) {
+  const was = CFG.softWalls;
+  CFG.softWalls = soft;
+  const d: number[] = [];
+  for (let i = 0; i < 24; i++) for (let c = 0; c < 10; c++) d.push(beginner(i, 0, hash(c, i, 8080), 600));
+  CFG.softWalls = was;
+  d.sort((x, y) => x - y);
+  return { p10: Math.round(d[24]), p25: Math.round(d[60]), p50: Math.round(d[120]), under80: Math.round((100 * d.filter((x) => x < 80).length) / d.length) };
+}
+/** Tries each beginner needs for a cave, as the game is now (31: not within 30). */
+function beginnerNeed(seed: number, m: number) {
+  return Array.from({ length: 24 }, (_, i) => {
+    let k = 0;
+    while (k < 30 && beginner(i, k, seed, m) < m) k++;
+    return k + 1;
+  });
 }
 
-// --- the ten slots ---------------------------------------------------------------------------------------------------
-interface Slot {
-  m: number;
-  fits: (s: Shape) => boolean; // shape the cave must have
-  pref: (s: Shape) => number; // among fitting candidates, higher is nearer the description
-  tries: number; // wanted tries of the ~450 m player
-  weak?: number; // ...and at most this many for the weak one
-  n?: number; // players of each kind used to choose (default 9; more where 9 misjudged the cave)
+// --- the ladder ------------------------------------------------------------------------------------------------------
+interface Part {
+  who: keyof Panels;
+  players: number; // flown on every candidate
+  lengths: number[]; // wanted length of each of the ten caves, m
+  tries: number[]; // wanted tries of the middle player
+  bounds: (j: number) => [number, number]; // lengths allowed for the j-th cave of the part (from 0), m
 }
-const SLOTS: Slot[] = [
-  { m: 250, fits: (s) => s.rocks <= 3, pref: (s) => -s.rocks * 100 + s.width, tries: 1, weak: 5 },
-  { m: 270, fits: (s) => s.rocks <= 4 && s.climb >= 250 && s.climb <= 450, pref: (s) => -s.rocks * 100 - Math.abs(s.climb - 350), tries: 1, weak: 5 },
-  { m: 300, fits: (s) => s.rocks <= 4 && s.space >= 25, pref: (s) => -s.rocks * 100 + s.space, tries: 1.5, weak: 2.5, n: 24 },
-  { m: 300, fits: (s) => s.rocks >= 7 && s.climb <= 340, pref: (s) => s.rocks * 100 - s.climb, tries: 3 },
-  { m: 330, fits: (s) => s.rocks <= 6 && s.width <= 314, pref: (s) => -s.width - s.rocks * 5, tries: 3 },
-  { m: 370, fits: (s) => s.rocks >= 9 && s.width <= 307, pref: (s) => s.rocks * 10 - s.width, tries: 5, n: 24 },
-  { m: 380, fits: (s) => s.rocks <= 8 && s.space >= 30, pref: (s) => s.space + s.calm / 2, tries: 5.5, n: 18 },
-  { m: 420, fits: (s) => s.climb >= 520, pref: (s) => s.climb, tries: 5.5 },
-  { m: 460, fits: (s) => s.rocks >= 12 && s.calm <= 36, pref: (s) => s.rocks * 10 - s.calm, tries: 12 },
-  { m: 500, fits: (s) => s.rocks >= 14 && s.late >= 0.28 && s.width <= 300, pref: (s) => s.late * 100 + s.rocks * 5 + s.climb / 20, tries: 12 },
+const PARTS: Part[] = [
+  { who: 'w', players: 12, bounds: () => [120, 310], lengths: [120, 135, 150, 165, 180, 200, 220, 240, 265, 290], tries: [1, 1, 1.6, 2.3, 3.2, 4.3, 6, 8, 11, 15] },
+  { who: 'a', players: 12, bounds: () => [300, 500], lengths: [300, 320, 340, 360, 380, 400, 420, 445, 470, 495], tries: [2, 2.3, 2.8, 3.5, 4.5, 5.5, 7, 9, 11.5, 15] },
+  { who: 'strong', players: 12, bounds: (j) => (j < 7 ? [500, 800] : j < 9 ? [900, 1100] : [1150, 1200]), lengths: [500, 550, 600, 650, 700, 750, 800, 900, 1050, 1200], tries: [2, 2.7, 3.5, 4.5, 6, 7.5, 9.5, 12, 15.5, 20] },
 ];
-const CAP = 30;
-const SCAN = 6000; // candidates per slot whose shape is looked at, at most (60 fitting ones are enough)
-const TRY = 24; // fitting candidates that get simulated players, at most
-
-interface Choice {
-  slot: number;
+const seedOf = (part: number, i: number) => hash(part, i, 3030);
+interface Saved {
+  seed: number;
+  from: number;
+  f: Flight[];
+}
+interface Rung {
   seed: number;
   m: number;
   best: number;
-  shape: Shape;
-  mid: Tries;
-  weak: Tries;
-  off: number;
-  played: number;
+  part: number;
+  tries: number;
 }
-/** Deterministic: candidates that fit, nearest the description first; the one whose measured difficulty is closest wins. */
-function pick(slot: number, deadline: number): Choice | null {
-  const t = SLOTS[slot - 1];
-  const p = sets().pick;
-  const found: { seed: number; shape: Shape }[] = [];
-  for (let i = 0; i < SCAN && found.length < 60; i++) {
-    const seed = hash(slot, i, 2026);
-    const s = shape(seed, t.m);
-    if (t.fits(s)) found.push({ seed, shape: s });
+const lines = <T>(file: string): T[] => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as T) : []);
+/** Saved flights of a part: seed -> players 0.. in order. */
+function saved(out: string, part: number): Map<number, Flight[]> {
+  const all = new Map<number, Flight[]>();
+  for (const s of lines<Saved>(`${out}/pick-${part}.jsonl`).sort((x, y) => x.from - y.from)) {
+    const have = all.get(s.seed) ?? [];
+    if (s.from === have.length) all.set(s.seed, have.concat(s.f));
   }
-  found.sort((x, y) => t.pref(y.shape) - t.pref(x.shape));
-  let top: Choice | null = null;
-  let played = 0;
-  for (const c of found.slice(0, TRY)) {
-    if (top && Date.now() > deadline) break;
-    played++;
-    const mid = tries(p.a.slice(0, t.n ?? 9), c.seed, t.m, CAP, 10);
-    // Distance in "times as many tries"; a weak player who cannot do an early cave counts heavily.
-    let off = Math.abs(Math.log(mid.mid / t.tries));
-    if (top && off >= top.off && slot !== 10) continue;
-    const weak = tries(p.w.slice(0, t.n ?? 9), c.seed, t.m, t.weak ? CAP : 10, t.weak ?? 10);
-    if (t.weak) off += Math.max(0, Math.log(weak.mid / t.weak));
-    if (slot === 10) off += Math.max(0, 25 - mid.late) / 50;
-    if (top && off >= top.off) continue;
-    const best = bestScore(c.seed, t.m);
-    if (!best) continue;
-    top = { slot, seed: c.seed, m: t.m, best, shape: c.shape, mid, weak, off: +off.toFixed(2), played: 0 };
-    if (off < 0.1) break;
-  }
-  if (top) top.played = played;
-  return top;
+  return all;
 }
 
-// --- the table -------------------------------------------------------------------------------------------------------
-function row(i: number): string {
-  const { seed, m, best } = CAVES[i];
-  const p = sets().check; // fresh players, not the ones that chose the caves
-  const s = shape(seed, m);
-  const flown = bestScore(seed, m);
-  const show = (t: Tries) => `${t.mid > CAP ? `>${CAP}` : t.mid} (${t.in}%)`;
-  const w = tries(p.w, seed, m, CAP, 5);
-  const a = tries(p.a, seed, m, CAP, 5);
-  const x = tries(p.strong, seed, m, CAP, 5);
-  return `| ${i + 1} | ${m} | ${s.rocks} | ${s.gap} | ${s.width} | ${s.climb} | ${s.calm} | ${best}${flown === best ? '' : ` (now ${flown})`} | ${show(w)} | ${show(a)} | ${show(x)} | ${a.late}% |`;
+/** Share of a cave's difficulty that comes from its single hardest 50 m (1: all of it from one spot). */
+function oneSpot(f: Flight[], m: number) {
+  const hard = (x: number) => need(f, x).reduce((a, n) => a + Math.log(n), 0);
+  const all = hard(m);
+  let worst = 0;
+  for (let x = 130; x <= m; x += 10) worst = Math.max(worst, hard(x) - hard(x - 50));
+  return all ? worst / all : 0;
+}
+
+/** Thirty caves: for each rung the candidate and length nearest the wanted tries and length, unlike its neighbour.
+ *  A cave whose best score cannot be found is left out. */
+function ladder(out: string): Rung[] {
+  mkdirSync(out, { recursive: true });
+  const bests = new Map(lines<[number, number, number]>(`${out}/best.jsonl`).map(([s, m, b]) => [`${s}/${m}`, b]));
+  const used = new Set<number>();
+  const rungs: Rung[] = [];
+  const shapes = new Map<string, Shape>();
+  const shapeAt = (seed: number, m: number) => {
+    let s = shapes.get(`${seed}/${m}`);
+    if (!s) shapes.set(`${seed}/${m}`, (s = shape(seed, m)));
+    return s;
+  };
+  let prev: Shape | null = null;
+  const short = PARTS.map(() => new Set<number>());
+  PARTS.forEach((p, part) => {
+    const found = saved(out, part + 1);
+    for (let j = 0; j < 10; j++) {
+      const [lo, hi] = p.bounds(j);
+      const options: { seed: number; m: number; t: number; off: number; bare: number }[] = [];
+      for (const [seed, f] of found) {
+        if (used.has(seed)) continue;
+        for (let m = lo; m <= hi; m += 10) {
+          const v = need(f, m);
+          const t = Math.sqrt(median(v) * middle(v));
+          // A measurement by more players is worth more than a lucky small one.
+          let off = Math.abs(Math.log(t / p.tries[j])) + (0.8 * Math.abs(m - p.lengths[j])) / p.lengths[j];
+          // Few players misjudge a cave badly, mostly towards "as hard as wanted".
+          const doubt = f.length >= panel(p.who).length ? 0 : f.length > p.players ? 0.4 : 0.6;
+          if (part === 2) off += 0.5 * Math.max(0, oneSpot(f, m) - 0.35);
+          options.push({ seed, m, t, off: off + doubt, bare: off });
+        }
+      }
+      options.sort((x, y) => x.off - y.off);
+      const near = new Set<number>();
+      for (const o of [...options].sort((x, y) => x.bare - y.bare)) if (near.add(o.seed).size >= 6) break;
+      near.forEach((seed) => short[part].add(seed));
+      let top: { o: (typeof options)[0]; off: number; s: Shape } | null = null;
+      for (const o of options.slice(0, 40)) {
+        if (top && o.off >= top.off) break;
+        const s = shapeAt(o.seed, o.m);
+        const alike = prev && Math.abs(s.rocks - prev.rocks) <= 1 && Math.abs(s.climb - prev.climb) < 80 && Math.abs(s.calm - prev.calm) < 16;
+        // Longer caves should be hard all the way: a long rock-free stretch counts against them.
+        const off = o.off + (alike ? 0.15 : 0) + (part === 2 ? Math.max(0, s.calm - 50) / 150 : 0);
+        if (!top || off < top.off) top = { o, off, s };
+      }
+      if (!top) throw new Error(`no candidate for cave ${part * 10 + j + 1}: run eval ${part + 1}`);
+      const { seed, m, t } = top.o;
+      let best = bests.get(`${seed}/${m}`);
+      if (best === undefined) {
+        best = bestScore(seed, m);
+        appendFileSync(`${out}/best.jsonl`, JSON.stringify([seed, m, best]) + '\n');
+      }
+      used.add(seed);
+      if (!best) {
+        j--;
+        continue;
+      }
+      prev = top.s;
+      rungs.push({ seed, m, best, part: part + 1, tries: +t.toFixed(1) });
+    }
+  });
+  writeFileSync(`${out}/shortlist.json`, JSON.stringify(short.map((v) => [...v])));
+  return rungs;
+}
+
+function writeCaves(rungs: Rung[]) {
+  writeFileSync(
+    'src/wayhome-caves.ts',
+    `// The 30 caves of "Way home", a ladder: 1-10 for weak players to climb, 11-20 for middle ones, 21-30 for strong ones.
+// Chosen by sim/wayhome.ts (docs/sim-wayhome.md); these seeds are public. \`m\` is the length in metres, \`best\` the
+// highest flying score found (no finish bonus). Change the generator or physics and every cave has to be chosen again.
+export const CAVES: { seed: number; m: number; best: number }[] = [
+${rungs.map((r, i) => `  { seed: ${r.seed}, m: ${r.m}, best: ${r.best} }, // ${i + 1}\n`).join('')}];
+`,
+  );
+}
+
+// --- the check -------------------------------------------------------------------------------------------------------
+interface Row {
+  seed: number;
+  m: number;
+  flown: number;
+  shape: Shape;
+  need: number[][]; // weak, middle, strong: tries of each fresh player
+}
+function check(seed: number, m: number): Row {
+  const who = ['w', 'a', 'strong'] as const;
+  return { seed, m, shape: shape(seed, m), flown: bestScore(seed, m), need: who.map((w) => need(flights(panel(w), seed, m), m)) };
+}
+function markdown(rows: Map<string, Row>): string {
+  const out = [
+    '| cave | m | rocks | narrowest | climb/100 m | calm m | best | weak: tries (in 10) | middle | strong | beginner |',
+    '|---|---|---|---|---|---|---|---|---|---|---|',
+  ];
+  CAVES.forEach(({ seed, m, best }, i) => {
+    const r = rows.get(`${seed}/${m}`);
+    if (!r) return out.push(`| ${i + 1} | ${m} | (not checked) |`);
+    const [w, a, s] = r.need.map((v) => {
+      const t = median(v);
+      return `${t > CAP ? `>${CAP}` : t} (${Math.round((100 * v.filter((x) => x <= 10).length) / v.length)}%)`;
+    });
+    const h = r.shape;
+    out.push(`| ${i + 1} | ${m} | ${h.rocks} | ${h.gap} | ${h.climb} | ${h.calm} | ${best}${r.flown === best ? '' : ` (now ${r.flown})`} | ${w} | ${a} | ${s} | ${i < 10 ? median(beginnerNeed(seed, m)) : ''} |`);
+  });
+  return out.join('\n');
 }
 
 // --- workers ---------------------------------------------------------------------------------------------------------
-type Job = { kind: 'row' | 'pick'; i: number; deadline: number };
-async function main() {
-  const [cmd, ...rest] = process.argv.slice(2);
-  const opt = (name: string, d: number) => {
-    const i = rest.indexOf(name);
-    return i < 0 ? d : Number(rest.splice(i, 2)[1]);
-  };
-  const workers = Math.min(3, opt('--workers', 3));
-  const limit = opt('--limit', 3600);
-  const deadline = Date.now() + limit * 1000;
-  if (cmd === 'shape') return console.log(shape(Number(rest[0]), Number(rest[1])));
-  const jobs: Job[] =
-    cmd === 'pick'
-      ? rest.map((n) => ({ kind: 'pick', i: Number(n), deadline }))
-      : CAVES.map((_, i) => ({ kind: 'row', i, deadline }));
-  if (cmd === 'table')
-    console.log('| cave | m | rocks | narrowest | mean width | climb/100 m | calm m | best | weak: tries (in 5) | middle | strong | middle crashes at 60-80% |\n|---|---|---|---|---|---|---|---|---|---|---|---|');
-  const out: string[] = [];
+type Job = { kind: 'check'; seed: number; m: number } | { kind: 'eval'; part: number; seed: number; from: number; to: number };
+function work(j: Job): unknown {
+  if (j.kind === 'check') return check(j.seed, j.m);
+  const p = PARTS[j.part - 1];
+  return { seed: j.seed, from: j.from, f: flights(panel(p.who).slice(j.from, j.to), j.seed, p.bounds(9)[1]) } satisfies Saved;
+}
+/** Runs the jobs on the workers, handing each result to `done` as it comes; no new job after the time limit. */
+async function farm(jobs: Job[], workers: number, limit: number, done: (r: unknown) => void) {
+  const until = Date.now() + limit * 1000;
   let next = 0;
+  let count = 0;
   const kids: ChildProcess[] = Array.from({ length: Math.min(workers, jobs.length) }, () => fork(process.argv[1], ['worker']));
-  const timer = setTimeout(() => {
-    console.log('time limit reached');
-    kids.forEach((k) => k.kill());
-    process.exit(1);
-  }, limit * 1000 + 30000);
   await Promise.all(
     kids.map(
       (kid) =>
         new Promise<void>((ok, fail) => {
-          let job: Job | undefined;
+          let busy = false;
           const send = () => {
-            job = jobs[next++];
-            if (job) kid.send(job);
+            busy = next < jobs.length && Date.now() < until;
+            if (busy) kid.send(jobs[next++]);
             else ok();
           };
-          kid.on('message', (r: string) => {
-            if (job!.kind === 'pick') console.log(r); // one JSON line per slot
-            else out[job!.i] = r;
+          kid.on('message', (r) => {
+            count++;
+            done(r);
             send();
           });
-          kid.on('exit', (code) => (job ? fail(new Error(`worker stopped (${code})`)) : ok()));
+          kid.on('exit', (code) => (busy ? fail(new Error(`worker stopped (${code})`)) : ok()));
           send();
         }),
     ),
   );
-  clearTimeout(timer);
   kids.forEach((k) => k.kill());
-  if (out.length) console.log(out.join('\n'));
+  console.log(`${count} of ${jobs.length} done`);
 }
 
-if (process.argv[2] === 'worker') process.on('message', (j: Job) => process.send!(j.kind === 'row' ? row(j.i) : JSON.stringify(pick(j.i, j.deadline))));
+async function main() {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const opt = (name: string, d: string) => {
+    const i = rest.indexOf(name);
+    return i < 0 ? d : rest.splice(i, 2)[1];
+  };
+  const workers = Math.min(3, Number(opt('--workers', '3')));
+  const limit = Number(opt('--limit', '3600'));
+  const out = opt('--out', '/tmp/wayhome');
+  const from = Number(opt('--from', '0'));
+  const to = Number(opt('--to', '12'));
+  mkdirSync(out, { recursive: true });
+  const write = opt('--write', '');
+  const [a, b, c] = rest.map(Number);
+  if (cmd === 'shape') return console.log(shape(a, b));
+  if (cmd === 'beginner') {
+    console.log('first flights, walls hard in the opening (as early in the real data):', firstFlights(false));
+    console.log('first flights, walls as now:', firstFlights(true));
+    CAVES.slice(0, rest.length ? a : 10).forEach((v, i) => {
+      const n = beginnerNeed(v.seed, v.m);
+      console.log(`cave ${i + 1}: median tries ${median(n)}, within 10: ${n.filter((x) => x <= 10).length} of 24`);
+    });
+    return;
+  }
+  if (cmd === 'ladder') {
+    const r = ladder(out);
+    writeFileSync(`${out}/ladder.json`, JSON.stringify(r));
+    if (write) writeCaves(r);
+    return console.log(r.map((x, i) => `${i + 1}: seed ${x.seed}, ${x.m} m, best ${x.best}, tries ${x.tries}`).join('\n'));
+  }
+  if (cmd === 'eval') {
+    const have = saved(out, a);
+    const jobs: Job[] = [];
+    // `eval part 0 0` adds players to the candidates `ladder` had close to each cave.
+    const seeds = c ? Array.from({ length: c }, (_, i) => seedOf(a, b + i)) : (JSON.parse(readFileSync(`${out}/shortlist.json`, 'utf8')) as number[][])[a - 1];
+    for (const seed of seeds) if ((have.get(seed)?.length ?? 0) === from) jobs.push({ kind: 'eval', part: a, seed, from, to });
+    return farm(jobs, workers, limit, (r) => appendFileSync(`${out}/pick-${a}.jsonl`, JSON.stringify(r) + '\n'));
+  }
+  if (cmd !== 'table') return console.log('commands: table, eval, ladder, beginner, shape');
+  const file = `${out}/table.jsonl`;
+  const rows = new Map(lines<Row>(file).map((r) => [`${r.seed}/${r.m}`, r]));
+  const jobs: Job[] = CAVES.filter((v) => !rows.has(`${v.seed}/${v.m}`)).map((v) => ({ kind: 'check', seed: v.seed, m: v.m }));
+  await farm(jobs, workers, limit, (r) => {
+    const row = r as Row;
+    rows.set(`${row.seed}/${row.m}`, row);
+    appendFileSync(file, JSON.stringify(row) + '\n');
+  });
+  console.log(markdown(rows));
+}
+
+if (process.argv[2] === 'worker') process.on('message', (j: Job) => process.send!(work(j)));
 else void main();

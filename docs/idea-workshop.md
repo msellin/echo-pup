@@ -73,6 +73,13 @@ Asked for by casual and producer, not on the list: a new player's first flight i
 - Web search found no reliable published number for tries per level, number of levels or length of a try in games like this. Found: 3.0% of Super Hexagon's Steam players
   finished its last stage (Kotaku, 2015); Rovio used simulated players to predict level difficulty, and less skilled players left earlier when levels were hard (abstract read).
 
+## Correction, later the same day: only the current opening
+All crashes before 80 m came from versions before the soft walls (22 Dec 21:35, proto-8); since then there were none in about 230 flights. The table and the
+"24%" above mix both. Players who started with the soft walls (32, until 24 Dec about 14:00):
+- 16 flew once, 7 twice, 3 five times or more. First flight 118 / 255 / 472 m (quarter, half, three quarters), best 269 / 461 / 549 m, total play 47 s (half).
+- Those who flew once had a median of 384 m (16 players), those who came back 217 m (16). So leaving after one flight is still half, and still not explained by crashing early.
+- The simulated players (166 / 265 / 421 m) fit this well. The "beginner" group in docs/sim-wayhome.md was tuned to the old opening and is stricter than needed.
+
 ## Proposal (not approved)
 1. New players start in Way home cave 1; the ladder's easy end is made with real beginners in mind. 2. Seconds instead of metres on the crash card. 3. Jump ahead for strong
 players. 4. The quiet line, if players stay at x1-x2. Later, for the strong: dark side with fast caves. Drop: found caves, the old bat, ten caves a month.

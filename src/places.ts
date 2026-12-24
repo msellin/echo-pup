@@ -14,9 +14,10 @@ export const placeAt = (m: number) => {
   const p = [...PLACES].reverse().find((q) => m >= q[0]);
   return p ? t(p[1]) : '';
 };
-/** The place that lies between two positions of the bat, if any. */
-export const placeBetween = (a: number, b: number) => {
-  const p = PLACES.find((q) => metres(a) < q[0] && metres(b) >= q[0]);
+/** The place that lies between two positions of the bat, if any. A place close to a checkpoint in `marks` stays unnamed,
+ *  so its words never take the checkpoint's. */
+export const placeBetween = (a: number, b: number, marks: readonly number[] = []) => {
+  const p = PLACES.find((q) => metres(a) < q[0] && metres(b) >= q[0] && !marks.some((m) => Math.abs(m - q[0]) < 60));
   return p ? t(p[1]) : '';
 };
 /** One next goal after a run. */

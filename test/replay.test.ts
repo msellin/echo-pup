@@ -46,7 +46,7 @@ import fs from 'node:fs';
 import { CAVES } from '../src/wayhome-caves';
 import { BUILD_ID, ESCAPE } from '../src/config';
 import { gatesFor, starsFor, starsOut } from '../src/escape';
-import { homeTargets } from '../src/wayhome';
+import { homeMarks, homeTargets } from '../src/wayhome';
 import { loadBest, loadRuns, resultsText } from '../src/stats';
 const GOLD = 'test/golden.json';
 if (process.env.UPDATE_GOLDEN) {
@@ -185,6 +185,12 @@ CAVES[0].m = miss.px / 20;
 const won = home();
 check(won.escaped && won.tick === miss.tick && Math.floor(won.score) === Math.floor(miss.score) && won.stars === starsOut(true, Math.floor(won.score), homeTargets(CAVES[0]).slice(0, 3)) && won.lastRunNewBest, 'way home: reaching the way out wins, without a bonus');
 check(miss.lastRecord === null && won.lastRecord === null, 'way home: nothing to send');
+// A long cave has its checkpoints on the way; a very short one lights up 40 m before its end, not 80.
+CAVES[0].m = 5000;
+check(home().gates === homeMarks(5000).filter((x) => x <= miss.px / 20).length, 'way home: checkpoints of a long cave');
+const far = Math.floor(miss.px / 20);
+const lit = (ahead: number) => ((CAVES[0].m = far + ahead), home().daylight);
+check(far + 60 >= 200 || (lit(30) && !lit(60)), 'way home: daylight of a short cave');
 
 console.log(`replay: 60 runs, longest ${(longest.ticks / 120).toFixed(0)} s of play replayed in ${longest.ms.toFixed(1)} ms, ${fails} failures`);
 process.exit(fails ? 1 : 0);

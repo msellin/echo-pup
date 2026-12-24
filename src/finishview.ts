@@ -4,12 +4,13 @@ import { ESCAPE, clamp } from './config';
 import type { Seg } from './cave';
 import type { Game } from './game';
 import { curveBack, curveTo } from './smooth';
-import { DAYLIGHT_BEFORE_M } from './escape';
+import { daylightM } from './escape';
 import { t } from './i18n';
 import { WINTER, drawFir, drawSnow, drawTree, friend, lamps, newLamps, season, treeLines } from './season';
 
 const PX = 20; // world units per metre
-const GLOW = DAYLIGHT_BEFORE_M * PX; // how deep the daylight reaches into the cave
+/** How deep the daylight reaches into the cave. */
+const glowFor = (g: Game) => daylightM(g.finishM) * PX;
 const exitX = (g: Game) => g.finishM * PX;
 export const STAR = '#FFE27A';
 
@@ -60,6 +61,7 @@ export const flownOut = (g: Game) => {
 /** Under the walls: daylight falls into the last stretch. Rocks stand black against it, so none is hidden by the light. */
 export function drawDaylight(v: View, g: Game) {
   const EXIT = exitX(g);
+  const GLOW = glowFor(g);
   if (v.x1 < EXIT - GLOW || v.x0 > EXIT) return;
   const { ctx } = v;
   const list = (kind: Seg['kind']) => g.cave.segs.filter((s) => s.kind === kind && s.minX < EXIT + 40 && s.maxX > EXIT - GLOW && s.maxX > v.x0 - 40 && s.minX < v.x1 + 40);

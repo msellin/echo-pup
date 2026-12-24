@@ -1,4 +1,5 @@
-// Way home: the start screen, the list of caves, crash and win cards, at 4 sizes in en and et; checks that nothing is cut off.
+// Way home: the start screen, the list of caves, crash and win cards, a 120 m and a 1,200 m cave, at 4 sizes in en and et;
+// checks that nothing is cut off. The list is as long as src/wayhome-caves.ts (10 caves or more).
 // Needs a build served on port 8790 (dev/tools/README.md), then:
 //   node dev/tools/wayhome-shots.cjs <folder for pictures> [en|et] [WxH] [port 8790]
 const fs = require('fs'), path = require('path');
@@ -29,8 +30,9 @@ let failed = false;
         for (const e of c.querySelectorAll('*')) {
           if (!vis(e) || e.closest('svg, .score, .nudge, #links')) continue; // #links sits in the top corner
           const q = e.getBoundingClientRect(), name = `${e.tagName}.${e.className} ${(e.textContent || '').slice(0, 30)}`;
-          if (q.width && (q.left < r.left - 0.5 || q.right > r.right + 0.5 || q.top < r.top - 0.5 || q.bottom > r.bottom + 0.5)) o.push('outside: ' + name);
-          if (e.tagName === 'BUTTON' && q.height < 43.5) o.push('small: ' + name);
+          const scrolled = e.closest('#wh .grid') && !e.classList.contains('grid'); // the list scrolls up and down
+          if (q.width && (q.left < r.left - 0.5 || q.right > r.right + 0.5 || (!scrolled && (q.top < r.top - 0.5 || q.bottom > r.bottom + 0.5)))) o.push('outside: ' + name);
+          if (e.tagName === 'BUTTON' && (q.height < 43.5 || q.width < 43.5)) o.push('small: ' + name);
           if (['BUTTON', 'B', 'SMALL', 'P', 'H2', 'H3'].includes(e.tagName) && (e.scrollWidth > e.clientWidth + 1 && e.clientWidth)) o.push('cut text: ' + name);
           if (e.tagName === 'BUTTON' && e.scrollHeight > e.clientHeight + 1) o.push('cut text (height): ' + name);
         }
@@ -45,7 +47,12 @@ let failed = false;
     };
     const start = async (k) => { await p.waitForTimeout(500); await s(k); await check(k, '#modebar', ['#mode button', '#mute', '#help', '#lang', '#links button', '#keep', '#notice']); };
     const card = async (k) => { await p.waitForTimeout(500); await s(k); await check(k, '#dp .card', ['#dp .card', '#mute', '#home']); await check(k, '#dp .card', ['#dp .acts button']); };
-    const list = async (k) => { await p.waitForTimeout(300); await s(k); await check(k, '#wh .panel', ['#wh .panel button']); if (await p.evaluate(() => { const e = document.querySelector('#wh .panel'); return e.scrollHeight > e.clientHeight + 1; })) errs.push(k + ': the list scrolls'); };
+    // The list is opened at cave `at`: that one is in view, and only the grid scrolls, not the panel.
+    const list = async (k, at) => {
+      await p.waitForTimeout(300); await s(k); await check(k, '#wh .panel', ['#wh .x', '#wh .grid']);
+      const bad = await p.evaluate((at) => { const e = document.querySelector('#wh .panel'), g = e.querySelector('.grid'), r = g.getBoundingClientRect(), q = g.children[at - 1].getBoundingClientRect(); return e.scrollHeight > e.clientHeight + 1 ? 'the panel scrolls' : q.top < r.top - 0.5 || q.bottom > r.bottom + 0.5 ? `cave ${at} is out of view` : ''; }, at);
+      if (bad) errs.push(k + ': ' + bad);
+    };
     // Put the bat `m` metres in, in the middle of the cave, and let it fly there on its own.
     const to = (m, score) => p.evaluate(([m, score]) => new Promise((res) => {
       const g = window.__ping; const mid = () => { let c = 0, f = 600; for (const s of g.cave.segs) if (s.minX <= g.px && s.maxX >= g.px) { const y = (s.y1 + s.y2) / 2; if (s.kind === 'ceiling' || (s.kind === 'spike' && s.feat.top)) c = Math.max(c, y); else f = Math.min(f, y); } return (c + f) / 2; };
@@ -58,33 +65,52 @@ let failed = false;
     const getOut = async (score) => { await to(await p.evaluate(() => __ping.finishM - 4), score); await p.waitForFunction(() => __ping.escaped); await p.waitForTimeout(3000); };
     const cave = () => p.evaluate(() => __ping.caveNo);
     const expect = async (k, what) => { if (!(await p.evaluate(what))) errs.push(k); };
-    const store = (caves) => p.evaluate((c) => localStorage.setItem('ping.wayhome.v1', JSON.stringify({ caves: c })), caves);
+    const store = (caves) => p.evaluate((c) => localStorage.setItem('ping.wayhome.v2', JSON.stringify({ caves: c })), caves);
     const done = (o = {}) => ({ score: 700, stars: 2, m: 300, out: true, skipped: false, crashes: 1, ...o });
 
     await p.goto(`http://localhost:${PORT}/?wayhome=1&lang=${lang}`); await p.waitForTimeout(1200);
     await start('01-start-new');
-    await press('#mode .caves'); await list('02-list-new'); await press('#wh .x');
+    await press('#mode .caves'); await list('02-list-new', 1);
+    const N = await p.locator('#wh .grid button').count(); await press('#wh .x');
     await press('#mode [data-mode=home]'); await running();
-    await to(120, 130); await crash(); await card('03-crash'); await expect('skip too early', () => document.querySelector('#dp .skip').offsetParent === null);
-    for (let i = 0; i < 2; i++) { await press('#dp .again'); await running(); await to(120, 130); await crash(); }
-    await card('04-crash-skip'); await expect('no skip after three crashes', () => !!document.querySelector('#dp .skip').offsetParent);
-    await press('#dp .again'); await running(); await to(200, 420); await p.waitForTimeout(100); await s('05-daylight');
-    await getOut(100); await card('06-win-no-star'); if (await cave() !== 1) errs.push('the win card left its cave');
+    await to(60, 60); await crash(); await card('03-crash'); await expect('skip too early', () => document.querySelector('#dp .skip').offsetParent === null);
+    await store({ 1: done({ out: false, stars: 0, score: 0, m: 60, crashes: 9 }) });
+    await press('#dp .again'); await running(); await to(60, 60); await crash();
+    await card('04-crash-skip'); await expect('no skip after ten crashes', () => !!document.querySelector('#dp .skip').offsetParent);
+    await press('#dp .again'); await running(); await to(await p.evaluate(() => __ping.finishM - 25), 300); await p.waitForTimeout(100); await s('05-daylight');
+    await getOut(1); await card('06-win-no-star'); if (await cave() !== 1) errs.push('the win card left its cave');
     await press('#dp .redo'); await running(); if (await cave() !== 1) errs.push('"more stars" flew another cave');
-    await getOut(900); await card('07-win-crown');
+    await getOut(99999); await card('07-win-crown');
     await press('#dp .again'); await running(); if (await cave() !== 2) errs.push('"Next cave" did not fly cave 2');
     // Skip cave 2 from the crash card.
-    await crash(); for (let i = 0; i < 2; i++) { await press('#dp .again'); await running(); await crash(); }
-    await press('#dp .skip'); await running(); if (await cave() !== 3) errs.push('skip did not open cave 3');
-    await crash(); await press('#dp .list'); await list('08-list-some'); await press('#wh .grid button:nth-child(1)'); await running(); if (await cave() !== 1) errs.push('the list did not fly cave 1');
+    await store({ 1: done(), 2: done({ out: false, stars: 0, score: 0, m: 0, crashes: 9 }) });
+    await crash(); await press('#dp .skip'); await running(); if (await cave() !== 3) errs.push('skip did not open cave 3');
+    await crash(); await press('#dp .list'); await list('08-list-some', 3); await press('#wh .grid button:nth-child(1)'); await running(); if (await cave() !== 1) errs.push('the list did not fly cave 1');
     await crash(); await card('09-crash-after-out');
     await press('#home'); await start('10-start-progress'); await expect('Home leaves Way home on screen', () => __ping.phase === 'ready' && __ping.mode !== 'home');
+    // Three caves done, seven stars: what the start button says early on.
+    await store({ 1: done({ stars: 3 }), 2: done(), 3: done() });
+    await p.reload(); await p.waitForTimeout(1200); await start('11-start-four');
     // The last cave with one still dark, then the ending.
-    await store(Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [i, i === 6 ? done({ out: false, skipped: true, stars: 0, score: 0 }) : done()])));
+    await store(Object.fromEntries(Array.from({ length: N - 1 }, (_, i) => [i + 1, i + 1 === 6 ? done({ out: false, skipped: true, stars: 0, score: 0 }) : done()])));
     await p.reload(); await p.waitForTimeout(1200);
-    await press('#mode .caves'); await list('11-list-dark'); await press('#wh .grid button:nth-child(10)'); await running(); await getOut(1000); await card('12-win-dark-left');
-    await press('#dp .again'); await running(); if (await cave() !== 6) errs.push('"Next cave" did not lead back to the dark cave'); await getOut(800); await card('13-you-are-home');
-    await press('#home'); await start('14-start-all'); await press('#mode .caves'); await list('15-list-all');
+    await press('#mode .caves'); await list('12-list-dark', N); await press(`#wh .grid button:nth-child(${N})`); await running(); await getOut(1000); await card('13-win-dark-left');
+    await press('#dp .again'); await running(); if (await cave() !== 6) errs.push('"Next cave" did not lead back to the dark cave'); await getOut(800); await card('14-you-are-home');
+    await press('#home'); await start('15-start-all'); await press('#mode .caves'); await list('16-list-all', 1);
+    // A very short and a very long cave: the length is set on the page, the walls are cave 1's.
+    for (const [m, marks] of [[120, 0], [1200, 4]]) {
+      await store({}); await p.reload(); await p.waitForTimeout(1200);
+      await p.evaluate((m) => Object.defineProperty(window.__ping, 'finishM', { get: () => m }), m);
+      await press('#mode [data-mode=home]'); await running();
+      await to(marks ? 500 : 60, 200); await crash(); await card(`17-crash-${m}m`);
+      const row = await p.evaluate(() => { const e = document.querySelector('#dp .stars'); return e.offsetParent ? e.textContent : ''; });
+      if (marks ? !row.includes(`2`) || !row.includes(`${marks}`) || row.includes('240') : row) errs.push(`${m} m: the checkpoint row is "${row}"`);
+      await press('#dp .again'); await running();
+      if (marks) { await to(243, 300); await s(`18-checkpoint-${m}m`); }
+      await to(m - 90, 400); await expect(`${m} m: daylight too early`, () => !__ping.daylight);
+      await to(m - (m < 200 ? 25 : 45), 450); await s(`19-daylight-${m}m`); await expect(`${m} m: no daylight`, () => __ping.daylight);
+      await getOut(99999); await card(`20-win-${m}m`);
+    }
     console.log(n, errs.length ? 'FAIL' : 'ok', errs.join(' | '));
     if (errs.length) failed = true;
     // One small contact sheet per size and language.
