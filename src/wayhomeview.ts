@@ -25,10 +25,10 @@ export function setupCaveList(play: (n: number, e: MouseEvent) => void) {
       const b = document.createElement('button');
       b.type = 'button';
       b.disabled = !opened(n);
-      b.className = isDark ? 'dark' : log.out ? 'out' : '';
+      b.className = isDark ? 'dark' : log.out ? 'out' : opened(n) ? 'now' : '';
       const crown = log.out && log.score >= homeTargets(c)[3];
       const stars = [0, 1, 2].map((k) => `<i class="${k < log.stars ? 'on' : ''}">${ICON.star}</i>`).join('');
-      b.innerHTML = `<b>${n}</b><span>${b.disabled ? ICON.lock : stars}</span>${crown ? ICON.crown : ''}`;
+      b.innerHTML = `<b>${n}</b><span>${b.disabled ? ICON.lock : isDark ? t('skipped') : stars}</span>${crown ? ICON.crown : ''}`;
       b.setAttribute('aria-label', b.disabled ? t('Cave {n}: locked', { n }) : isDark ? t('Cave {n}: skipped', { n }) : t('Cave {n}: {s} of 3 stars', { n, s: log.stars }));
       b.addEventListener('click', (e) => {
         close();
@@ -36,7 +36,7 @@ export function setupCaveList(play: (n: number, e: MouseEvent) => void) {
       });
       grid.appendChild(b);
     });
-    root.querySelector('.note')!.textContent = dark.length ? t('Cave {n} is still dark.', { n: dark[0] }) : '';
+    root.querySelector('.note')!.textContent = dark.length ? t('You skipped cave {n}. Finish it to get home.', { n: dark[0] }) : '';
     root.classList.add('open');
     // Opened at the player's cave, in the middle of what fits.
     const at = grid.children[currentCave() - 1] as HTMLElement;

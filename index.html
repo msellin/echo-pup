@@ -82,7 +82,7 @@
       #mode .way button { min-height: 52px; padding: 5px 10px; border-width: 1px; border-color: rgba(255,226,122,.6); }
       #mode .way button[data-mode] { flex: 1; } #mode .way button span { padding: 0; } #mode .way button b { font-size: 17px !important; color: #FFE27A; }
       #mode .way button small { margin-top: 1px; font-size: 14px; }
-      #mode .way .caves { flex: none; width: 52px; } #mode .way button svg { position: static; }
+      #mode .way .caves { flex: none; width: 66px; flex-direction: column; gap: 1px; padding: 4px 0; } #mode .way .caves svg { width: 18px; height: 18px; } #mode .way button svg { position: static; }
       #wh { position: fixed; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.94); }
       #wh.open { display: flex; }
       #wh .panel { position: relative; box-sizing: border-box; width: min(420px, calc(100vw - 16px)); max-height: calc(100vh - 16px); display: flex; flex-direction: column; padding: 14px 12px; text-align: center; color: #fff; font: 600 15px/1.2 var(--font-display); border: 1px solid rgba(255,226,122,.55); border-radius: 16px; background: #05100F; }
@@ -92,7 +92,8 @@
       #wh .grid button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; min-height: 68px; padding: 6px 0; border-color: rgba(0,245,255,.6); border-radius: 10px; }
       #wh .grid b { font-size: 20px; } #wh .grid span { display: flex; } #wh .grid i { display: flex; color: rgba(255,255,255,.5); } #wh .grid i.on { color: #FFE27A; } #wh .grid i.on .ico { fill: currentColor; }
       #wh .grid .ico { width: 13px; height: 13px; } #wh .grid > button > .ico { color: #FFE27A; fill: currentColor; }
-      #wh .grid .out { border-color: #E0BE5C; background: rgba(107,82,26,.45); } #wh .grid .dark { border-style: dashed; border-color: #56636C; background: #000; color: #8A959D; }
+      #wh .grid .out { border-color: #E0BE5C; background: rgba(107,82,26,.45); } #wh .grid .dark { border-style: dashed; border-color: #8A959D; background: #000; color: #C3CDD4; } #wh .grid .dark span { font-size: 13px; } #wh .grid .now { border: 2px solid #00F5FF; background: rgba(0,245,255,.12); }
+      @media (max-height: 520px) and (orientation: landscape) { #wh .panel { width: min(520px, calc(100vw - 16px)); padding: 8px 12px; } #wh .x { top: 4px; } #wh h2 { margin: 2px 48px 0; font-size: 20px; } #wh p { margin-bottom: 6px; } #wh .note { margin-top: 6px; } }
       #wh .grid button:disabled { opacity: .35; cursor: default; }
       @media (max-height: 640px) and (orientation: portrait) { #bottom { gap: 6px; } #mode { gap: 8px; } #mode button { min-height: 62px; padding: 6px 14px; } }
       /* Phone held sideways: the two buttons side by side. */
@@ -100,7 +101,7 @@
         #bottom { gap: 4px; } #modebar { width: min(600px, calc(100vw - 24px)); gap: 6px; } #mode { grid-template-columns: 1fr 1fr; gap: 10px; } #mode .way { grid-column: 1 / -1; gap: 10px; } #mode .way button { min-height: 44px; padding: 2px 10px; } #mode .way button[data-mode] span { display: flex; align-items: baseline; justify-content: center; gap: 10px; } #mode button { gap: 10px; min-height: 64px; padding: 6px 12px; } #mode button b { font-size: 18px; } #mode button small { font-size: 13px; } #keep { font-size: 14px; }
       }
       @media (max-height: 520px) and (max-width: 899px) and (orientation: landscape) { #mode button { padding: 6px 8px 6px 36px; } #mode button svg { left: 12px; width: 18px; height: 18px; } #mode button span { padding: 0; } #mode button b { font-size: 16px !important; white-space: nowrap; } }
-      @media (min-width: 900px) and (min-height: 700px) { #mode .way button { min-height: 62px; } #mode .way button b { font-size: 22px !important; } #mode .way button small { font-size: 16px; } #mode .way .caves { width: 62px; } }
+      @media (min-width: 900px) and (min-height: 700px) { #mode .way button { min-height: 62px; } #mode .way button b { font-size: 22px !important; } #mode .way button small { font-size: 16px; } #mode .way .caves { width: 76px; } }
       @media (min-width: 900px) and (min-height: 700px) { #modebar { width: 600px; } #mode button { min-height: 92px; padding: 12px 22px; } #mode button svg { width: 32px; height: 32px; } #mode button b { font-size: 29px; } #mode button small { font-size: 19px; } #keep { font-size: 18px; } #notice { font-size: 15px; } #help.ib, #lang.ib, #links button { font-size: 18px !important; } }
       .notice { margin: 0; font: 13px/1.3 var(--font-display); color: #9AA4AD; text-align: center; }
       #notice { display: none; font-size: 15px !important; color: #C3CDD4 !important; max-width: calc(100vw - 32px); text-wrap: balance; }
@@ -262,8 +263,8 @@
       #dp .fin .row2 button { height: 54px; } #dp .fin.best .save { border: 2px solid var(--green); } #dp .fin.best .save small { color: var(--green); }
       #dp .card.won .where { display: none; } #dp .fin .newbest { white-space: nowrap; } #dp .newbest.gold { color: #FFE27A; background: rgba(255,226,122,.14); }
       #dp .fin .status.ok { cursor: pointer; pointer-events: auto; } #dp .fin .status.ok::after { content: '›'; font: 700 26px/1 var(--font-display); color: var(--green); }
-      #dp .again.ahead .ico { display: none; } #dp .card.home.won .where { display: block; } #dp .card.home .row2 { display: flex; } #dp .card.home .row2 button { flex: 1; }
-      #dp .row3 .skip { flex-direction: column; gap: 2px; color: #C3CDD4; } #dp .skip small { font: 600 14px/1.2 var(--font-display); color: #9AA4AD; }
+      #dp .again.ahead .ico { display: none; } #dp .card.home .score::after { content: attr(data-unit); margin-left: .4em; font-size: 18px; color: #C3CDD4; text-shadow: none; } #dp .card.home.won .where { display: block; } #dp .card.home .row2 { display: flex; } #dp .card.home .row2 button { flex: 1; }
+      #dp .row3 .skip { flex-direction: column; gap: 2px; color: #C3CDD4; border: 1px solid #56636C; padding-bottom: 8px; } #dp .skip small { text-wrap: balance; } #dp .skip small { font: 600 14px/1.2 var(--font-display); color: #9AA4AD; }
       #dp .cause { font: 600 var(--fs-16)/1.2 var(--font-display); color: var(--dim); }
       #dp .ctx { font: 600 var(--fs-16)/1.3 var(--font-display); }
       #dp .ctx.good { color: var(--green); }
@@ -409,7 +410,7 @@
           <p class="nudge" role="status">Choose a cave</p>
           <button data-mode="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><span><b>Play Daily cave</b><small></small></span></button>
           <button data-mode="endless"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><span><b>Play Endless</b><small></small></span></button>
-          <div class="way" hidden><button data-mode="home"><span><b>Way home</b><small></small></span></button><button type="button" class="caves" aria-label="All caves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v4H3zM10 4h4v4h-4zM17 4h4v4h-4zM3 16h4v4H3zM10 16h4v4h-4zM17 16h4v4h-4z"/></svg></button></div>
+          <div class="way" hidden><button data-mode="home"><span><b>Way home</b><small></small></span></button><button type="button" class="caves" aria-label="All caves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v4H3zM10 4h4v4h-4zM17 4h4v4h-4zM3 16h4v4H3zM10 16h4v4h-4zM17 16h4v4h-4z"/></svg><small>Caves</small></button></div>
         </div>
         <div id="keep" hidden><span>Keep Echo Pup on your phone</span><button class="add">Add</button><button class="nope ib" aria-label="No thanks">✕</button></div>
         <div id="links"><button id="lbbtn">Leaderboard</button><button id="share"><span class="lbl">Share</span></button></div>

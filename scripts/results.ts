@@ -11,7 +11,7 @@ if (!/^[\w.-]{1,20}$/.test(build)) throw new Error('bad --build');
 const out = execFileSync(
   'npx',
   ['wrangler', 'd1', 'execute', 'ping', local ? '--local' : '--remote', '--json', '--command',
-    `SELECT player, name, session, run, at, data FROM runlog WHERE build = '${build}' ORDER BY player, at, run`],
+    `SELECT player, name, session, run, at, data FROM runlog WHERE build = '${build}' AND coalesce(json_extract(data,'$.mode'),'') <> 'home' ORDER BY player, at, run`],
   { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
 );
 const rows = (JSON.parse(out)[0].results as { player: string; name: string | null; at: number; data: string }[]).map((r) => ({ ...r, log: JSON.parse(r.data) as RunLog }));

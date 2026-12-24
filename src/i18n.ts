@@ -14,7 +14,7 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   // Way home
   'Way home': 'Kojutee',
   'Cave {n} of {all} · {s} of {t} stars': 'Koobas {n}/{all} · tähti {s}/{t}',
-  'Short caves, easy at first': 'Lühikesed koopad, algus on kerge',
+  'Short caves, easy at first': 'Lühikesed, algul kerged',
   'All caves': 'Kõik koopad',
   'Cave {n} of {all}': 'Koobas {n}/{all}',
   'CAVE {n}': 'KOOBAS {n}',
@@ -22,10 +22,14 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'Cave {n}: {s} of 3 stars': 'Koobas {n}: tähti {s}/3',
   'Cave {n}: locked': 'Koobas {n}: lukus',
   'Cave {n}: skipped': 'Koobas {n}: vahele jäetud',
-  'Cave {n} is still dark.': 'Koobas {n} on veel pime.',
+  'You skipped cave {n}. Finish it to get home.': 'Jätsid koopa {n} vahele. Koju jõudmiseks läbi see.',
+  skipped: 'vahele',
+  'Cave {n} is open!': 'Koobas {n} on avatud!',
+  points: 'punkti',
+  'Caves': 'Koopad',
   'Next cave': 'Järgmine koobas',
   'Skip this cave': 'Jäta see koobas vahele',
-  'The next one opens. The ending waits.': 'Järgmine avaneb. Lõpp jääb ootama.',
+  'The next cave opens. You can come back to this one.': 'Järgmine koobas avaneb. Siia saad hiljem tagasi tulla.',
   'You are home!': 'Oled kodus!',
   'Your best: {n}': 'Sinu parim: {n}',
   // The Daily cave with a way out
@@ -35,7 +39,7 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   'Checkpoint! {n} m': 'Vahepunkt! {n} m',
   'Checkpoints: {n} of 2': 'Vahepunkte: {n}/2',
   'Checkpoint {n} of {all}': 'Vahepunkt {n}/{all}',
-  '{n} m farther to the next checkpoint': 'Järgmise vahepunktini veel {n} m',
+  '{n} m to the next checkpoint': 'Järgmise vahepunktini veel {n} m',
   'Crowns': 'Kroonid',
   'Crown! New cave in {t}': 'Kroon! Uus koobas: {t}',
   '{stars} Next star: {n}': '{stars} Järgmine täht: {n}',
@@ -60,7 +64,7 @@ const ET: Record<string, string> = __PORTAL__ === '' ? {
   '+10 week points': '+10 nädalapunkti',
   'Next cave in {n} h': 'Uus koobas {n} h pärast',
   BEST: 'PARIM',
-  '{n} m farther to the way out': 'Väljapääsuni veel {n} m',
+  '{n} m to the way out': 'Väljapääsuni veel {n} m',
   'Try again': 'Proovi uuesti',
   'M T W T F S S': 'E T K N R L P',
   'Caves finished this week: {n}': 'Sel nädalal läbitud koopaid: {n}',
@@ -380,7 +384,7 @@ export function translatePage() {
     location.replace(url.href);
   });
   if (LANG === 'en') return;
-  for (const root of Array.from(document.querySelectorAll('#bottom, #dp, #lb, #hp, #ih'))) {
+  for (const root of Array.from(document.querySelectorAll('#home, #bottom, #dp, #lb, #hp, #ih'))) {
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {
       const n = walk.currentNode as Text;

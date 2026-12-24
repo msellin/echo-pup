@@ -22,25 +22,29 @@ export interface CaveLog {
   skipped: boolean;
   crashes: number;
 }
-const KEY = 'ping.wayhome.v2';
+const KEY = 'ping.wayhome.v3';
 interface Saved {
+  /** By seed: when a cave moves to another number, its stars move along; a new cave starts empty. */
   caves: Record<number, CaveLog>;
+  /** The highest number opened: stays open when a cave below it is replaced. */
+  far: number;
 }
 const NONE: CaveLog = { score: 0, stars: 0, m: 0, out: false, skipped: false, crashes: 0 };
 let mem: Saved | null = null;
 /** From storage; where storage is blocked, what this page remembers. */
 function load(): Saved {
   const s = read<Saved | null>(KEY, null);
-  return (mem = s && s.caves ? s : (mem ?? { caves: {} }));
+  return (mem = s && s.caves ? s : (mem ?? { caves: {}, far: 1 }));
 }
 const all = () => mem ?? load();
 
 /** Caves are numbered from 1. */
-export const caveLog = (n: number): CaveLog => all().caves[n] ?? NONE;
+export const caveLog = (n: number): CaveLog => all().caves[CAVES[n - 1]?.seed] ?? NONE;
 function save(n: number, change: (was: CaveLog) => Partial<CaveLog>) {
   const s = load(); // another tab may have played meanwhile
   const was = caveLog(n);
-  mem = { caves: { ...s.caves, [n]: { ...was, ...change(was) } } };
+  const now = { ...was, ...change(was) };
+  mem = { caves: { ...s.caves, [CAVES[n - 1].seed]: now }, far: Math.max(s.far, n + Number(now.out || now.skipped)) };
   write(KEY, mem);
 }
 export const addCaveRun = (n: number, run: { m: number; score: number; escaped: boolean }) =>
@@ -53,7 +57,7 @@ export const addCaveRun = (n: number, run: { m: number; score: number; escaped: 
   }));
 
 const passed = (n: number) => caveLog(n).out || caveLog(n).skipped;
-export const opened = (n: number) => n === 1 || passed(n - 1);
+export const opened = (n: number) => n === 1 || n <= all().far || passed(n - 1) || passed(n);
 /** "Skip this cave": after 10 crashes, never in the last. */
 export const canSkip = (n: number) => n < CAVES.length && !passed(n) && caveLog(n).crashes >= 10;
 export const skipCave = (n: number) => save(n, () => ({ skipped: true }));

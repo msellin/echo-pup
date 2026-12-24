@@ -137,5 +137,10 @@ win(30);
 check(!allHome() && currentCave() === 6 && nextCave(30) === 6, 'the ending waits for the dark cave');
 win(6);
 check(allHome() && nextCave(6) === 0 && currentCave() === 2 && starTotal() === 3, `all home: ${currentCave()} ${starTotal()}`);
+// Stars belong to the cave: cave 3 moves to 12, a new one takes number 3.
+const [moved] = CAVES.splice(2, 1);
+CAVES.splice(11, 0, moved);
+CAVES.splice(2, 0, { seed: 99, m: 300, best: 1200 });
+check(caveLog(13).out && !caveLog(3).out && caveLog(3).stars === 0 && opened(3) && opened(4) && opened(30), 'a swapped cave');
 console.log(`unit: names + weeks + group points + week race + robots + way home, ${fails} failures`);
 process.exit(fails ? 1 : 0);

@@ -211,15 +211,17 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
       return goalLine(score, today.score, today.stars, [...STAR_SCORE, CROWN], 'Best today: {b}');
     }
     const gate = GATE_M.find((x) => today.m < x);
-    return tr(gate ? '{n} m farther to the next checkpoint' : '{n} m farther to the way out', { n: Math.max(1, (gate ?? ESCAPE.m) - metres(game.px)) });
+    return tr(gate ? '{n} m to the next checkpoint' : '{n} m to the way out', { n: Math.max(1, (gate ?? ESCAPE.m) - metres(game.px)) });
   }
   /** Way home: metres to the way out after a crash, the points to the next star after getting out. */
   function homeLine(score: number): string {
-    if (!won) return tr('{n} m farther to the way out', { n: Math.max(1, game.finishM - metres(game.px)) });
+    if (!won) return tr('{n} m to the way out', { n: Math.max(1, game.finishM - metres(game.px)) });
     const log = caveLog(game.caveNo);
     const targets = homeTargets(CAVES[game.caveNo - 1]);
     if (score >= targets[3]) return tr('Crown! That was nearly perfect.');
     if (log.score >= targets[3]) return tr('Your best: {n}', { n: log.score });
+    // Out without a star: first what was won, the next cave.
+    if (!log.stars && !allHome() && game.caveNo < CAVES.length) return `${tr('Cave {n} is open!', { n: game.caveNo + 1 })}\n${tr('{n} points to your first star.', { n: targets[0] - log.score })}`;
     return goalLine(score, log.score, log.stars, targets, 'Your best: {n}');
   }
   /** One cave of the week row with the stars earned that day. */
@@ -309,7 +311,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     listBtn.textContent = tr('All caves');
     skipBtn.hidden = won || !canSkip(n);
     skipBtn.querySelector('b')!.textContent = tr('Skip this cave');
-    skipBtn.querySelector('small')!.textContent = tr('The next one opens. The ending waits.');
+    skipBtn.querySelector('small')!.textContent = tr('The next cave opens. You can come back to this one.');
     row3.hidden = skipBtn.hidden;
     topEl.hidden = false;
     ctxEl.classList.add('next');
@@ -323,6 +325,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     card.classList.toggle('fin', fin);
     card.classList.toggle('won', won);
     card.classList.toggle('home', home);
+    scoreEl.dataset.unit = home ? tr('points') : '';
     again.classList.remove('ahead');
     redo.hidden = skipBtn.hidden = true;
     listBtn.hidden = !home;

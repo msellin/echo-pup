@@ -52,11 +52,11 @@ last column is the middle beginner (below). Narrowest is in game units, climb is
 | 6 | 200 | 4 | 223 | 400 | 44 | 764 | 4 (83%) | 1 (100%) | 1 (100%) | 1 |
 | 7 | 220 | 4 | 237 | 518 | 32 | 853 | 6.5 (71%) | 1 (100%) | 1 (100%) | 3 |
 | 8 | 240 | 4 | 213 | 465 | 60 | 938 | 6.5 (56%) | 1 (100%) | 1 (100%) | 2.5 |
-| 9 | 270 | 5 | 195 | 362 | 68 | 1068 | 11 (48%) | 1 (100%) | 1 (100%) | 2.5 |
-| 10 | 290 | 3 | 200 | 470 | 114 | 1155 | 14 (44%) | 1 (100%) | 1 (100%) | 2.5 |
-| 11 | 300 | 7 | 190 | 487 | 36 | 1197 | 8.5 (60%) | 2 (100%) | 1 (100%) |  |
-| 12 | 320 | 6 | 207 | 386 | 48 | 1281 | 26.5 (17%) | 2 (94%) | 1 (100%) |  |
-| 13 | 340 | 8 | 191 | 376 | 32 | 1368 | 17.5 (31%) | 3 (96%) | 1 (100%) |  |
+| 9 | 300 | 7 | 190 | 487 | 36 | 1197 | 8.5 (60%) | 2 (100%) | 1 (100%) |  |
+| 10 | 270 | 5 | 195 | 362 | 68 | 1068 | 11 (48%) | 1 (100%) | 1 (100%) | 2.5 |
+| 11 | 290 | 3 | 200 | 470 | 114 | 1155 | 14 (44%) | 1 (100%) | 1 (100%) | 2.5 |
+| 12 | 340 | 8 | 191 | 376 | 32 | 1368 | 17.5 (31%) | 3 (96%) | 1 (100%) |  |
+| 13 | 320 | 6 | 207 | 386 | 48 | 1281 | 26.5 (17%) | 2 (94%) | 1 (100%) |  |
 | 14 | 360 | 9 | 190 | 485 | 32 | 1451 | >40 (2%) | 3.5 (79%) | 1 (100%) |  |
 | 15 | 380 | 8 | 206 | 590 | 46 | 1535 | >40 (2%) | 5 (90%) | 1 (100%) |  |
 | 16 | 400 | 10 | 188 | 461 | 32 | 1622 | >40 (0%) | 6 (83%) | 1.5 (100%) |  |
@@ -64,9 +64,9 @@ last column is the middle beginner (below). Narrowest is in game units, climb is
 | 18 | 450 | 12 | 183 | 336 | 48 | 1841 | >40 (0%) | 9 (58%) | 1.5 (100%) |  |
 | 19 | 470 | 12 | 188 | 418 | 42 | 1925 | >40 (0%) | 11.5 (46%) | 2 (100%) |  |
 | 20 | 500 | 15 | 178 | 356 | 32 | 2048 | >40 (0%) | 15 (31%) | 3 (96%) |  |
-| 21 | 500 | 13 | 181 | 463 | 36 | 2055 | >40 (0%) | 20.5 (35%) | 2 (96%) |  |
-| 22 | 550 | 15 | 174 | 541 | 46 | 2271 | >40 (0%) | >40 (10%) | 2.5 (88%) |  |
-| 23 | 600 | 20 | 172 | 364 | 30 | 2481 | >40 (0%) | 5.5 (69%) | 3.5 (83%) |  |
+| 21 | 600 | 20 | 172 | 364 | 30 | 2481 | >40 (0%) | 5.5 (69%) | 3.5 (83%) |  |
+| 22 | 500 | 13 | 181 | 463 | 36 | 2055 | >40 (0%) | 20.5 (35%) | 2 (96%) |  |
+| 23 | 550 | 15 | 174 | 541 | 46 | 2271 | >40 (0%) | >40 (10%) | 2.5 (88%) |  |
 | 24 | 640 | 20 | 177 | 450 | 36 | 2654 | >40 (0%) | >40 (4%) | 5 (83%) |  |
 | 25 | 760 | 26 | 171 | 475 | 36 | 3167 | >40 (0%) | >40 (0%) | 6.5 (58%) |  |
 | 26 | 800 | 28 | 173 | 447 | 34 | 3343 | >40 (0%) | >40 (0%) | 7 (58%) |  |
@@ -76,12 +76,13 @@ last column is the middle beginner (below). Narrowest is in game units, climb is
 | 30 | 1170 | 42 | 171 | 434 | 40 | 4924 | >40 (0%) | >40 (0%) | 17.5 (33%) |  |
 
 ## Uneven places
-- Every part rises (or stays level) for its own players: 1-10 weak 1 to 14, 11-20 middle 2 to 15, 21-30 strong 2 to 17.5.
-- Cave 11 is easier for weak players than cave 10 (8.5 against 14), and cave 12 is then much harder (26.5).
-- For middle players cave 23 (5.5 tries) is far easier than 22 and 24 (more than 40).
-- Bigger steps than the rest: 8 to 9 (weak, 6.5 to 11) and 28 to 29 (strong, 9.5 to 16.5).
-- Where parts meet: a middle player who managed cave 20 (15 tries) meets 21 at about 20; a weak one who managed cave 10
-  meets 11 at 8.5.
+- Every part rises (or stays level) for its own players: 1-10 weak 1 to 11, 11-20 middle 1 to 15, 21-30 strong 2 to 17.5 (21 is 3.5, 22 is 2).
+- Order changed after a review (2026-12-24), by the measured tries: old 11 now stands 9th, old 12 and 13 swapped, old 23 straight after 20. For weak players
+  the tries now never fall from cave 1 to 13. The table has the new numbers; sim/wayhome.ts `ladder` would give the old order.
+- For middle players cave 21 (5.5 tries) is a breather between 20 (15) and 22 (20.5).
+- Bigger steps than the rest: 12 to 13 (weak, 17.5 to 26.5) and 28 to 29 (strong, 9.5 to 16.5).
+- Where parts meet: a middle player who managed cave 20 (15 tries) meets 21 at 5.5 and 22 at 20.5; a weak one who managed cave 10 (11)
+  meets 11 at 14.
 - Strong players find caves 1-20 easy (middle strong player: 3 tries at most).
 
 ## Beginners
