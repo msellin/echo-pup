@@ -93,3 +93,20 @@ Asked by the owner. Two rounds, five separate reviewers (opinions, not player te
 - For the friend: a crash text with the metres left, "Start from cave 1" after 3 crashes; the linked cave does not open later caves for them.
 - Needs first: Way home runs checked by the server's replay (`lastRecord` is null for home, `server/replay` does not set the cave), a table by cave seed, a cave form of the `/c/` link. Never put the raw player id in a link.
 - Measure links sent, opened, flown, answered. Stop there if under 1 in 10 exits leads to a sent link.
+
+### Third round: twelve new ideas, five fresh judges (2026-12-24, nothing built)
+Three idea makers, three judges who did not know the makers or any target score, two more for the reworked top two. Opinions, not player tests. No 9.
+| Idea | Blind scores | Reworked (3 / 20 / 200 players) |
+|---|---|---|
+| Catch my bat: a friend takes over seconds before your crash | 8, 8, 8 | 7 / 7.5 / 8 |
+| All your tries at once: after getting out every try flies together, one gets out | 8, 8, 7 | 6.5 / 7-7.5 / 7.5-8 |
+| Both together | | 7-7.5 / 8 / 8 |
+| Send this cave | 7, 7, 7 | |
+| A lift instead of the skip | 7, 7, 6 | |
+| "How many crashes?" guess in the chat | 7, 6, 6 | |
+| Cave photo 6; line above the cave list 5-6; call from outside 5-6; crash right here 5-6; note 4-6; by a hair 4-6; big dark 3-5 | | |
+- All tries: only after getting out, 5+ crashes, about 8 s, skip the rock-free start, a tap ends it; others in pale blue from 5 players; one sentence at the end; any picture must not give the cave away.
+- Catch: freeze at a moment that can still be survived, walls lit, one safe flap first, goal = past the rock + 3 s. Keep only: ask, catch, "Tell Mari", "Jaan caught your bat" with a short replay. No joint exits, no stranger's bats. The sender's game asks the server, so the home-screen app works.
+- Simulated: of 169 bot crashes in caves 1-20 none was already lost 0.75-3 s before (6% at 0.3 s).
+- Both need the taps of Way home flights kept (thrown away today). Still open: nothing helps the player who is stuck and alone; "how far do others get" needs the line above the list.
+- Evidence is thin: Wordle's grid (players made it first), Super Meat Boy's replay of all tries, Spelunky's daily between two friends. Nothing published on a passed-on flight, so test it first: 3 real crashes as links to 10 people; go on if 6 take over and 3 do something unasked.
