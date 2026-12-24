@@ -83,3 +83,13 @@ All crashes before 80 m came from versions before the soft walls (22 Dec 21:35, 
 ## Proposal (not approved)
 1. New players start in Way home cave 1; the ladder's easy end is made with real beginners in mind. 2. Seconds instead of metres on the crash card. 3. Jump ahead for strong
 players. 4. The quiet line, if players stay at x1-x2. Later, for the strong: dark side with fast caves. Drop: found caves, the old bat, ten caves a month.
+
+## Way home: seeing how others are doing (2026-12-24, nothing built, owner decides)
+Asked by the owner. Two rounds, five separate reviewers (opinions, not player tests), at 3 Way home players. No idea reached 9.
+- Leaderboard per cave 2-3, one board with names 4-5, success percentage 2-3: no. Marks where others crashed 5-7 and a ghost 5.5-7.5: both can give away the dark.
+- Names on the wall by the way out, bats on every cave button, "Who is where?": charming but overlapping clutter; not now.
+- **Best: "Send this cave"**, 7.5-8.5: a link that opens the same cave with the sender's score to beat, "Send it back" for the friend, and the answer shown to the sender on the next visit. Works with two players.
+- Smallest version, 7.5-8: that, plus one line above the cave list, "12 other bats are on the way. The farthest is in cave 9." (hidden under about 5 bats).
+- For the friend: a crash text with the metres left, "Start from cave 1" after 3 crashes; the linked cave does not open later caves for them.
+- Needs first: Way home runs checked by the server's replay (`lastRecord` is null for home, `server/replay` does not set the cave), a table by cave seed, a cave form of the `/c/` link. Never put the raw player id in a link.
+- Measure links sent, opened, flown, answered. Stop there if under 1 in 10 exits leads to a sent link.
