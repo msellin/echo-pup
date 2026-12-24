@@ -5,7 +5,7 @@ import { ICON } from './icons';
 import { deviceRecords, loadLastRun, markSubmitted, saveLastRun, hasSubmitted, Mode, todayUTC } from './stats';
 import { placeAt } from './places';
 import { caveTotals, dayLog } from './days';
-import { escapeRule } from './escape';
+import { CROWN, crowned, STAR_SCORE, escapeRule } from './escape';
 import { hm, nth, t } from './i18n';
 import { Game } from './game';
 import { Renderer } from './render';
@@ -95,7 +95,7 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
       [t('Days this week'), String(r.days.length)],
     ];
     const caves = caveTotals();
-    if (caves.out || escapeRule('daily', todayUTC())) rows.push([t('Caves finished'), String(caves.out)], [t('Quiet flights'), String(caves.quiet)]);
+    if (caves.out || escapeRule('daily', todayUTC())) rows.push([t('Caves finished'), String(caves.out)], [t('Crowns'), String(caves.quiet)]);
     dl.innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
     addHome.hidden = !hooks.install.works();
   }
@@ -340,8 +340,9 @@ export function setupLeaderboard(game: Game, renderer: Renderer, hooks: Hooks) {
     dailyLine(): string {
       if (escapeRule('daily', todayUTC())) {
         const d = dayLog(todayUTC());
-        if (d.out) return t('Out! New cave in {t}', { t: untilNewCave() });
-        return d.stars ? t('{stars} Get out!', { stars: '★'.repeat(d.stars) + '☆'.repeat(3 - d.stars) }) : t("Get out of today's cave");
+        if (!d.out) return t("Get out of today's cave");
+        const stars = '★'.repeat(d.stars) + '☆'.repeat(3 - d.stars);
+        return crowned(d) ? t('Crown! New cave in {t}', { t: untilNewCave() }) : t(d.stars < 3 ? '{stars} Next star: {n}' : '{stars} Crown: {n}', { stars, n: [...STAR_SCORE, CROWN][Math.max(0, d.stars - 1)] });
       }
       if (today?.day === todayUTC()) return t("You're {place} today", { place: nth(today.rank) });
       return hasSubmitted() ? t('Play today: +10 points') : '';

@@ -13,7 +13,7 @@ import { cleanName, nameHelp } from './names';
 import { flushPending, getName, useName } from './net';
 import { nextGoal } from './places';
 import { dayLog, weekDays } from './days';
-import { STAR_M, escapeRule } from './escape';
+import { CROWN, crowned, GATE_M, STAR_SCORE, escapeRule, gatesFor } from './escape';
 import { ESCAPE } from './config';
 import { drawTree, friend, lamps, lampsTomorrow, newLamps, season, treeLines } from './season';
 import { metres } from './places';
@@ -176,24 +176,24 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   let focused = false;
   let hideTimer = 0;
 
-  /** The one line of a cave with a way out: metres to the next star, or points to a quiet flight. */
+  /** The one line of a cave with a way out: metres to the next gate, or points to the next star. */
   function finishLine(score: number): string {
     const today = dayLog(game.day);
-    if (won) {
-      const q = game.quiet;
-      if (q !== null && score >= q) return tr('Quiet flight! Cave mastered.');
-      if (q !== null && !today.quiet) return today.score > score ? tr('Best today: {b}\n{n} points to a quiet flight', { b: today.score, n: q - today.score }) : tr('{n}\u00a0points to a quiet flight. Fewer taps!', { n: q - score });
-      return today.score > score ? tr('Your best today: {n}', { n: today.score }) : tr('Fewer taps, more points.');
+    if (won && score >= CROWN) return tr('Crown! That was nearly perfect.');
+    if (today.out) {
+      if (crowned(today)) return tr('Your best today: {n}', { n: today.score });
+      const i = Math.max(0, today.stars - 1);
+      const n = [...STAR_SCORE, CROWN][i] - today.score;
+      const goal = ['{n} points to your second star.', '{n} points to your third star.', '{n} points to the crown.'][i];
+      return today.score > score ? `${tr('Best today: {b}', { b: today.score })}\n${tr(goal, { n })}` : `${tr(goal, { n })} ${tr('Tap less, score more!')}`;
     }
-    if (today.out) return tr('Your best today: {n}', { n: today.score });
-    const m = metres(game.px);
-    const next = today.stars < 2 ? STAR_M[today.stars] : ESCAPE.m;
-    return tr(['{n} m farther to your first star', '{n} m farther to your second star'][today.stars] ?? '{n} m farther to the way out', { n: Math.max(1, next - m) });
+    const gate = GATE_M.find((x) => today.m < x);
+    return tr(gate ? '{n} m farther to the next checkpoint' : '{n} m farther to the way out', { n: Math.max(1, (gate ?? ESCAPE.m) - metres(game.px)) });
   }
-  /** One cave of the week row: a big star when out, else the stars earned that day. */
-  const cave = (n: number, big: boolean) => {
-    const star = (x: number, k: number) => `<path class="st" transform="translate(${x} ${big ? 17 : 19}) scale(${k})" d="M0-7l2.1 4.5 4.9.6-3.6 3.4.9 4.9L0 4-4.3 6.4l.9-4.9L-7-1.9l4.9-.6z"/>`;
-    const stars = big ? star(17, 1.05) : n === 1 ? star(17, 0.65) : n === 2 ? star(12, 0.65) + star(22, 0.65) : '';
+  /** One cave of the week row with the stars earned that day. */
+  const cave = (n: number) => {
+    const star = (x: number, k: number, y = 19) => `<path class="st" transform="translate(${x} ${y}) scale(${k})" d="M0-7l2.1 4.5 4.9.6-3.6 3.4.9 4.9L0 4-4.3 6.4l.9-4.9L-7-1.9l4.9-.6z"/>`;
+    const stars = [star(17, 0.75), star(11.5, 0.65) + star(22.5, 0.65), star(17, 0.55, 12) + star(11, 0.55, 21) + star(23, 0.55, 21)][n - 1] ?? '';
     return `<svg viewBox="0 0 34 30" aria-hidden="true"><path d="M3 27C3 12 9 4 17 4s14 8 14 23z"/>${stars}</svg>`;
   };
   function fillWeek() {
@@ -204,10 +204,10 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     weekEl.innerHTML = days
       .map((d, i) => {
         const l = dayLog(d);
-        const cls = [l.m && 'played', l.out && 'out', l.quiet && 'quiet', d === today && 'today'].filter(Boolean).join(' ');
-        return `<div class="${cls}">${cave(l.out ? 1 : l.stars, l.out)}<span>${letters[i]}</span></div>`;
+        const cls = [l.m && 'played', l.out && 'out', crowned(l) && 'quiet', d === today && 'today'].filter(Boolean).join(' ');
+        return `<div class="${cls}">${cave(l.stars)}<span>${letters[i]}</span></div>`;
       })
-      .join('') + `<p>${tr(dayLog(today).stars === 3 && lampsTomorrow() ? 'Next cave and more lamps in {n} h' : 'Next cave in {n} h', { n: hours })}</p>`;
+      .join('') + `<p>${tr(dayLog(today).out && lampsTomorrow() ? 'Next cave and more lamps in {n} h' : 'Next cave in {n} h', { n: hours })}</p>`;
     weekEl.setAttribute('aria-label', tr('Caves finished this week: {n}', { n: days.filter((d) => dayLog(d).out).length }));
   }
   /** The holiday tree (src/season.ts): small on the card after a crash; after a win it stands on the hill behind. */
@@ -258,7 +258,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     row3.hidden = fin;
     topEl.hidden = won && bestChip.hidden;
     shareBtn.hidden = fin && !won;
-    againText.textContent = tr(!fin ? 'Play again' : !won ? 'Try again' : dayLog(game.day).quiet ? 'Play again' : 'Fly it quieter');
+    againText.textContent = tr(!fin ? 'Play again' : !won ? 'Try again' : crowned(dayLog(game.day)) ? 'Play again' : dayLog(game.day).stars < 3 ? 'Get more stars' : 'Go for the crown');
     // A crash after getting out: the gold stars are from earlier today.
     const earlier = fin && !won && dayLog(game.day).out;
     bestChip.classList.toggle('gold', earlier);
@@ -267,16 +267,21 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
       bestChip.hidden = false;
     }
     if (!fin) return void (treeEl.hidden = true);
-    const got = dayLog(game.day).stars;
-    starsEl.innerHTML = [0, 1, 2].map((i) => `<span class="${i < got ? 'on' : ''}${i < game.stars ? ' new' : ''}">${ICON.star}</span>`).join('');
-    starsEl.setAttribute('aria-label', tr('{n} of 3 stars', { n: got }));
+    const today = dayLog(game.day);
+    const got = today.stars;
+    // Until the first way out: the two checkpoints and the star at the end. After it: the stars, and the crown.
+    starsEl.classList.toggle('gates', !today.out);
+    starsEl.innerHTML = !today.out
+      ? GATE_M.map((x) => `<span class="${today.m >= x ? 'on' : ''}">${today.m >= x ? '✓ ' : ''}${tr('{n} m', { n: x })}</span>`).join('') + `<span>${ICON.star}</span>`
+      : [0, 1, 2].map((i) => `<span class="${i < got ? 'on' : ''}${i < game.stars ? ' new' : ''}">${ICON.star}</span>`).join('') + (crowned(today) ? `<span class="on${won && score >= CROWN ? ' new' : ''}">${ICON.crown}</span>` : '');
+    starsEl.setAttribute('aria-label', today.out ? tr('{n} of 3 stars', { n: got }) : tr('Checkpoints: {n} of 2', { n: gatesFor(today.m, false) }));
     otherText.textContent = `${tr('Endless')} ›`;
     fillTree();
     if (won) fillWeek();
     save.querySelector('small')!.hidden = lb.scoredToday();
     if (!renderer.challenge()) {
       ctxEl.classList.add('next');
-      ctxEl.classList.toggle('good', won && game.quiet !== null && score >= game.quiet);
+      ctxEl.classList.toggle('good', won && score >= CROWN);
       ctxEl.textContent = finishLine(score);
     }
   }

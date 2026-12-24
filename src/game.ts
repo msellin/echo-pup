@@ -1,5 +1,5 @@
 import { BUILD_ID, CFG, ESCAPE } from './config';
-import { DAYLIGHT_M, escapeRule, starsFor } from './escape';
+import { DAYLIGHT_M, escapeRule, gatesFor, starsFor } from './escape';
 import { fairSpeedCap, speedAt } from './fairness';
 import { Cave, Seg, distPS } from './cave';
 import { Rng } from './rng';
@@ -74,7 +74,8 @@ export class Game {
   deadAt = 0;
   /** The run ended as a win (src/escape.ts). The phase is 'dead' all the same: the run is over, a tap starts a new one. */
   escaped = false;
-  /** Stars so far in this run (0-3); stays 0 in a cave without the rule. */
+  /** Gates passed in this run (0-3: two checkpoints and the way out) and, once it is over, its stars. Both 0 in a cave without the rule. */
+  gates = 0;
   stars = 0;
   /** The bat is close enough to the way out for daylight to show. */
   daylight = false;
@@ -105,8 +106,8 @@ export class Game {
   onBump: () => void = () => {};
   onNewBest: () => void = () => {};
   onDemoPing: () => void = () => {};
-  // The finishable cave only. A getting-out run calls onStar(3), then onEscaped, then onDeath (the run is over).
-  onStar: (star: number) => void = () => {};
+  // The finishable cave only. A getting-out run calls onGate(3), then onEscaped, then onDeath (the run is over).
+  onGate: (gate: number) => void = () => {};
   onDaylight: () => void = () => {};
   onEscaped: () => void = () => {};
   onRestart: () => void = () => {};
@@ -119,9 +120,7 @@ export class Game {
   unpauses: number[] = [];
   lastRecord: RunRecord | null = null;
   /** Leaderboard seed tickets: given the mode, returns a server-issued seed (or null = play offline, unranked). */
-  ticketFor: ((mode: Mode) => { seed: number; ticket: string; day: string | null; at: number; quiet?: number } | null) | null = null;
-  /** The score that makes getting out of this cave a quiet flight, when the server knows it. */
-  quiet: number | null = null;
+  ticketFor: ((mode: Mode) => { seed: number; ticket: string; day: string | null; at: number } | null) | null = null;
   private ticketAt = 0;
   /** Oldest ticket a run may start with (the server accepts 24 h; the run itself needs time too). */
   static TICKET_START_MAX_MS = 20 * 3600 * 1000;
@@ -142,7 +141,6 @@ export class Game {
     if (tk && tk.day) this.day = tk.day; // the server's date decides which daily cave this is
     const seed = this.fixedSeed ?? tk?.seed ?? (this.mode === 'daily' ? dailySeed(this.day) : (Math.random() * 2 ** 32) >>> 0);
     this.seed = seed;
-    this.quiet = tk?.quiet ?? null;
     this.cave = new Cave(new Rng(seed));
     this.tick = 0;
     this.taps = [];
@@ -168,6 +166,7 @@ export class Game {
     this.pingsFirst10s = 0;
     this.hitSeg = null;
     this.escaped = false;
+    this.gates = 0;
     this.stars = 0;
     this.daylight = false;
     this.beatBest = false;
@@ -322,8 +321,8 @@ export class Game {
       // Reaching the way out wins on that very step, whatever else the bat touches there.
       const out = this.px >= ESCAPE.m * 20;
       const m = Math.floor(this.px / 20); // metres (src/places.ts, which the server can't load)
-      const stars = starsFor(m, out);
-      if (stars > this.stars) this.onStar((this.stars = stars));
+      const gates = gatesFor(m, out);
+      if (gates > this.gates) this.onGate((this.gates = gates));
       if (!this.daylight && m >= DAYLIGHT_M) {
         this.daylight = true;
         this.onDaylight();
@@ -411,6 +410,7 @@ export class Game {
     this.deadAt = this.time;
     this.hitSeg = s;
     const score = Math.floor(this.score);
+    if (escapeRule(this.mode, this.day)) this.stars = starsFor(this.day, Math.floor(this.px / 20), this.escaped, score);
     const newBest = score > this.best.score;
     this.lastRecord = {
       v: REPLAY_VERSION,

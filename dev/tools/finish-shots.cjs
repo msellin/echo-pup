@@ -15,7 +15,8 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref
     const n = `${w}x${h}-${lang}`, phone = w < 1000, errs = []; let best = 0, sent = 0, last = 0;
     const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone })).newPage(); p.setDefaultTimeout(8000);
     p.on('pageerror', (e) => errs.push(e.message));
-    const day = new Date().toISOString().slice(0, 10);
+    const day = process.env.DAY || new Date().toISOString().slice(0, 10); // DAY=2026-12-25: as if it were that day
+    if (process.env.DAY) await p.clock.install({ time: day + 'T10:00:00Z' });
     // Earlier days of this week, for the week row.
     await p.addInitScript(() => { if (localStorage.getItem('ping.caves.v1')) return; const t = Date.now(), d = (k) => new Date(t - k * 864e5).toISOString().slice(0, 10); localStorage.setItem('ping.caves.v1', JSON.stringify({ days: { [d(1)]: { m: 380, stars: 2, score: 1500, out: false, quiet: false }, [d(2)]: { m: 500, stars: 3, score: 4100, out: true, quiet: true } }, out: 0, quiet: 0 })); });
     await p.route('**/api/**', (r) => {
@@ -70,7 +71,7 @@ setTimeout(() => { console.error('timed out'); process.exit(2); }, 110000).unref
     // The same from the leaderboard, opened on the end screen.
     await run('#mode [data-mode=daily]'); await to(60, 200); await crash(); await p.evaluate(() => document.querySelector('#lbbtn').click()); await p.waitForTimeout(600); await s('16-board-home'); await press('#lb .tohome'); await p.waitForTimeout(600);
     if (await p.evaluate(() => __ping.phase !== 'ready' || document.querySelector('#lb').classList.contains('open') || !document.querySelector('#mode [data-mode=endless]').offsetParent)) errs.push('leaderboard Home does not lead to the start screen');
-    await run('#mode [data-mode=daily]'); await to(497, 1500); await p.waitForFunction(() => __ping.escaped); await p.waitForTimeout(3200); await s('17-win-quiet'); await check('win quiet');
+    await run('#mode [data-mode=daily]'); await to(497, 2000); await p.waitForFunction(() => __ping.escaped); await p.waitForTimeout(3200); await s('17-win-crown'); await check('win crown');
     await run('#dp .again'); await to(255, 700); await crash(); await s('18-crash-after-win'); await check('crash after win');
     await press('#dp .other'); await p.waitForTimeout(800); await s('19-start-after-win');
     await press('#lbbtn'); await p.waitForTimeout(500); await press('#lb .mine'); await p.waitForTimeout(300); await s('20-mystats');

@@ -44,7 +44,7 @@ check(
 // bump BUILD_ID (old clients' runs become invalid anyway) and refresh with: UPDATE_GOLDEN=1 npm test
 import fs from 'node:fs';
 import { BUILD_ID, ESCAPE } from '../src/config';
-import { starsFor } from '../src/escape';
+import { gatesFor, starsFor } from '../src/escape';
 import { loadBest, loadRuns, resultsText } from '../src/stats';
 const GOLD = 'test/golden.json';
 if (process.env.UPDATE_GOLDEN) {
@@ -76,7 +76,7 @@ const fly = (mode: 'daily' | 'endless', day: string, seed = 3, skill = 3, stopAt
   return play(seed, skill, -1, stopAt, (g) => {
     g.mode = mode;
     g.day = day;
-    g.onStar = (n) => events.push(`star ${n}`);
+    g.onGate = (n) => events.push(`star ${n}`);
     g.onDaylight = () => events.push(`daylight ${Math.floor(g.px / 20)}`);
     g.onEscaped = () => events.push('escaped');
     g.onDeath = () => events.push('over');
@@ -106,7 +106,7 @@ const kept = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
 const out = fly('daily', DAY);
 const rec = out.lastRecord!;
-check(out.escaped && out.phase === 'dead' && out.stars === 3, 'daily run did not get out');
+check(out.escaped && out.phase === 'dead' && out.gates === 3 && out.stars >= 1, 'daily run did not get out');
 check(out.px >= 10000 && out.prevPx < 10000, `got out on the wrong step: ${out.prevPx} -> ${out.px}`);
 check(events.join() === 'star 1,star 2,daylight 420,star 3,escaped,over', `events: ${events.join()}`);
 const flown = rec.score - ESCAPE.bonus;
@@ -166,7 +166,10 @@ for (const g of (JSON.parse(fs.readFileSync(GOLD, 'utf8')) as { runs: RunRecord[
   check(r.ok && r.score === g.score && r.ticks === g.ticks, `golden run seed ${g.seed} changed with the finish switched on`);
 }
 ESCAPE.from = OFF;
-check(starsFor(199, false) === 0 && starsFor(200, false) === 1 && starsFor(350, false) === 2 && starsFor(499, false) === 2 && starsFor(500, true) === 3, 'star distances');
+check(gatesFor(199, false) === 0 && gatesFor(200, false) === 1 && gatesFor(350, false) === 2 && gatesFor(499, false) === 2 && gatesFor(500, true) === 3, 'gate distances');
+const D = '2026-12-25';
+check([[499, false, 4000], [500, true, 3000], [500, true, 3499], [500, true, 3500], [500, true, 4199], [500, true, 4200]].map(([m, o, s]) => starsFor(D, m as number, o as boolean, s as number)).join() === '0,1,1,2,2,3', 'stars by score');
+check(starsFor('2026-12-24', 350, false, 900) === 2 && starsFor('2026-12-24', 500, true, 3000) === 3, 'stars before 25 December');
 
 console.log(`replay: 60 runs, longest ${(longest.ticks / 120).toFixed(0)} s of play replayed in ${longest.ms.toFixed(1)} ms, ${fails} failures`);
 process.exit(fails ? 1 : 0);

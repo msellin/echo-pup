@@ -1,0 +1,41 @@
+# Stars by score, then Way home (owner's go 2026-12-24: "do both, fix the stars logic, then build the home caves that get harder")
+Order: 1. stars, released alone. 2. Way home with the same stars. Background: docs/three-modes-plan.md section 2.
+
+## Facts
+- Daily: 500 m, 42 s, no choice of speed. Score = metres flown x multiplier (x1-x5) + 2,500 for getting out. The multiplier rises after every
+  0.7 s without a tap; a tap lowers it by one. Today stars are 200 m, 350 m and getting out, so everyone who gets out has all three.
+- Owner's complaint: "in other games stars are given by the score, not by just passing the level"; "it doesn't make people want to improve".
+- Highest possible Daily score (computer search, margin to the walls, accepted by the replay check): 4,536-4,566 in 14 of 14 caves. So the same
+  targets are equally far from the maximum in every cave.
+- Best scores of the 9 browsers that got out on 23 Dec (21 played): 3144, 3146, 3278, 3282, 3415, 3459, 3670, 4503, 4510 (three are the owner's).
+  A first win is typically 3,150-3,500. The two at 4,500 needed 5 or more wins to pass 4,200.
+- "Quiet flight" today: a hidden score target per cave (3,680 on 24 Dec, 3,920 on 23 Dec), shown only after a win.
+
+## Part 1: stars by score (Daily)
+- Option 3: 1 star = get out; 2 = 3,400; 3 = 4,200. On 23 Dec: 4, 3 and 2 browsers.
+- Option 5: 1 = get out; 2 = 3,300; 3 = 3,600; 4 = 4,000; 5 = 4,400. On 23 Dec: 4, 2, 1, 0 and 2 browsers.
+- "Quiet flight" goes away. The win card says "187 points to your third star. Longer pauses, more points".
+- 200 m and 350 m stay as checkpoints with their chime and light (no stars). The crash card counts metres to the next one.
+- The holiday tree (until 6 Jan) keeps its lamps: one for flying, one per checkpoint, one for getting out.
+- Stars already earned stay. The new rule starts with the next day's cave.
+
+## Part 2: Way home
+- Ten fixed caves, 250 m (23 s) growing to 500 m, harder one by one; 1-3 easy, 7-10 harder than the Daily. Getting out opens the next one.
+- Same stars, from the share of each cave's own highest possible flying score (44% and 83%, the same as in the Daily). 30 stars in all.
+- Skip after three crashes in caves 1-6, five in 7-9; the ending needs all ten. No leaderboard, works offline, progress on the device.
+- Third, smaller button on the start screen: "Way home: cave 4 of 10"; a list of the ten caves with their stars, any opened cave can be replayed.
+
+## Decided 2026-12-24 after three reviewers (skilled 7, casual 5, designer 7 for the plain 3-star version; 5 stars: 5.5, 3, 5)
+- **Three stars:** out, 3,500, 4,200, and a **crown at 4,450** (src/escape.ts). From the cave of 25 December; earlier days keep their stars.
+- The crash card shows the checkpoints until the first way out. "Tap less, score more!", not "longer pauses".
+- **Way home stars:** target = length + share x (best - length), so that flying at x1 is never close to a star: 32% = second, 77% = third, 93.5% = crown.
+  These equal 3,500, 4,200 and 4,450 in the Daily. Check caves 1-3 by hand, short caves may need more.
+- Difficulty: caves 1-3 for people who never beat the Daily, 6 like the Daily, 7-8 a little harder, 9-10 about 10-15 tries. Each cave has one idea.
+- Say on the Way home button and after a few Daily crashes that its first caves are easier. Say what a skip does: the next cave opens, the ending waits.
+
+## State
+- [x] Stars built and checked (2026-12-24): unit, replay, finish-shots with DAY=2026-12-25 on five sizes.
+- [ ] Caves: sim/wayhome.ts, src/wayhome-caves.ts, docs/sim-wayhome.md (being picked).
+- [ ] Way home mode: `ESCAPE.m` is used in game.ts, finishview.ts (EXIT), deathpanel.ts and render.ts; it needs the cave's own length there. Mode type
+  in src/stats.ts, start button in src/start.ts, progress like src/days.ts. No server part, no leaderboard, no Submit. Telemetry: mode 'home'.
+- New ideas with scores: docs/variety-ideas.md. Best: glowing crystals 6.7, to test in one late cave.

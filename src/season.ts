@@ -1,6 +1,7 @@
 // The holiday layer: everything seasonal is drawn from this one file (docs/winter.md). Drawing only: no physics, score
 // or server. It switches itself off by date. Next season: new dates, palette, hat, scenery here.
 import { dayLog } from './days';
+import { gatesFor } from './escape';
 import { clamp } from './config';
 import { t as tr } from './i18n';
 
@@ -15,8 +16,8 @@ export const season = now >= FROM && now <= UNTIL;
 export const lampsTomorrow = () => season && now < UNTIL && lamps() < LAMPS;
 
 const DAYS = Array.from({ length: 16 }, (_, i) => new Date(Date.parse(`${FROM}T00:00:00Z`) + i * 864e5).toISOString().slice(0, 10)).filter((d) => d <= UNTIL);
-/** Lamps on this player's tree: one for each day flown, one more for each star of that day. */
-export const lamps = () => (season ? DAYS.reduce((n, d) => n + (dayLog(d).m > 0 ? 1 + dayLog(d).stars : 0), 0) : 0);
+/** Lamps on this player's tree: one for each day flown, one more for each gate passed (200 m, 350 m, the way out). */
+export const lamps = () => (season ? DAYS.reduce((n, d) => n + (dayLog(d).m > 0 ? 1 + gatesFor(dayLog(d).m, dayLog(d).out) : 0), 0) : 0);
 
 let lampsBefore = 0; // when the last flight began: the ones after it pop on
 export const flightBegins = () => (lampsBefore = lamps());
@@ -28,7 +29,7 @@ export function treeLines(day: string): [string, string] {
   const more = newLamps();
   return [
     tr(n >= LAMPS ? 'Your tree is finished!' : n === 1 ? 'Your tree: 1 lamp' : 'Your tree: {n} lamps', { n }),
-    now === UNTIL ? tr('Last day of the tree') : more > 0 ? tr(more === 1 ? '+1 lamp for flying' : '+{n} lamps today', { n: more }) : n >= LAMPS ? '' : tr(dayLog(day).stars < 3 ? 'More stars, more lamps' : 'More lamps tomorrow'),
+    now === UNTIL ? tr('Last day of the tree') : more > 0 ? tr(more === 1 ? '+1 lamp for flying' : '+{n} lamps today', { n: more }) : n >= LAMPS ? '' : tr(!dayLog(day).out ? 'Fly farther, more lamps' : 'More lamps tomorrow'),
   ];
 }
 

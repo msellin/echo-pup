@@ -18,7 +18,7 @@ import { telemetry, telemetryOn, visit } from './telemetry';
 import { frameTook, watchErrors } from './health';
 import { API } from './net';
 import { addToDay } from './days';
-import { escapeRule } from './escape';
+import { CROWN, escapeRule } from './escape';
 import { challengeTarget, groupsOpen, setupGroups, shareRun } from './groups';
 import { ICON } from './icons';
 import { fadeShow, layerExit } from './ui';
@@ -46,14 +46,14 @@ game.onDeath = () => {
   if (!game.escaped) sfx.death(); // getting out is no crash
   if (escapeRule(game.mode, game.day)) {
     const score = Math.floor(game.score);
-    addToDay(game.day, { m: metres(game.px), stars: game.stars, score, out: game.escaped, quiet: game.escaped && game.quiet !== null && score >= game.quiet });
+    addToDay(game.day, { m: metres(game.px), stars: game.stars, score, out: game.escaped, quiet: game.escaped && score >= CROWN });
   }
   addToRecords(metres(game.px), game.longestSilence, game.maxMult, Math.floor(game.score), game.mode);
   lb.onDeath();
   telemetry.onDeath();
   portalRunEnd();
 };
-game.onStar = (n) => n < 3 && sfx.star(n); // the third is the way out, with its own sound
+game.onGate = (n) => n < 3 && sfx.star(n); // the third is the way out, with its own sound
 game.onDaylight = () => sfx.daylight();
 game.onEscaped = () => sfx.escaped();
 game.onRestart = () => {

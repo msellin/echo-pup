@@ -4,7 +4,7 @@ import { ESCAPE, clamp } from './config';
 import type { Seg } from './cave';
 import type { Game } from './game';
 import { curveBack, curveTo } from './smooth';
-import { DAYLIGHT_M, STAR_M } from './escape';
+import { DAYLIGHT_M, GATE_M } from './escape';
 import { t } from './i18n';
 import { WINTER, drawFir, drawSnow, drawTree, friend, lamps, newLamps, season, treeLines } from './season';
 
@@ -231,8 +231,17 @@ export function drawOutside(v: View, g: Game) {
   ctx.fillRect(EXIT - 260, my - 260, 520, 520);
 }
 
-/** The stars in the cave and the mark of today's farthest try. */
-export function drawMarks(v: View, g: Game, before: { stars: number; m: number; out: boolean }, gotAt: number[]) {
+/** A checkpoint: a diamond. */
+function gatePath(ctx: CanvasRenderingContext2D, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 1.3);
+  ctx.lineTo(r, 0);
+  ctx.lineTo(0, r * 1.3);
+  ctx.lineTo(-r, 0);
+  ctx.closePath();
+}
+/** The checkpoints, the star at the way out and the mark of today's farthest try. */
+export function drawMarks(v: View, g: Game, before: { m: number; out: boolean }, gotAt: number[]) {
   const { ctx, scale } = v;
   if (!before.out && before.m >= 40 && g.phase === 'run') {
     const x = before.m * PX;
@@ -259,18 +268,20 @@ export function drawMarks(v: View, g: Game, before: { stars: number; m: number; 
       ctx.fillText(label, x, w[0] + 8 + 12 / scale);
     }
   }
-  [...STAR_M, ESCAPE.m].forEach((m, i) => {
+  [...GATE_M, ESCAPE.m].forEach((m, i) => {
     const x = m * PX;
     if (x < v.x0 - 80 || x > v.x1 + 80) return;
     const w = wallsAt(g.cave.segs, x - 1);
     if (!w) return;
     const y = (w[0] + w[1]) / 2;
-    const got = g.stars > i;
+    const got = g.gates > i;
+    const last = m === ESCAPE.m;
+    const shape = () => (last ? starPath(ctx, 14) : gatePath(ctx, 11)); // checkpoints are no stars
     const since = got ? g.time - (gotAt[i] ?? -9) : 0;
     ctx.save();
     ctx.translate(x, y);
     if (got) {
-      // Flown through: it bursts into a ring and is gone (the counter at the top right keeps it).
+      // Flown through: it bursts into a ring and is gone (the crash card keeps it).
       const u = since / 0.45;
       if (u < 1) {
         ctx.strokeStyle = ctx.fillStyle = STAR;
@@ -278,12 +289,12 @@ export function drawMarks(v: View, g: Game, before: { stars: number; m: number; 
         ctx.lineWidth = 3 / scale;
         ctx.beginPath();
         ctx.arc(0, 0, 14 + (v.calm ? 0 : 50 * (1 - (1 - u) * (1 - u))), 0, Math.PI * 2);
-        ctx.stroke(); // the star itself flies to the counter (drawStarCount)
+        ctx.stroke();
       }
     } else {
-      const old = before.stars > i;
+      const old = before.out || before.m >= m;
       const glow = v.calm ? 1 : 0.85 + 0.15 * Math.sin(g.time * 3);
-      starPath(ctx, 14);
+      shape();
       ctx.lineJoin = 'round';
       if (old) {
         // Already earned today: only an outline.
@@ -297,7 +308,7 @@ export function drawMarks(v: View, g: Game, before: { stars: number; m: number; 
         ctx.lineWidth = 12;
         ctx.stroke();
         ctx.globalAlpha = 1;
-        if (m === ESCAPE.m) {
+        if (last) {
           ctx.strokeStyle = '#2A1C00'; // dark edge: this one hangs in the light
           ctx.lineWidth = 5;
           ctx.stroke();
@@ -311,35 +322,33 @@ export function drawMarks(v: View, g: Game, before: { stars: number; m: number; 
   ctx.globalAlpha = 1;
 }
 
-/** While the bat flies out: three big stars, the third one landing last (CSS px, centred at x). `at`: seconds since. */
-export function drawBigStars(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, at: number, calm: boolean) {
+/** While the bat flies out: the run's stars land one by one, the missing ones stay hollow (CSS px, centred at x). `at`: seconds since. */
+export function drawBigStars(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, at: number, n: number, calm: boolean) {
   for (let i = 0; i < 3; i++) {
-    const u = calm ? 1 : clamp((at - (i < 2 ? 0.15 : 0.45)) / 0.3, 0, 1);
+    const on = i < n;
+    const u = calm ? 1 : clamp((at - 0.15 - (on ? i * 0.2 : 0)) / 0.3, 0, 1);
     if (u <= 0) continue;
     ctx.save();
     ctx.translate(x + (i - 1) * r * 2.5, y);
     ctx.globalAlpha = u;
-    starPath(ctx, r * (i < 2 ? 1 : 1 + 1.6 * (1 - u) * (1 - u)));
+    starPath(ctx, r * (on ? 1 + 1.6 * (1 - u) * (1 - u) : 1));
     ctx.lineJoin = 'round';
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#000';
     ctx.stroke();
-    ctx.fillStyle = STAR;
+    ctx.fillStyle = on ? STAR : 'rgba(0,8,12,.55)';
     ctx.fill();
     ctx.restore();
   }
 }
 
-/** Three small stars for the corner of the screen (CSS px), right-aligned at x. `flying`: the newest one and where it came from. */
-export function drawStarCount(ctx: CanvasRenderingContext2D, x: number, y: number, n: number, flying: { i: number; t: number; x: number; y: number } | null, calm: boolean) {
-  const FLY = 0.45;
-  const fly = flying && !calm && flying.t < FLY ? flying : null;
+/** Today's stars, small, in the corner of the screen (CSS px), right-aligned at x. */
+export function drawStarCount(ctx: CanvasRenderingContext2D, x: number, y: number, n: number) {
   for (let i = 0; i < 3; i++) {
-    const on = i < n && fly?.i !== i;
-    const pop = on && flying?.i === i && !calm ? 1 + 0.7 * Math.pow(1 - clamp((flying.t - FLY) / 0.3, 0, 1), 2) : 1;
+    const on = i < n;
     ctx.save();
     ctx.translate(x - 9 - (2 - i) * 22, y + 9);
-    starPath(ctx, 8 * pop);
+    starPath(ctx, 8);
     ctx.lineWidth = 1.5;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = on ? STAR : 'rgba(255,255,255,.55)';
@@ -348,13 +357,4 @@ export function drawStarCount(ctx: CanvasRenderingContext2D, x: number, y: numbe
     ctx.stroke();
     ctx.restore();
   }
-  if (!fly) return;
-  // The star just flown through, on its way up here.
-  const u = Math.pow(fly.t / FLY, 1.6);
-  ctx.save();
-  ctx.translate(fly.x + (x - 9 - (2 - fly.i) * 22 - fly.x) * u, fly.y + (y + 9 - fly.y) * u);
-  starPath(ctx, 16 - 8 * u);
-  ctx.fillStyle = STAR;
-  ctx.fill();
-  ctx.restore();
 }

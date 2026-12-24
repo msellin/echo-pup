@@ -5,7 +5,7 @@ import { Seg, distPS } from './cave';
 import { Game } from './game';
 import { controls, curveBack, curveTo, linkSegs } from './smooth';
 import { placeBetween } from './places';
-import { escapeRule } from './escape';
+import { GATE_M, escapeRule } from './escape';
 import { type DayLog, dayLog } from './days';
 import { flightBegins, hat } from './season';
 import { type View, drawBigStars, drawDaylight, drawMarks, drawOutside, drawStarCount, flownOut } from './finishview';
@@ -128,8 +128,7 @@ export class Renderer {
   private motesFor: unknown = null;
   private digitW = 0;
   private before: DayLog = dayLog(''); // today's cave as it was when this run started
-  private starFrom = { x: 0, y: 0 }; // where the bat was then, CSS px
-  private starAt: number[] = []; // game time each star of this run was flown through
+  private gateAt: number[] = []; // game time each star of this run was flown through
   /** Bottom of the challenge pill (CSS px, 0 when hidden): the title moves down to clear it. */
   titleTop = 0;
   /** Seconds left of the resume countdown after a paused tap (set by main). */
@@ -289,11 +288,8 @@ export class Renderer {
     this.calm = !!this.motionQuery?.matches;
     const finish = escapeRule(g.mode, g.day);
     if (g.phase !== 'dead') this.before = finish ? dayLog(g.day) : dayLog('');
-    if (this.starAt.length > g.stars) this.starAt = [];
-    while (this.starAt.length < g.stars) {
-      this.starAt.push(g.time);
-      this.starFrom = { x: this.viewW * this.frac * this.scale, y: this.offY + this.iy * this.scale };
-    }
+    if (this.gateAt.length > g.gates) this.gateAt = [];
+    while (this.gateAt.length < g.gates) this.gateAt.push(g.time);
     if (g.escaped) {
       // Out: the bat flies on into the morning and settles above the result card.
       const t = g.time - g.deadAt;
@@ -429,7 +425,7 @@ export class Renderer {
     this.drawRings(g);
     if (view && g.phase !== 'ready') {
       drawOutside(view, g);
-      drawMarks(view, g, this.before, this.starAt);
+      drawMarks(view, g, this.before, this.gateAt);
     }
     this.drawTrail(g);
     this.drawPlayer(g);
@@ -916,7 +912,7 @@ export class Renderer {
   private noteX = 0; // the bat's position when places were last checked
   private warned = false; // "Walls are hard now" was shown this run
   /** One short line under the score: a named place, or the end of the soft walls (only for a player who touched them). */
-  private noteStars = 0;
+  private noteGates = 0;
   private note(g: Game): string {
     if (g.px < this.noteX) {
       this.warned = false;
@@ -927,10 +923,10 @@ export class Renderer {
       this.warned = true;
       s = tr('Walls are hard now');
     }
-    // The finishable cave: its stars, and the light ahead.
-    if (g.stars !== this.noteStars) {
-      this.noteStars = g.stars;
-      if (g.stars === 1 || g.stars === 2) s = tr(g.stars === 1 ? 'First star!' : 'Second star!');
+    // The finishable cave: its checkpoints, and the light ahead.
+    if (g.gates !== this.noteGates) {
+      this.noteGates = g.gates;
+      if (g.gates === 1 || g.gates === 2) s = tr('Checkpoint! {n} m', { n: GATE_M[g.gates - 1] });
     }
     this.noteX = g.px;
     if (s) {
@@ -993,7 +989,7 @@ export class Renderer {
       }
     }
     if (g.mode === 'daily' && g.phase === 'run') this.chip(tr('DAILY {d}', { d: g.day.slice(5) }), right, bestTopRight ? top + 22 : top);
-    if (escapeRule(g.mode, g.day) && g.phase === 'run') drawStarCount(ctx, right, top + 30, Math.max(this.before.stars, g.stars), g.stars > this.before.stars ? { i: g.stars - 1, t: g.time - this.starAt[g.stars - 1], ...this.starFrom } : null, this.calm);
+    if (escapeRule(g.mode, g.day) && g.phase === 'run') drawStarCount(ctx, right, top + 30, this.before.stars);
 
     if (g.phase === 'ready') {
       if (this.attract && this.wordmark) this.drawTitle(g, top);
@@ -1055,7 +1051,7 @@ export class Renderer {
         const px = portrait || W < 700 ? 34 : 56;
         const y = H * (portrait ? 0.3 : 0.36);
         this.text(tr('You made it out!'), W / 2, y, px, COL.hud, 'center', clamp((t - 0.1) / 0.2, 0, 1));
-        drawBigStars(ctx, W / 2, y + px * 2, px * 0.62, t, this.calm);
+        drawBigStars(ctx, W / 2, y + px * 2, px * 0.62, t, g.stars, this.calm);
         this.text(`+${ESCAPE.bonus}`, W / 2, y + px * 3.1, Math.round(px * 0.7), COL.hud, 'center', clamp((t - 0.7) / 0.2, 0, 1));
       }
     } else if (g.best.score > 0 && !this.deathBox) this.text(tr('BEST {n}', { n: Math.max(g.best.score, score) }), right, top, 14, beating ? COL.green : COL.hud2, 'right');

@@ -4,7 +4,7 @@
 // Links and groups only on our own site and itch (PORTAL === ''): portals forbid links off their site and Poki blocks
 // external requests, so there Share copies text without our URL and no group UI is shown.
 import { dayLog } from './days';
-import { escapeRule } from './escape';
+import { crowned, escapeRule } from './escape';
 import { LOCALE, t, withLang } from './i18n';
 import { ICON } from './icons';
 import { Game } from './game';
@@ -445,7 +445,7 @@ async function shareText(): Promise<string> {
   const log = dayLog(day);
   if (mode === 'daily' && escapeRule('daily', day)) {
     const stars = '★'.repeat(log.stars) + '☆'.repeat(3 - log.stars);
-    line = t(log.out ? 'I got out! {stars} {n} points' : '{stars} {n} points', { stars, n: fmt(best) });
+    if (log.out) line = t('I got out! {stars} {n} points', { stars: crowned(log) ? `${stars}👑` : stars, n: fmt(best) });
   }
   if (!linksOn) return `🦇 Echo Pup · ${dayText(day)}\n${line}\n${t('Can you beat it?')}`;
   let link = `${base()}/`;
@@ -495,7 +495,7 @@ async function sharePoster() {
   const card = drawShareCard({
     head: t(out ? "I got out of today's cave!" : daily ? 'Daily cave' : 'Endless'),
     score: fmt(bestToday(game.mode)),
-    stars: stars ? log.stars : null,
+    stars: out ? log.stars : null,
     out,
     by: [name, dayText(day)].filter(Boolean).join(' · '),
     site: base().replace(/^https?:\/\//, ''),

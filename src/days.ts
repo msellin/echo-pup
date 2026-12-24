@@ -8,6 +8,7 @@ export interface DayLog {
   stars: number;
   score: number;
   out: boolean;
+  /** The crown (CROWN in src/escape.ts); before 25 December 2026 a "quiet flight". Saved under its old name. */
   quiet: boolean;
 }
 const KEY = 'ping.caves.v1';
@@ -26,7 +27,7 @@ function load(): Saved {
 const all = () => mem ?? load();
 
 export const dayLog = (day: string): DayLog => all().days[day] ?? NONE;
-/** Caves finished and quiet flights, ever, one per cave. */
+/** Caves finished and crowns, ever, one per cave. */
 export const caveTotals = () => ({ out: all().out, quiet: all().quiet });
 
 export function addToDay(day: string, run: DayLog) {
