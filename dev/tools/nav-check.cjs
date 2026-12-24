@@ -40,7 +40,8 @@ let failed = false;
     const START = { phase: 'ready', start: true, lb: false, wh: false, dp: false };
     const fly = async (m) => { await press(`#mode [data-mode=${m}]`); await want(`fly-${m}`, { phase: 'run', mode: m, lb: false }); };
     const crash = async (m) => {
-      await p.evaluate(() => { __ping.py = -100; }); await p.waitForTimeout(1700);
+      await p.evaluate(() => { __ping.score = 0; __ping.py = -100; }); // no points: the card offers the leaderboard, not "Submit score"
+      await p.waitForTimeout(1700);
       if (await p.locator('#dp .decline').isVisible()) await press('#dp .decline');
       await want(`crash-${m}`, { phase: 'dead', mode: m, dp: true });
     };

@@ -1,3 +1,4 @@
+import { setupUpdate } from './update';
 import './move'; // first: brings saved data from the old address before anything reads it
 import { setupHelp } from './help';
 import { t, translatePage } from './i18n';
@@ -126,7 +127,9 @@ function goHome() {
   void prefetchTicket(game.mode).then(() => game.reseedIfIdle());
   game.setMode(game.mode === 'home' ? loadMode() : game.mode);
   game.firstRunOfSession = false;
+  checkUpdate();
 }
+const checkUpdate = setupUpdate(() => game.phase === 'ready' && !lb.isOpen() && !groupsOpen());
 homeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 homeBtn.addEventListener('click', goHome);
 shareBtn.addEventListener('click', () => void shareRun(shareBtn)); // src/groups.ts: best of today, challenge link

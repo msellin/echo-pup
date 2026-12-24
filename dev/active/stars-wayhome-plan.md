@@ -68,4 +68,5 @@ caves fail this: weak players stop at cave 4 (>30 tries), strong ones need 1-2 t
 - [x] Released to everyone 2026-12-24 (owner's yes with scores 8, 8.5 and 9): the switch is gone from src/start.ts. Checked before: phones, tablets (820x1180, 1180x820), desktop;
   every way between modes, leaderboard, cave list and start screen (dev/tools/nav-check.cjs). Not checked: a real phone or tablet, Safari; nobody has flown all caves.
 - [ ] After about 20 players per cave: tries, skips and last cave reached (play stats, mode 'home', `cave`); then fix the order once.
-- itch.io updated 2026-12-24 with the same version; its description still says "Two caves" and "Earn three stars and find the way out" (owner's text to approve).
+- itch.io updated 2026-12-24 with Way home and the new stars, description too.
+- Home-screen app: a game left open for days now loads the new version when it comes back to the start screen (src/update.ts, 2026-12-24). Copies opened before that need one full close.

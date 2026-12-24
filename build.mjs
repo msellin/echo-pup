@@ -2,6 +2,7 @@
 // npm run build -> dist/index.html (single self-contained file to share)
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const serve = process.argv.includes('--serve');
 const icon = fs.readFileSync('art/icon.svg', 'utf8').trim();
@@ -42,7 +43,10 @@ if (serve) {
   const js = res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   const out = portal ? `dist-${portal}` : 'dist';
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(`${out}/index.html`, page.replace('<!--GAME-->', () => `<script>${js}</script>`));
+  // The page knows its version and asks version.txt for the newest one (src/update.ts).
+  const v = createHash('sha256').update(page).update(js).digest('hex').slice(0, 12);
+  fs.writeFileSync(`${out}/index.html`, page.replace('<!--GAME-->', () => `<script data-v="${v}">${js}</script>`));
+  if (!portal) fs.writeFileSync('dist/version.txt', v);
   // Share image and icons, served next to the page by the Worker (wrangler.toml [assets] = ./dist).
   if (!portal) for (const f of ['og.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'manifest.webmanifest', 'sw.js']) fs.copyFileSync(`art/${f}`, `dist/${f}`);
   console.log(`${out}/index.html  ${(fs.statSync(`${out}/index.html`).size / 1024).toFixed(1)} KB`);
