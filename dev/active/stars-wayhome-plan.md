@@ -46,3 +46,13 @@ Order: 1. stars, released alone. 2. Way home with the same stars. Background: do
 - [ ] The owner flies all ten, a weaker player caves 1-3. Look at: cave 7 harder than 8, cave 3 for beginners, 9-10. Play stats carry the cave number.
 - [ ] After that: open it for everyone (remove the switch), the "easier caves" line after Daily crashes, crystals in one late cave.
 - Owner asked what comes after cave 10: proposal is five new caves a month (11 onward), each set with one new thing. Not decided.
+
+## Part 3: a ladder of 30 caves (owner 2026-12-24)
+"Every person finds their own place to struggle": easy at first, harder every time, nobody stuck right away and nobody through all of it quickly. The ten
+caves fail this: weak players stop at cave 4 (>30 tries), strong ones need 1-2 tries for any cave.
+- 30 caves in small steps. 1-10: a weak player's climb (usual best 170-260 m). 11-20: the middle (about 450 m). 21-30: strong players (600 m and
+  more), longer than the Daily, up to about 1,200 m, because distance is what makes a cave hard for them. Each cave a little harder than the last.
+- Same stars and crown. "Skip this cave" after 10 crashes in any cave but the last. The ending needs all 30.
+- After the ladder: ten new caves a month was the owner's thought, undecided. Decide when somebody passes about cave 20.
+- **Parked by the owner, not now:** a practice cave that shows where and when to tap and why (players should discover it themselves, and different
+  caves are the way to do it); a mode with boosts (speed, slow motion, more light).
