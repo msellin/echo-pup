@@ -3,6 +3,7 @@
 // og:image stays the site's og.png. An unknown code or id gets the default page; the game then says what happened.
 import { Env, utcDay } from './api';
 import { CODE_RE, groupName, readChallenge } from './groups';
+import { readWayLink } from './way';
 
 const TAGLINE = 'Same cave for everyone today. One button. No sign-up.';
 // Links shared from an Estonian game carry ?lang=et (src/i18n.ts withLang): their preview is in Estonian too.
@@ -26,7 +27,12 @@ export async function linkPage(req: Request, env: Env, now = Date.now()): Promis
         desc = et ? `Tule Echo Pupis gruppi ${name}. ${TAGLINE_ET}` : `Join ${name} on Echo Pup. ${TAGLINE}`;
       }
     } else if (c) {
-      const ch = await readChallenge(c[1], env.TICKET_SECRET);
+      const w = await readWayLink(c[1], env.TICKET_SECRET);
+      if (w) {
+        title = et ? `${w.name} sai koopast ${w.cave} välja ja ${w.score} punkti. Kas sina saad?` : `${w.name} got out of cave ${w.cave} with ${w.score} points. Can you?`;
+        desc = et ? 'Üks nupp ja pime koobas. Link avab sama koopa.' : 'One button and a dark cave. The link opens the same cave.';
+      }
+      const ch = w ? null : await readChallenge(c[1], env.TICKET_SECRET);
       if (ch) {
         title = et ? `${ch.name} sai ${ch.score.toLocaleString('en-US')} punkti. Löö see üle!` : `${ch.name} flew ${ch.score.toLocaleString('en-US')}. Beat that.`;
         if (ch.day !== utcDay(now)) desc = et ? 'See koobas on suletud, aga tänane on avatud. Üks nupp, kontot pole vaja.' : `That cave has closed, but today's is open. One button. No sign-up.`;

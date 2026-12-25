@@ -17,6 +17,7 @@
     "server": "npm run build && npm run db:local && wrangler dev --port 8787",
     "deploy": "npm run build && wrangler d1 execute ping --remote --file=server/schema.sql && wrangler deploy",
     "test:pool": "esbuild test/pool.test.ts --bundle --platform=node --external:miniflare --outfile=test/.pool.cjs --log-level=warning && node test/.pool.cjs",
+    "test:way": "esbuild test/way.test.ts --bundle --platform=node --external:miniflare --outfile=test/.way.cjs --log-level=warning && node test/.way.cjs",
     "test:api": "esbuild test/api.test.ts --bundle --platform=node --format=esm --outfile=test/.api.mjs --log-level=warning && node test/.api.mjs",
     "build:itch": "PING_API=https://echopup.pages.dev node build.mjs && cd dist && rm -f ping-itch.zip && zip -q ping-itch.zip index.html && cd .. && node build.mjs",
     "results": "esbuild scripts/results.ts --bundle --platform=node --outfile=scripts/.results.cjs --log-level=warning && node scripts/.results.cjs",

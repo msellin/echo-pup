@@ -135,6 +135,8 @@ export class Renderer {
   /** Seconds left of the resume countdown after a paused tap (set by main). */
   resumeIn = 0;
   /** Today's challenge target from a friend's link (set by main from groups.ts), shown on the daily death panel. */
+  /** Way home: whose score is next in this cave (src/way.ts). */
+  toBeat: (cave: number) => { name: string; score: number } | null = () => null;
   challenge: () => { name: string; score: number } | null = () => null;
   /** First-run rescue is slowing the clock (set by main): show the prompt. */
   rescue = false;
@@ -993,6 +995,10 @@ export class Renderer {
     if (g.mode === 'daily' && g.phase === 'run') this.chip(tr('DAILY {d}', { d: g.day.slice(5) }), right, bestTopRight ? top + 22 : top);
     if (g.mode === 'home' && g.phase === 'run') this.chip(tr('CAVE {n}', { n: g.caveNo }), right, bestTopRight ? top + 22 : top);
     if (g.finishes() && g.phase === 'run') drawStarCount(ctx, right, top + 30, this.before.stars);
+    if (g.mode === 'home' && g.phase === 'run' && g.time - g.runStart < 5) {
+      const rival = this.toBeat(g.caveNo); // only over the rock-free start
+      if (rival) this.chip(tr('Beat {name}: {n}', { name: rival.name, n: rival.score }), right, top + 72); // under the multiplier
+    }
 
     if (g.phase === 'ready') {
       if (this.attract && this.wordmark) this.drawTitle(g, top);

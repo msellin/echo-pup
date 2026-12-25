@@ -19,11 +19,12 @@ import { telemetry, telemetryOn, visit } from './telemetry';
 import { frameTook, watchErrors } from './health';
 import { API } from './net';
 import { addToDay } from './days';
-import { addCaveRun, currentCave, nextCave, starTotal, started } from './wayhome';
+import { addCaveRun, currentCave, nextCave, opened, starTotal, started } from './wayhome';
+import { flushFlights, friendWaits, loadWay, newsLine, sendFlight, toBeat } from './way';
 import { setupCaveList } from './wayhomeview';
 import { CAVES } from './wayhome-caves';
 import { CROWN, escapeRule } from './escape';
-import { challengeTarget, groupsOpen, setupGroups, shareRun } from './groups';
+import { askName, challengeTarget, groupsOpen, setupGroups, shareCave, shareRun } from './groups';
 import { ICON } from './icons';
 import { fadeShow, layerExit } from './ui';
 import { setupDeathPanel } from './deathpanel';
@@ -50,7 +51,11 @@ game.onDeath = () => {
   if (!game.escaped) sfx.death(); // getting out is no crash
   const score = Math.floor(game.score);
   if (game.mode === 'home') {
-    addCaveRun(game.caveNo, { m: metres(game.px), score, escaped: game.escaped });
+    const guest = !opened(game.caveNo); // through a friend's challenge link
+    addCaveRun(game.caveNo, { m: metres(game.px), score, escaped: game.escaped }, guest);
+    const run = game.homeRecord;
+    if (run && game.taps.length - handTaps > 2) run.auto = true;
+    deathPanel.others(run ? sendFlight(run, guest) : null);
     game.queued = game.escaped ? nextCave(game.caveNo) : 0; // any tap after a win flies the next cave
   } else if (escapeRule(game.mode, game.day)) {
     addToDay(game.day, { m: metres(game.px), stars: game.stars, score, out: game.escaped, quiet: game.escaped && score >= CROWN });
@@ -150,8 +155,9 @@ copyBtn.addEventListener('click', async () => {
 const playCave = (m: Mode, e: MouseEvent) =>
   start.play(m, (e as PointerEvent).pointerType || (e.detail === 0 ? 'keyboard' : 'mouse'), e.isTrusted);
 const lb = setupLeaderboard(game, renderer, { play: playCave, install });
-setupGroups(game, (e) => playCave('daily', e)); // group boards, challenge links (own site + itch only)
+setupGroups(game, (e) => playCave('daily', e), (n, e) => start.playCave(n, (e as PointerEvent).pointerType || (e.detail === 0 ? 'keyboard' : 'mouse'), e.isTrusted)); // group boards, challenge links (own site + itch only)
 renderer.challenge = challengeTarget;
+renderer.toBeat = toBeat;
 const challengePill = document.getElementById('gt'); // made by setupGroups
 const layerExits = [layerExit(document.getElementById('lb')), layerExit(document.getElementById('gp'))]; // 120 ms exit fades
 // Canvas text uses the display font: once it has loaded, redraw the cached title with it.
@@ -233,7 +239,7 @@ window.addEventListener('blur', pause);
 // the same path as a tap; a tap anywhere outside the card and Space / Enter still retry.
 const deathPanel = setupDeathPanel(game, renderer, lb, {
   retry: (type, trusted) => act(type, trusted, true),
-  share: (b) => void lb.settled().then(() => shareRun(b)), // src/groups.ts: best of today, challenge link
+  share: (b) => void (game.mode === 'home' ? shareCave(game.caveNo) : lb.settled().then(() => shareRun(b))), // src/groups.ts: best of today, challenge link
   board: () => void lb.settled().then(() => lbBtn.click()),
   setMode: switchMode,
   list: () => caveList.open(),
@@ -271,12 +277,17 @@ const start = setupStart(game, {
   shown: () => lb.askToday(),
   daily: () => lb.dailyLine(),
   home: () =>
-    CAVES.length && started()
+    newsLine() ||
+    (CAVES.length && started()
       ? t('Cave {n} of {all} · {s} of {t} stars', { n: currentCave(), all: CAVES.length, s: starTotal(), t: CAVES.length * 3 })
-      : t('Short caves, easy at first'),
+      : t('Short caves, easy at first')),
   list: () => caveList.open(),
 });
-const caveList = setupCaveList((n, e) => start.playCave(n, (e as PointerEvent).pointerType || (e.detail === 0 ? 'keyboard' : 'mouse'), e.isTrusted));
+const caveList = setupCaveList((n, e) => start.playCave(n, (e as PointerEvent).pointerType || (e.detail === 0 ? 'keyboard' : 'mouse'), e.isTrusted), askName);
+
+// Way home: flights the server has not got yet, then who is where.
+if (started() || friendWaits()) void flushFlights().then(loadWay);
+document.addEventListener('visibilitychange', () => !document.hidden && started() && void loadWay());
 
 // --- Fixed-step loop: identical physics at 60 and 120 Hz ---
 const STEP = 1 / 120;

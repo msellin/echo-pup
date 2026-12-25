@@ -21,6 +21,8 @@ export interface CaveLog {
   out: boolean;
   skipped: boolean;
   crashes: number;
+  /** Got out through a friend's challenge link before this cave was opened: it opens nothing until the way there is flown. */
+  guest?: boolean;
 }
 const KEY = 'ping.wayhome.v3';
 interface Saved {
@@ -44,22 +46,25 @@ function save(n: number, change: (was: CaveLog) => Partial<CaveLog>) {
   const s = load(); // another tab may have played meanwhile
   const was = caveLog(n);
   const now = { ...was, ...change(was) };
-  mem = { caves: { ...s.caves, [CAVES[n - 1].seed]: now }, far: Math.max(s.far, n + Number(now.out || now.skipped)) };
+  mem = { caves: { ...s.caves, [CAVES[n - 1].seed]: now }, far: Math.max(s.far, now.guest ? 1 : n + Number(now.out || now.skipped)) };
   write(KEY, mem);
 }
-export const addCaveRun = (n: number, run: { m: number; score: number; escaped: boolean }) =>
+/** `guest`: the cave was not open yet when the flight began. */
+export const addCaveRun = (n: number, run: { m: number; score: number; escaped: boolean }, guest = false) =>
   save(n, (was) => ({
     score: run.escaped ? Math.max(was.score, run.score) : was.score,
     stars: Math.max(was.stars, starsOut(run.escaped, run.score, homeTargets(CAVES[n - 1]).slice(0, 3))),
     m: Math.max(was.m, run.m),
     out: was.out || run.escaped,
     crashes: was.crashes + Number(!run.escaped),
+    guest: guest || undefined,
   }));
 
-const passed = (n: number) => caveLog(n).out || caveLog(n).skipped;
-export const opened = (n: number) => n === 1 || n <= all().far || passed(n - 1) || passed(n);
+const passed = (n: number): boolean => caveLog(n).skipped || (caveLog(n).out && (!caveLog(n).guest || reached(n)));
+const reached = (n: number): boolean => n === 1 || n <= all().far || passed(n - 1);
+export const opened = (n: number) => reached(n) || passed(n);
 /** "Skip this cave": after 10 crashes, never in the last. */
-export const canSkip = (n: number) => n < CAVES.length && !passed(n) && caveLog(n).crashes >= 10;
+export const canSkip = (n: number) => n < CAVES.length && opened(n) && !passed(n) && caveLog(n).crashes >= 10;
 export const skipCave = (n: number) => save(n, () => ({ skipped: true }));
 
 const numbers = () => CAVES.map((_, i) => i + 1);
@@ -70,4 +75,4 @@ export const started = () => numbers().some((n) => caveLog(n).crashes || caveLog
 export const currentCave = () =>
   numbers().find((n) => !passed(n)) ?? numbers().find((n) => !caveLog(n).out) ?? numbers().find((n) => caveLog(n).stars < 3) ?? 1;
 /** Where "Next cave" leads after getting out of cave n; 0 when all are done. */
-export const nextCave = (n: number) => (allHome() ? 0 : n < CAVES.length && !caveLog(n + 1).out ? n + 1 : currentCave());
+export const nextCave = (n: number) => (allHome() ? 0 : n < CAVES.length && passed(n) && !caveLog(n + 1).out ? n + 1 : currentCave());

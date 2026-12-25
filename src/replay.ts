@@ -1,6 +1,6 @@
 // Re-simulate a recorded run from its seed and input steps. Shared by the game, tests and the server.
 import { Game, RunRecord } from './game';
-import { CFG } from './config';
+import { CAVES } from './wayhome-caves';
 
 export const MAX_TICKS = 120 * 60 * 20; // 20 minutes of play
 
@@ -10,10 +10,11 @@ export interface ReplayResult {
   score: number;
   ticks: number;
   silence: number;
+  escaped: boolean; // got out of a cave with a way out
 }
 
 export function replay(rec: RunRecord): ReplayResult {
-  const fail = (reason: string): ReplayResult => ({ ok: false, reason, score: 0, ticks: 0, silence: 0 });
+  const fail = (reason: string): ReplayResult => ({ ok: false, reason, score: 0, ticks: 0, silence: 0, escaped: false });
   if (!Number.isInteger(rec.seed) || rec.seed < 0 || rec.seed > 0xffffffff) return fail('seed');
   if (!Number.isInteger(rec.ticks) || rec.ticks < 1 || rec.ticks > MAX_TICKS) return fail('ticks');
   for (const list of [rec.taps, rec.unpauses]) {
@@ -30,6 +31,10 @@ export function replay(rec: RunRecord): ReplayResult {
 
   const g = new Game(rec.seed);
   g.mode = rec.mode;
+  if (rec.mode === 'home') {
+    g.caveNo = CAVES.findIndex((c) => c.seed === rec.seed) + 1;
+    if (!g.caveNo) return fail('cave');
+  }
   g.day = rec.day ?? g.day;
   g.best = { score: 0, silence: 0 };
   const STEP = 1 / 120;
@@ -53,6 +58,6 @@ export function replay(rec: RunRecord): ReplayResult {
   if (g.tick !== rec.ticks) return fail('death step mismatch');
   const score = Math.floor(g.score);
   if (score !== rec.score) return fail('score mismatch');
-  return { ok: true, score, ticks: g.tick, silence: +g.longestSilence.toFixed(2) };
+  return { ok: true, score, ticks: g.tick, silence: +g.longestSilence.toFixed(2), escaped: g.escaped };
 }
 

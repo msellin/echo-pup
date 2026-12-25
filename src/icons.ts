@@ -22,6 +22,7 @@ export const ICON = {
   star: svg('<path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/>'),
   lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   crown: svg('<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>'),
+  bat: svg('<path fill="currentColor" stroke="none" d="M12 10l-1-2.6-1.3 2C7.6 6.6 4.4 6.2 1.5 7.4 3.4 8.7 4 10.6 4 12.8c1.4-1 3-.8 4 .5.8 1.4 2 2.6 4 4.2 2-1.6 3.2-2.8 4-4.2 1-1.3 2.6-1.5 4-.5 0-2.2.6-4.1 2.5-5.4-2.9-1.2-6.1-.8-8.2 2L13 7.4z"/>'),
   replay: svg('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>'),
 };
 export type IconName = keyof typeof ICON;

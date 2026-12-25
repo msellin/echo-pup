@@ -23,3 +23,4 @@ folder with a `shots/` subfolder.
 - `flow-shots`, `flow-hand` and `flow-bot` play the Daily with the old rule (the submit screen opens by itself): build with `PING_ESCAPE_FROM=2099-01-05`,
   serve that folder on 8787, then `npm run build` again. The Daily with a way out is covered by `finish-shots`.
 - After `test:api`, wait a minute before the flow checks: it uses up the ticket limit, and runs without a ticket cannot be submitted.
+- `flock-shots.cjs <folder> [en|et] [WxH] [port 8790]`: the others in Way home (list, cards, challenge link), API faked. Server side: `npm run test:way`.

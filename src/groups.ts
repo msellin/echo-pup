@@ -5,6 +5,9 @@
 // external requests, so there Share copies text without our URL and no group UI is shown.
 import { dayLog } from './days';
 import { crowned, escapeRule } from './escape';
+import { type Dare, befriend, dare, flushFlights, loadWay, setDare, wayPost } from './way';
+import { caveLog } from './wayhome';
+import { CAVES } from './wayhome-caves';
 import { LOCALE, t, withLang } from './i18n';
 import { ICON } from './icons';
 import { Game } from './game';
@@ -51,7 +54,9 @@ const linkGroup = linksOn ? GROUP_RE.exec(location.pathname)?.[1] ?? null : null
 const linkChallenge = linksOn ? CHALLENGE_RE.exec(location.pathname)?.[1] ?? null : null;
 const linkAdmin = linkGroup ? /(?:^#|&)admin=([A-Za-z0-9_-]{22})(?:&|$)/.exec(location.hash)?.[1] ?? null : null;
 const linkLamps = Number(/[?&]tree=(\d{1,2})(?:&|$)/.exec(location.search)?.[1] ?? 0);
-if (linkGroup || linkChallenge) saveMode('daily');
+/** A Way home challenge ("w|…" in the readable part, server/way.ts), not one for the Daily cave. */
+const linkCave = !!linkChallenge?.startsWith('d3');
+if (linkGroup || (linkChallenge && !linkCave)) saveMode('daily');
 
 // --- Local state ------------------------------------------------------------------------------------------------
 interface MyGroup {
@@ -250,6 +255,7 @@ const pendingInvite = () => {
 
 /** Start today's cave, with the real click (src/start.ts). */
 let playDaily: (e: MouseEvent) => void = () => {};
+let playCaveNo: (n: number, e: MouseEvent) => void = () => {};
 function playToday(e: Event) {
   closePanel();
   playDaily(e as MouseEvent);
@@ -393,6 +399,76 @@ export function openGroups() {
   if (g) void showBoard(g.code);
   else if (p) void showBoard(p.code); // shows the Join prompt for a non-member
   else showCreate();
+}
+
+// --- Way home challenge -----------------------------------------------------------------------------------------
+async function openDare(id: string) {
+  const r = await call<Dare & { me?: boolean }>('GET', `/api/challenge/${encodeURIComponent(id)}`);
+  if (!r.ok || !r.data.cave) return void info(t(r.status === 404 ? 'That challenge link is broken.' : 'Could not load the challenge. Try the link again.'), 6000);
+  const { seed, cave, name, score } = r.data;
+  if (!r.data.me) {
+    setDare({ seed, cave, name, score });
+    befriend(id);
+    void flushFlights().then(loadWay);
+  }
+  if (game.phase === 'run') return;
+  openPanel(`<h2>${t('Cave {n}', { n: cave })}</h2><p class="big">${t('{name} got out with {n} points. Can you?', { name: esc(name), n: fmt(score) })}</p>
+    <div class="row"><button class="go">${t('Fly cave {n}', { n: cave })}</button><button class="no">${t('Not now')}</button></div>`);
+  $in('.go').addEventListener('click', (e) => {
+    closePanel();
+    playCaveNo(cave, e as MouseEvent);
+  });
+  $in('.no').addEventListener('click', closePanel);
+}
+/** "Put your name on your bat": others see it in Way home. `then` runs once there is a name. */
+const shows = (e: HTMLElement) => e.isConnected && panel.classList.contains('open');
+export function askName(then: () => void) {
+  if (getName()) return then();
+  openPanel(`<h2>${t('Name your bat')}</h2><p class="sub">${t('Others see this name in Way home and on the leaderboards.')}</p><label>${t('Your name')}</label>
+    <input class="pname" maxlength="14" autocomplete="nickname" placeholder="${t('Your name')}"><div class="err"></div><div class="row"><button class="go">${t('Save')}</button><button class="no">${t('Not now')}</button></div>`);
+  const go = $in<HTMLButtonElement>('.go');
+  const save = async () => {
+    const name = takeName();
+    if (!name || go.disabled) return;
+    go.disabled = true;
+    keepName(name);
+    await flushFlights();
+    await wayPost('/name', { name });
+    void loadWay();
+    if (!shows(go)) return; // closed meanwhile
+    closePanel();
+    then();
+  };
+  $in('.go').addEventListener('click', save);
+  $in('.no').addEventListener('click', closePanel);
+  $in('.pname').addEventListener('keydown', (e) => (e as KeyboardEvent).key === 'Enter' && save());
+}
+/** Way home, after getting out: a link that opens this cave with my best score to beat. */
+export function shareCave(cave: number) {
+  askName(async () => {
+    const d = dare()?.cave === cave ? dare() : null;
+    openPanel(`<h2>${d ? t('Send it back to {name}', { name: esc(d.name) }) : t('Challenge a friend')}</h2><p class="big">${t('Cave {n}: {s} points', { n: cave, s: fmt(caveLog(cave).score) })}</p>
+      <p class="sub">${t('The link opens this cave with your score to beat. You then see each other in Way home.')}</p><div class="err"></div>
+      <div class="row">${typeof navigator.share === 'function' ? `<button class="go sh" disabled>${t('Send')}</button>` : ''}<button class="cp" disabled>${t('Copy link')}</button></div>`);
+    const cp = $in<HTMLButtonElement>('.cp');
+    await flushFlights();
+    const r = await wayPost('/link', { seed: CAVES[cave - 1].seed });
+    if (!shows(cp)) return; // closed meanwhile
+    if (!r.ok) return void ($in('.err').textContent = t(r.status === 404 ? 'No link for this flight. Get out of this cave once more.' : 'No connection. Try again in a moment.'));
+    $in('.big').textContent = t('Cave {n}: {s} points', { n: cave, s: fmt(Number(r.data.score)) });
+    const link = withLang(`${base()}/c/${r.data.id}`);
+    const text = `🦇 Echo Pup\n${t('I got out of cave {n} with {s} points. Can you?', { n: cave, s: fmt(Number(r.data.score)) })}\n${link}`;
+    const sh = box.querySelector<HTMLButtonElement>('.sh');
+    cp.disabled = false;
+    cp.addEventListener('click', async () => {
+      if (!(await copy(text))) return showText(text);
+      cp.textContent = t('Copied ✓');
+      setTimeout(() => (cp.textContent = t('Copy link')), 1500);
+    });
+    if (!sh) return;
+    sh.disabled = false;
+    sh.addEventListener('click', () => navigator.share({ text }).catch((e) => (e as Error)?.name !== 'AbortError' && showText(text)));
+  });
 }
 
 // --- Challenge target -------------------------------------------------------------------------------------------
@@ -551,8 +627,9 @@ export async function shareRun(btn: HTMLButtonElement) {
 }
 
 // --- Setup ----------------------------------------------------------------------------------------------------------
-export function setupGroups(g: Game, play: (e: MouseEvent) => void) {
+export function setupGroups(g: Game, play: (e: MouseEvent) => void, playCave: (n: number, e: MouseEvent) => void) {
   game = g;
+  playCaveNo = playCave;
   playDaily = play;
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -623,7 +700,7 @@ export function setupGroups(g: Game, play: (e: MouseEvent) => void) {
   }
   const tg = readJson<Target>(TARGET_KEY);
   if (tg && tg.day === todayUTC()) setFriend({ name: tg.name, lamps: tg.lamps ?? 0 });
-  if (linkChallenge) void loadChallenge(linkChallenge);
+  if (linkChallenge) void (linkCave ? openDare : loadChallenge)(linkChallenge);
   if (linkGroup || linkChallenge) {
     history.replaceState(null, '', '/' + location.search);
     document.title = 'Echo Pup: fly the dark by sonar'; // the link page's title ("Kai flew 43…") would stay in the tab

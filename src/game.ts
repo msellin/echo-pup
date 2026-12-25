@@ -12,7 +12,7 @@ export const REPLAY_VERSION = 1;
 export interface RunRecord {
   v: number;
   build: string;
-  mode: Exclude<Mode, 'home'>;
+  mode: Mode;
   day: string | null;
   seed: number;
   taps: number[]; // physics step at which each ping happened (0 = the tap that started the run)
@@ -124,6 +124,8 @@ export class Game {
   taps: number[] = [];
   unpauses: number[] = [];
   lastRecord: RunRecord | null = null;
+  /** Way home: the last flight that got out, for src/way.ts. Never on the leaderboards, so not in lastRecord. */
+  homeRecord: RunRecord | null = null;
   /** Leaderboard seed tickets: given the mode, returns a server-issued seed (or null = play offline, unranked). */
   ticketFor: ((mode: Mode) => { seed: number; ticket: string; day: string | null; at: number } | null) | null = null;
   private ticketAt = 0;
@@ -434,9 +436,9 @@ export class Game {
     const home = this.mode === 'home';
     if (home) this.stars = starsOut(this.escaped, score, homeTargets(CAVES[this.caveNo - 1]).slice(0, 3));
     else if (this.finishes()) this.stars = starsFor(this.day, Math.floor(this.px / 20), this.escaped, score);
-    // Way home: only a run that got out has a score to beat, and no record goes to the server.
+    // Way home: only a run that got out has a score to beat, and only that one goes to the server.
     const newBest = score > this.best.score && (!home || this.escaped);
-    this.lastRecord = this.mode === 'home' ? null : {
+    const record: RunRecord = {
       v: REPLAY_VERSION,
       build: BUILD_ID,
       mode: this.mode,
@@ -449,6 +451,8 @@ export class Game {
       silence: +this.longestSilence.toFixed(2),
       ticket: this.ticket,
     };
+    this.lastRecord = home ? null : record;
+    this.homeRecord = home && this.escaped && !this.tuned ? record : null;
     this.lastRunNewBest = newBest;
     if (home) {
       if (newBest) this.best = { score, silence: this.longestSilence };

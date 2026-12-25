@@ -14,7 +14,8 @@ import { flushPending, getName, useName } from './net';
 import { nextGoal } from './places';
 import { dayLog, weekDays } from './days';
 import { CROWN, crowned, GATE_M, STAR_SCORE, gatesFor } from './escape';
-import { allHome, canSkip, caveLog, homeTargets, skipCave } from './wayhome';
+import { allHome, canSkip, caveLog, currentCave, homeTargets, opened, skipCave } from './wayhome';
+import { dareIn, rivalLine, shortName, wayOn, type Reply } from './way';
 import { CAVES } from './wayhome-caves';
 import { ESCAPE } from './config';
 import { drawTree, friend, lamps, lampsTomorrow, newLamps, season, treeLines } from './season';
@@ -53,6 +54,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   const cause = $('.cause');
   const label = $('label');
   const ctxEl = $('.ctx');
+  const rivalEl = $('.rival'); // Way home: the others, one line
   const form = $<HTMLFormElement>('form');
   const input = $<HTMLInputElement>('input');
   const clear = $<HTMLButtonElement>('.clear');
@@ -72,6 +74,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   const treeEl = $('.xtree');
   const treeCv = $<HTMLCanvasElement>('.xtree canvas');
   const treeText = $('.xtree p');
+  const shareText = $('.share .lbl');
   const row2 = $('.row2');
   const row3 = $('.row3');
   const topEl = $('.top');
@@ -106,25 +109,29 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   const click = (b: HTMLButtonElement, act: (type: string, trusted: boolean) => void) =>
     b.addEventListener('click', (e) => allowed(e) && act(e.detail === 0 ? 'keyboard' : 'pointer', e.isTrusted));
   click(redo, (type, trusted) => {
-    game.queued = 0; // the same cave
+    game.queued = opened(game.caveNo) ? 0 : currentCave(); // the same cave; after a friend's one, the own way
     hooks.retry(type, trusted);
   });
   click(listBtn, () => hooks.list());
   click(skipBtn, (type, trusted) => {
-    skipCave(game.caveNo);
-    game.queued = game.caveNo + 1;
+    if (opened(game.caveNo)) {
+      skipCave(game.caveNo);
+      game.queued = game.caveNo + 1;
+    } else game.queued = currentCave(); // a friend's cave that was too hard: the first ones, the challenge stays
     hooks.retry(type, trusted);
   });
 
   // The layer itself lets taps through (pointer-events: none), so a tap outside the card hits the canvas.
   card.addEventListener('pointerdown', (e) => e.stopPropagation());
   // Play again: on pointerdown, like a canvas tap (no click delay); keyboard activation comes as a click with detail 0.
+  let sends = false; // the big button sends the challenge back
   again.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (sends) return;
     if ((won || unsavedBest()) && !pressOk) return; // still tapping from the flight
     hooks.retry(e.pointerType || 'pointer', e.isTrusted);
   });
-  again.addEventListener('click', (e) => e.detail === 0 && hooks.retry('keyboard', e.isTrusted));
+  again.addEventListener('click', (e) => (sends ? allowed(e) && hooks.share(again) : e.detail === 0 && hooks.retry('keyboard', e.isTrusted)));
   shareBtn.addEventListener('click', () => hooks.share(shareBtn));
   boardBtn.addEventListener('click', () => hooks.board());
   other.addEventListener('click', (e) => (!fin || allowed(e)) && hooks.setMode(game.mode === 'daily' ? 'endless' : 'daily'));
@@ -221,7 +228,7 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     if (score >= targets[3]) return tr('Crown! That was nearly perfect.');
     if (log.score >= targets[3]) return tr('Your best: {n}', { n: log.score });
     // Out without a star: first what was won, the next cave.
-    if (!log.stars && !allHome() && game.caveNo < CAVES.length) return `${tr('Cave {n} is open!', { n: game.caveNo + 1 })}\n${tr('{n} points to your first star.', { n: targets[0] - log.score })}`;
+    if (!log.stars && !allHome() && game.caveNo < CAVES.length && opened(game.caveNo + 1)) return `${tr('Cave {n} is open!', { n: game.caveNo + 1 })}\n${tr('{n} points to your first star.', { n: targets[0] - log.score })}`;
     return goalLine(score, log.score, log.stars, targets, 'Your best: {n}');
   }
   /** One cave of the week row with the stars earned that day. */
@@ -288,6 +295,29 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
   /** The checkpoints and the way out, those reached so far ticked. */
   const gateRow = (marks: readonly number[], far: number) =>
     marks.map((x) => `<span class="${far >= x ? 'on' : ''}">${far >= x ? '✓ ' : ''}${tr('{n} m', { n: x })}</span>`).join('') + `<span>${tr('Out')}</span>`;
+  /** The answer of the server about the others, for the flight that just ended. Its line has its place already: nothing moves. */
+  let asked: Promise<Reply | null> | null = null;
+  function fillRival(score: number) {
+    const dare = dareIn(game.caveNo);
+    const best = caveLog(game.caveNo).score;
+    const d = dare && best > dare.score && best > score ? null : dare; // beaten on an earlier flight: the others again
+    rivalEl.hidden = !(d || (won && wayOn));
+    rivalEl.classList.remove('good');
+    rivalEl.classList.toggle('waits', !d);
+    if (d) {
+      const v = { name: d.name, n: d.score, d: d.score - score };
+      const beat = won && score > d.score;
+      if (beat && !allHome()) wonEl.textContent = tr('You beat {name}!', { name: shortName(d.name) });
+      rivalEl.textContent = !won || beat
+        ? tr('{name} got out of here: {n} points', v)
+        : tr(score === d.score ? "Tied with {name}'s {n}" : "{d} short of {name}'s {n}", v);
+      rivalEl.classList.toggle('good', beat);
+      return;
+    }
+    rivalEl.textContent = '\u00a0';
+    const mine = asked;
+    if (won) void asked?.then((r) => mine === asked && r && (rivalEl.textContent = rivalLine(r)));
+  }
   function fillHome(score: number) {
     const n = game.caveNo;
     const log = caveLog(n);
@@ -304,19 +334,29 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     starsEl.classList.toggle('gates', !log.out);
     starsEl.innerHTML = log.out ? starRow(log.stars, crown, won && score >= crownAt) : marks.length > 2 ? `<span class="${reached ? 'on' : ''}">${row}</span>` : gateRow(marks, log.m);
     starsEl.setAttribute('aria-label', log.out ? tr('{n} of 3 stars', { n: log.stars }) : row);
-    againText.textContent = !won ? tr('Try again') : more ? tr('Next cave') : moreText(log.stars, crown);
-    again.classList.toggle('ahead', more); // "Next cave" is no replay
+    const own = opened(n); // false: a friend's cave, not reached on the own way yet
+    againText.textContent = !won ? tr('Try again') : !own ? tr('Fly cave {n}', { n: currentCave() }) : more ? tr('Next cave') : moreText(log.stars, crown);
+    fillRival(score);
+    // A friend's cave: beat them, or send it back; the own way is the small button.
+    const d = won && !own ? dareIn(n) : null;
+    sends = !!d && log.score > d.score;
+    if (d) {
+      againText.textContent = tr(sends ? 'Send it back to {name}' : "Beat {name}'s {n}", { name: d.name, n: d.score });
+      if (!sends) game.queued = 0;
+    }
+    again.classList.toggle('ahead', d ? sends : more); // "Next cave" is no replay
     redo.hidden = !more;
-    redo.textContent = moreText(log.stars, crown);
+    redo.textContent = own ? moreText(log.stars, crown) : tr('Fly cave {n}', { n: currentCave() });
+    if (sends) shareBtn.hidden = true;
     listBtn.textContent = tr('All caves');
-    skipBtn.hidden = won || !canSkip(n);
-    skipBtn.querySelector('b')!.textContent = tr('Skip this cave');
-    skipBtn.querySelector('small')!.textContent = tr('The next cave opens. You can come back to this one.');
+    skipBtn.hidden = won || !(own ? canSkip(n) : log.crashes >= 3);
+    skipBtn.querySelector('b')!.textContent = own ? tr('Skip this cave') : tr('Start from cave {n}', { n: currentCave() });
+    skipBtn.querySelector('small')!.textContent = tr(own ? 'The next cave opens. You can come back to this one.' : 'Easier ones first. The challenge waits for you.');
     row3.hidden = skipBtn.hidden;
     topEl.hidden = false;
     ctxEl.classList.add('next');
     ctxEl.classList.toggle('good', won && score >= crownAt);
-    ctxEl.textContent = homeLine(score);
+    ctxEl.textContent = rivalEl.hidden || !won ? homeLine(score) : homeLine(score).replace(` ${tr('Tap less, score more!')}`, ''); // one goal line, the others above it
   }
   function fillFinish(score: number) {
     const home = game.mode === 'home';
@@ -337,7 +377,9 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
     (fin && !won ? row2 : row3).append(other);
     row3.hidden = fin;
     topEl.hidden = won && bestChip.hidden;
-    shareBtn.hidden = home || (fin && !won);
+    shareBtn.hidden = (home && !wayOn) || (fin && !won);
+    shareText.textContent = tr(home ? (dareIn(game.caveNo) ? 'Send it back' : 'Challenge a friend') : 'Share');
+    rivalEl.hidden = true;
     if (home) {
       bestChip.classList.remove('gold');
       treeEl.hidden = true;
@@ -472,6 +514,8 @@ export function setupDeathPanel(game: Game, renderer: Renderer, lb: ReturnType<t
 
   return {
     isUp: () => up,
+    /** Way home: what the server says about the others after this flight (null: nothing asked). */
+    others: (r: Promise<Reply | null> | null) => void (asked = r),
     /** The submit screen is up: Submit or Don't submit comes first. */
     asking: () => submitting(),
     /** The submit screen is up: a tap beside the card, Space or a late tap must not start a run. */

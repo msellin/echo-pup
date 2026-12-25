@@ -15,3 +15,4 @@ sim/.daystars.cjs
 sim/.pool.cjs
 server/.pool/
 test/.pool.cjs
+test/.way.cjs

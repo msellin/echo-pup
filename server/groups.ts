@@ -10,6 +10,7 @@
 //   POST /api/challenge                x-player          -> {id, name, score, day}  (today's best daily score)
 //   GET  /api/challenge/<id>                             -> {name, score, day, open}
 import { cleanGroupName, cleanName } from '../src/names';
+import { readWayLink } from './way';
 import { Db, Env, b64u, ipHash, ipOf, isoWeek, json, mac, playerTag, utcDay, validPlayer } from './api';
 
 const DAY_MS = 864e5;
@@ -225,6 +226,11 @@ export async function groupRoute(req: Request, env: Env, now: number, url: URL):
 
   const ch = /^\/api\/challenge\/([^/]+)$/.exec(path);
   if (ch && req.method === 'GET') {
+    const w = await readWayLink(ch[1], env.TICKET_SECRET);
+    if (w) {
+      const who = req.headers.get('x-player');
+      return json({ cave: w.cave, seed: w.seed, score: w.score, name: w.name, open: true, me: validPlayer(who) && (await playerTag(who, env.TICKET_SECRET)) === w.tag });
+    }
     const c = await readChallenge(ch[1], env.TICKET_SECRET);
     if (!c) return json({ error: 'not found' }, 404);
     return json({ ...c, open: c.day === utcDay(now) });

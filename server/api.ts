@@ -19,6 +19,7 @@ import { saveError } from './errors';
 import { poolCave } from './pool';
 import { spend } from './quota';
 import { groupRoute } from './groups';
+import { wayRoute } from './way';
 import { DayRow, Standing, dailyClosed, daysOfWeek, weekStandings } from './points';
 
 export { utcDay, isoWeek };
@@ -446,6 +447,7 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
     if (Math.random() < 0.01) await db.prepare('DELETE FROM runlog WHERE at < ?').bind(now - 30 * DAY_MS).run();
     return json({ ok: true });
   }
+  if (url.pathname.startsWith('/api/way')) return wayRoute(req, env, now, url);
   if (url.pathname.startsWith('/api/group') || url.pathname.startsWith('/api/challenge')) return groupRoute(req, env, now, url);
   return json({ error: 'not found' }, 404);
 }

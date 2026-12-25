@@ -2,7 +2,7 @@ import { Game } from '../src/game';
 import { CFG } from '../src/config';
 
 // Omniscient bot: keeps to the middle of the known gap ahead (enough to get long runs for timing).
-export function play(seed: number, skill: number, pauseAt = -1, stopAt = Infinity, setup: (g: Game) => void = () => {}) {
+export function play(seed: number, skill: number, pauseAt = -1, stopAt = Infinity, setup: (g: Game) => void = () => {}, aim = 0.55) {
   const g = new Game(seed);
   setup(g);
   g.best = { score: 0, silence: 0 };
@@ -29,7 +29,7 @@ export function play(seed: number, skill: number, pauseAt = -1, stopAt = Infinit
       if (s.kind === 'ceiling' || (s.kind === 'spike' && yl < mid)) top = Math.max(top, y);
       else bot = Math.min(bot, yl);
     }
-    if (g.vy > 0 && g.py > top + (bot - top) * 0.55) g.input();
+    if (g.vy > 0 && g.py > top + (bot - top) * aim) g.input();
     g.update(STEP);
   }
   return g;
