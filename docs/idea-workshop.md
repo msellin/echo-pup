@@ -110,3 +110,18 @@ Three idea makers, three judges who did not know the makers or any target score,
 - Simulated: of 169 bot crashes in caves 1-20 none was already lost 0.75-3 s before (6% at 0.3 s).
 - Both need the taps of Way home flights kept (thrown away today). Still open: nothing helps the player who is stuck and alone; "how far do others get" needs the line above the list.
 - Evidence is thin: Wordle's grid (players made it first), Super Meat Boy's replay of all tries, Spelunky's daily between two friends. Nothing published on a passed-on flight, so test it first: 3 real crashes as links to 10 people; go on if 6 take over and 3 do something unasked.
+
+### The flock: seeing others at any number of players (2026-12-25, nothing built, waits for the owner)
+The owner wants to see how others do, compete, and have it work at any size. Showing everybody scored 6.5-7 / 7.5-8 / 7.5 at 4 / 20 / 200 players and fades into "+37".
+**Everybody sees at most 5 others:** friends first (challenge link opened either way, shared group), then players near them in the caves. Two fresh judges, opinions:
+| Way home players | 4 | 20 | 200 | 5,000 |
+|---|---|---|---|---|
+| Whole | 6.5, 7 | 7.5, 8 | 7.5, 8 | 7, 7.5 |
+| Seeing how others do | 7, 7.5 | 8, 8.5 | 7.5, 8.5 | 7, 8 |
+With the changes below the judges guess about 8-8.5; no 9 without friends who answer.
+- Strangers stay at least a week (replaced after 7 days without play, or over 5 caves away). At least 2 of 5 places for active players; a friend silent for 14 days steps aside until they play again. With few players show quiet bats where they last were.
+- Label: "Friends and bats near you". Line on top of the list: "Furthest so far: Mari, cave 23. You: cave 6" (gives the leader something to hold; replaces the "1 in 3 gets out" number).
+- One line after a flight: "You passed Jaan. Next: Mari, 450." On return: "Jaan beat your 640 in cave 8. Take it back?"
+- Challenge offered right after getting out; the link opens the same cave, cave 1 offered after a few crashes.
+- Strangers' names need the filter, a length limit and a way to hide them. Replay-check only flights that improve a score. Never send out the raw player id.
+- Order: server check + table, flock on the list with the top line, line after the flight, challenge link and the line on return.
