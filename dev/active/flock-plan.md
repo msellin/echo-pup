@@ -16,7 +16,7 @@ server/way.ts (all of it), server/migrations/0007_way.sql + schema.sql, src/repl
 src/wayhome.ts (guest), src/wayhomeview.ts, src/deathpanel.ts, src/groups.ts (link, send, name), src/render.ts (chip at the start), index.html, src/i18n.ts, tests.
 
 ## State
-- [x] server  - [x] game  - [x] tests (test:way, flock-shots)  - [x] review (2 code reviews; screens scored 7 to 8, their changes made, not scored again)  - [x] owner's yes  - [x] live 2026-12-25 (version 5cf6b3c1)  - [ ] itch.io
+- [x] server  - [x] game  - [x] tests (test:way, flock-shots)  - [x] review (2 code reviews; screens scored 7 to 8, their changes made, not scored again)  - [x] owner's yes  - [x] live 2026-12-25 (version 5cf6b3c1)  - [x] itch.io
 Not tested on a real phone.
 To hide a name: `UPDATE way_players SET name = NULL, no_name = 1 WHERE tag = '…'`. If caves change places: `top` in way_players holds the cave NUMBER, recount it.
 
