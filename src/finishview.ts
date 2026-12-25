@@ -141,7 +141,7 @@ function winterHill(v: View, g: Game, hill: (x: number) => number, front: boolea
   const [line, sub] = treeLines(g.day);
   const short = tall && (v.y1 - v.y0) * k < 640; // small phones: the card reaches the hill, the text goes above it
   const size = low ? 14 / k : tall ? 16 : 18;
-  const [tx, ty] = low ? [v.x0 + 14 / k, v.y1 - 40 / k] : short ? [v.x0 + 12 / k, hill(v.x0 + 60) - 62] : tall ? [v.x0 + 20, hill(v.x0 + 60) + 38] : [x - 60, hill(x) + 58];
+  const [tx, ty] = low ? [v.x0 + 14 / k, v.y1 - 40 / k] : short ? [v.x0 + 12 / k, hill(v.x0 + 60) - 62] : tall ? [v.x0 + 20, hill(v.x0 + 60) + 24] : [x - 60, hill(x) + 58];
   ctx.textAlign = 'left';
   ctx.globalAlpha = !g.escaped ? 0 : v.calm ? 1 : clamp((outFor(g) - ESCAPE.showS) / 0.3, 0, 1);
   const font = (q: number) => `700 ${q}px "Chakra Petch", system-ui, sans-serif`;
@@ -233,6 +233,19 @@ export function drawOutside(v: View, g: Game) {
   glow.addColorStop(1, 'rgba(255,214,150,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(EXIT - 260, my - 260, 520, 520);
+  // A rock that reaches over the mouth ends there: close its outline.
+  for (const top of [true, false]) {
+    const ys = g.cave.segs
+      .filter((s) => s.kind === 'spike' && s.feat?.top === top && s.minX < EXIT && s.maxX > EXIT)
+      .map((s) => s.y1 + ((s.y2 - s.y1) * (EXIT - s.x1)) / (s.x2 - s.x1 || 1));
+    if (!ys.length) continue;
+    ctx.strokeStyle = '#FF3DCB';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(EXIT, top ? c : f);
+    ctx.lineTo(EXIT, top ? Math.max(...ys) : Math.min(...ys));
+    ctx.stroke();
+  }
 }
 
 /** A checkpoint: a diamond. */

@@ -143,7 +143,7 @@ At most once per 1.5 s, never while the floor rescue runs. No slow-down near the
 | Multiplier step | square | 660 / 784 / 988 / 1175 Hz for x2…x5 | peak .08, A 2, R 50 ms |
 | Death | sawtooth + 120 ms white noise | 220→55 Hz over 250 ms; noise lowpass 1000 Hz | peak .4 / .2, A 2, R 280 ms |
 | New best | triangle + sine | 880 → 1108.7 → 1318.5 Hz, 90 ms apart; sine 2637 Hz with the last | peak .18 (sine .05), A 5 (sine 20); R 120 / 120 / 500 ms (sine 450) |
-| Multiplier lost | sine | 140→90 Hz over 120 ms (each ping that drops the multiplier) | peak .18, A 4, R 120 ms |
+| Multiplier lost | sine | 320→200 Hz over 120 ms (each ping that drops the multiplier; 140→90 was lost on phone speakers) | peak .12, A 4, R 120 ms |
 | Button click | sine | 1800→1200 Hz over 30 ms | peak .08, A 2, R 28 ms |
 | Cave drone | 3 sines → lowpass 400 Hz | 55, 82.4, 164.8 Hz; LFOs 0.11 / 0.07 Hz move the two low notes ±0.3 Hz | mix .5 / .5 / .17 × gain .032; only during a run: 1 s fade in, 600 ms fade out on death |
 | Silence shimmer | looped white noise → bandpass 4 kHz Q 6 | 6 Hz tremolo ±35% | gain .12 × c², c = time since last ping ÷ 2.8 s (x1→x5), max 1; cut with τ 20 ms on a ping, follows with τ 100 ms |

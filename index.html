@@ -99,6 +99,7 @@
       #wh .grid em { display: flex; justify-content: center; height: 19px; } #wh .grid em i, #wh .grid em .ico { color: #00F5FF; width: 19px; height: 19px; } #wh .grid em:has(i:nth-child(4)) i + i { margin-left: -10px; } #wh .crowd hr { flex: 1 0 100%; height: 0; margin: 0; border: 0; } #wh .grid em .me .ico { color: #FFE27A; } #wh .grid em .fr .ico { color: #39FF14; }
       #wh .crowd { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 6px; margin-top: 10px; } #wh .crowd[hidden] { display: none; } #wh .crowd > b { color: #00F5FF; font-weight: 600; font-size: 14px; align-self: center; } #wh .crowd > b:has(+ .friend) { color: #39FF14; }
       #wh .crowd span { padding: 3px 9px; border: 1px solid rgba(0,245,255,.4); border-radius: 12px; white-space: nowrap; } #wh .crowd .friend { border-color: #39FF14; }
+      @media (max-height: 380px) and (orientation: landscape) { #wh .sum { display: none; } #wh .crowd { flex: none; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin-top: 6px; } #wh .news { margin-bottom: 6px; } #wh .crowd hr { display: none; } #wh .crowd > * { flex: none; } }
       #wh .news, #wh .name { flex: none; min-height: 44px; margin: 0 0 10px; border-radius: 10px; font: 600 15px/1.2 var(--font-display); } #wh .name { margin: 10px 0 0; } #wh .news { border-color: #FFE27A; color: #FFE27A; }
       @media (max-height: 640px) and (orientation: portrait) { #bottom { gap: 6px; } #mode { gap: 8px; } #mode button { min-height: 62px; padding: 6px 14px; } }
       /* Phone held sideways: the two buttons side by side. */
@@ -260,7 +261,7 @@
       #dp .week svg { width: 34px; height: 30px; } #dp .week path { fill: #10191E; stroke: #56636C; stroke-width: 1.5; } #dp .week .st { fill: none; stroke: none; }
       #dp .week .played path { stroke: var(--cyan); } #dp .week .played .st { fill: var(--cyan); stroke: none; } #dp .week .out path { fill: #6B521A; stroke: #E0BE5C; } #dp .week .out .st { fill: #FFE27A; stroke: none; } #dp .week .quiet svg { filter: drop-shadow(0 0 5px rgba(255,226,122,.7)); } #dp .week .quiet path { fill: #FFE27A; stroke: #FFE27A; } #dp .week .quiet .st { fill: #3A2A00; }
       #dp .week .today { color: #000; } #dp .week .today span { padding: 0 7px; border-radius: 999px; background: #fff; }
-      #dp .week p { grid-column: 1 / 8; margin-top: 3px; font: 600 15px/1.2 var(--font-display); color: #C3CDD4; }
+      #dp .week p { grid-column: 1 / 8; margin: 0 0 3px; font: 700 18px/1.2 var(--font-display); color: #fff; }
       #dp .xtree { position: relative; height: 122px; margin: -6px 0 -8px; display: flex; align-items: center; } #dp .xtree[hidden] { display: none; } #dp .xtree canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #dp .xtree p { position: relative; margin: 10px 0 14px 50%; font: 600 16px/1.3 var(--font-display); color: #FFE27A; text-align: left; } #dp .xtree p span { display: block; color: #DDE6EC; font-size: 14px; }
       @media (max-height: 640px) { #dp .xtree { height: 76px; margin: -4px 0 -8px; } #dp .xtree p { margin: 0 0 22px 50%; font-size: 15px; line-height: 1.2; } #dp .xtree p span { font-size: 13px; } }
       @media (max-height: 560px) and (orientation: portrait), (max-height: 350px) { #dp .xtree { display: none; } }
@@ -312,7 +313,7 @@
       #dp .again { height: 60px; font: 700 22px var(--font-display); color: #000; background: var(--cyan); border: 0; border-radius: 14px; box-shadow: 0 0 0 2px rgba(0,245,255,.35), 0 0 18px rgba(0,245,255,.45); }
       #dp .row2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
       #dp .row2 button { height: 48px; font-size: var(--fs-16); letter-spacing: 0; background: rgba(255,255,255,.06); border: 1px solid rgba(0,245,255,.6); border-radius: 12px; }
-      #dp .row2 .ico { width: 18px; height: 18px; } @media (max-width: 480px), (max-height: 520px) { #dp .card.home .row2 button { padding: 0 4px; font-size: 14px; } #dp .card.home .row2 .ico { display: none; } } #dp .rival { color: #00F5FF; font: 700 18px/1.25 var(--font-display); text-wrap: balance; } #dp .rival.waits { display: flex; align-items: center; justify-content: center; min-height: 2.5em; } #dp .rival.good { color: var(--green); }
+      #dp .row2 .ico { width: 18px; height: 18px; } @media (max-width: 480px), (max-height: 520px) { #dp .card.home .row2 button { padding: 0 4px; font-size: 14px; } #dp .card.home .row2 .ico { display: none; } } #dp .rival { color: #00F5FF; font: 700 18px/1.25 var(--font-display); text-wrap: balance; } #dp .rival.waits { display: flex; align-items: center; justify-content: center; min-height: 1.25em; } #dp .rival.good { color: var(--green); }
       #dp .row3 { display: flex; justify-content: center; gap: 4px; margin-bottom: -8px; }
       #dp .row3 button { flex: 0 1 auto; min-height: 44px; padding: 4px 10px; font-size: var(--fs-16); letter-spacing: 0; color: #A9F6FF; background: none; border: 0; }
       #dp .row3 b { font: inherit; } #dp .row3 .ico { width: 18px; height: 18px; }
@@ -335,7 +336,7 @@
       /* Large screens: the same card, bigger. */
       @media (min-width: 900px) and (min-height: 700px) {
         #dp .again .ico { width: 26px; height: 26px; } #dp .row2 .ico, #dp .row3 .ico { width: 22px; height: 22px; } #dp .newbest { font-size: 17px; }
-        #dp .fin .score { font-size: 72px; } #dp .wonhead { font-size: 42px; } #dp .stars { gap: 16px; } #dp .stars .ico { width: 60px; height: 60px; } #dp .week div, #dp .week p { font-size: 19px; } #dp .fin .row2 button { height: 74px; } #dp .save small { font-size: 18px; } #dp .week svg { width: 50px; height: 44px; }
+        #dp .fin .score { font-size: 72px; } #dp .wonhead { font-size: 42px; } #dp .stars { gap: 16px; } #dp .stars .ico { width: 60px; height: 60px; } #dp .week div { font-size: 19px; } #dp .week p { font-size: 22px; } #dp .fin .row2 button { height: 74px; } #dp .save small { font-size: 18px; } #dp .week svg { width: 50px; height: 44px; }
         #dp .card { width: 543px; padding: 28px 31px 31px; gap: 21px; } #dp .score { font-size: 109px; } #dp .where, #dp .cause, #dp .ctx, #dp label { font-size: 22px; } #dp .rival { font-size: 25px; }
         #dp .status { min-height: 80px; } #dp .status b { font-size: 21px; } #dp .status.ok span { font-size: 34px; } #dp .status em, #dp .tomorrow { font-size: 20px; } #dp input { height: 68px; font-size: 28px; } #dp .priv { font-size: 17px; }
         #dp .send { min-height: 92px; } #dp .send b, #dp .again { font-size: 31px; } #dp .again { height: 83px; } #dp .row2 button, #dp .decline { height: 64px; font-size: 21px; } #dp .row3 button { font-size: 21px; }

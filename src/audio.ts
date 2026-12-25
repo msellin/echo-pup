@@ -132,7 +132,7 @@ export function audioFrame(game: Game) {
   }
   // Full when the silence has lasted long enough to take the multiplier from x1 to the top.
   const charge = run ? Math.min(1, game.sincePing / (CFG.silenceStepS * (CFG.maxMult - 1))) : 0;
-  const level = 0.12 * charge * charge;
+  const level = 0.12 * Math.pow(charge, 1.4);
   if (Math.abs(level - shimmerAt) > 0.002 || (level === 0 && shimmerAt !== 0)) {
     shimmer.gain.cancelScheduledValues(t);
     shimmer.gain.setTargetAtTime(level, t, level < shimmerAt ? 0.02 : 0.1); // cut fast on a ping, swell slowly
@@ -203,7 +203,7 @@ export const sfx = {
     src.start(t);
   },
   multDown() {
-    tone('sine', 140, 90, 0.12, 0.18, 0.004, 0.12);
+    tone('sine', 320, 200, 0.12, 0.12, 0.004, 0.12); // phone speakers lose anything much lower
   },
   bump() {
     // Soft wall: a dull, short thud, nothing like the death sound.

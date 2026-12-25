@@ -38,7 +38,7 @@ const WAY = { me: { cave: 6, name: 'Margus' }, bats: [bat('Wwwwwwwwwwwwww', 9, f
       if (r.top < -0.5 || r.left < -0.5 || r.bottom > innerHeight + 0.5 || r.right > innerWidth + 0.5) o.push(`${box} ${Math.round(r.top)}..${Math.round(r.bottom)} of ${innerHeight}`);
       for (const e of c.querySelectorAll('button, p, h2, span, input')) {
         const q = e.getBoundingClientRect(); if (!q.width || e.closest('.score, .nudge')) continue; // the nudge's ribbon hangs over the edge on purpose
-        const scrolled = e.closest('#wh .grid');
+        const scrolled = e.closest('#wh .grid'); if (innerHeight <= 380 && e.closest('#wh .crowd')) continue; // one row that scrolls sideways
         if (q.left < r.left - 0.5 || q.right > r.right + 0.5 || (!scrolled && (q.top < r.top - 0.5 || q.bottom > r.bottom + 0.5))) o.push('outside: ' + e.className + ' ' + e.textContent.slice(0, 30));
         if (e.tagName === 'BUTTON' && (q.height < 43.5 || e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) o.push('button: ' + e.className + ' ' + e.textContent.slice(0, 30));
       }

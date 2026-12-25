@@ -8,7 +8,7 @@ import { placeBetween } from './places';
 import { daylightM } from './escape';
 import { caveLog } from './wayhome';
 import { type DayLog, dayLog } from './days';
-import { flightBegins, hat } from './season';
+import { flightBegins, hat, season } from './season';
 import { type View, drawBigStars, drawDaylight, drawMarks, drawOutside, drawStarCount, flownOut } from './finishview';
 import { ARROW, ROTATE_HINT, TAGLINE, TAGLINES } from './variant';
 
@@ -124,7 +124,7 @@ export class Renderer {
   private attract = false; // title screen: the bat flies a demo in the centre (render only)
   private fromTitle = false; // this run started from the title: no roost flip, the camera eases to the play position
   private fracNow = CFG.playerScreenFrac; // the bat's screen x this frame (frac, or the centre on the title)
-  private trail: [number, number][] = [];
+  private trail: [number, number, number][] = []; // x, y, game time
   private motes: Mote[] = [];
   private motesFor: unknown = null;
   private digitW = 0;
@@ -327,7 +327,7 @@ export class Renderer {
     // V10 shake: ±9 px over 180 ms, ease-out-cubic, after an 80 ms hit-stop.
     let shake = 0;
     const since = g.time - g.deadAt;
-    if (!this.calm && g.phase === 'dead' && !g.escaped && since < 0.26) shake = 9 * Math.pow(1 - clamp((since - 0.08) / 0.18, 0, 1), 3);
+    if (!this.calm && g.phase === 'dead' && !g.escaped && since >= 0.08 && since < 0.26) shake = 9 * Math.pow(1 - clamp((since - 0.08) / 0.18, 0, 1), 3);
     const sx = shake ? (Math.random() * 2 - 1) * shake : 0;
     const sy = shake ? (Math.random() * 2 - 1) * shake : 0;
     const k = dpr * sc;
@@ -682,8 +682,8 @@ export class Renderer {
       this.trail.length = 0;
       return;
     }
-    this.trail.push([this.ix, this.iy]);
-    if (this.trail.length > 14) this.trail.shift();
+    this.trail.push([this.ix, this.iy, g.time]);
+    while (this.trail.length > 2 && g.time - this.trail[0][2] > 0.22) this.trail.shift(); // the same length on 60 and 120 Hz screens
     const n = this.trail.length;
     if (n < 3) return;
     const ctx = this.ctx;
@@ -988,10 +988,14 @@ export class Renderer {
       else this.rr(W / 2 - 110 * big, top - 8, 220 * big, 54 + 56 * big, 12);
       ctx.fill();
       if (!small) {
-        this.rr(right - 104, top - 8, 112, 64, 12);
+        this.rr(right + 8 - 112 * big, top - 8, 112 * big, 64 * big, 12);
         ctx.fill();
       }
     }
+    ctx.save(); // the corner grows with the multiplier on big screens
+    ctx.translate(right, top);
+    ctx.scale(big, big);
+    ctx.translate(-right, -top);
     if (g.mode === 'daily' && g.phase === 'run') this.chip(tr('DAILY {d}', { d: g.day.slice(5) }), right, bestTopRight ? top + 22 : top);
     if (g.mode === 'home' && g.phase === 'run') this.chip(tr('CAVE {n}', { n: g.caveNo }), right, bestTopRight ? top + 22 : top);
     if (g.finishes() && g.phase === 'run') drawStarCount(ctx, right, top + 30, this.before.stars);
@@ -999,6 +1003,7 @@ export class Renderer {
       const rival = this.toBeat(g.caveNo); // only over the rock-free start
       if (rival) this.chip(tr('Beat {name}: {n}', { name: rival.name, n: rival.score }), right, top + 72); // under the multiplier
     }
+    ctx.restore();
 
     if (g.phase === 'ready') {
       if (this.attract && this.wordmark) this.drawTitle(g, top);
@@ -1042,10 +1047,11 @@ export class Renderer {
       if (label) {
         ctx.save();
         ctx.translate(W / 2, hudBottom + 6);
-        ctx.scale(big, big);
+        const size = big * (col === COL.hud ? 1.35 : 1); // checkpoints and daylight are news: larger
+        ctx.scale(size, size);
         this.label(label, 0, 0, col);
         ctx.restore();
-        hudBottom += 24 * big;
+        hudBottom += 24 * size;
       }
       // A rise is also shown beside the bat, where the eyes are.
       const since = g.time - g.multChangedAt;
@@ -1058,7 +1064,7 @@ export class Renderer {
       const t = g.time - g.deadAt;
       if (!this.deathBox) {
         const px = portrait || W < 700 ? 34 : 56;
-        const y = H * (portrait ? 0.3 : 0.36);
+        const y = H * (portrait ? (season ? 0.5 : 0.3) : 0.36); // winter: on the dark hills, below the bat; the summer sky is pale there
         this.text(tr('You made it out!'), W / 2, y, px, COL.hud, 'center', clamp((t - 0.1) / 0.2, 0, 1));
         if (g.stars) drawBigStars(ctx, W / 2, y + px * 2, px * 0.62, t, g.stars, this.calm); // none: three hollow ones would read as a failure
         if (g.mode !== 'home') this.text(`+${ESCAPE.bonus}`, W / 2, y + px * (g.stars ? 3.1 : 1.8), Math.round(px * 0.7), COL.hud, 'center', clamp((t - 0.7) / 0.2, 0, 1));
@@ -1145,7 +1151,7 @@ export class Renderer {
     const u = clamp(since / 0.15, 0, 1);
     const back = 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2); // ease-out-back
     const pop = !this.calm && g.multUp && since < 0.15 ? 1.25 - 0.25 * back : 1;
-    const level = g.mult >= 3 ? 1 : g.mult === 2 ? 0.7 : 0.4;
+    const level = g.mult >= 3 ? 1 : g.mult === 2 ? 0.7 : 0.55;
     ctx.save();
     ctx.translate(cx + shake, y + h / 2);
     ctx.scale(pop, pop);
