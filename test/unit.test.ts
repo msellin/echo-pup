@@ -106,12 +106,13 @@ const renamed = weekStandings([dayRow('2026-12-21', 'a', 500, { name: 'Old', at:
 check(renamed.length === 1 && renamed[0].name === 'New' && renamed[0].points === 20, `rename: ${JSON.stringify(renamed)}`);
 // A robot labelled late is filtered out by the query (bot = 0): without its row the others move up.
 check(points(field(3).slice(1)).join() === '14,10', 'after a robot is labelled');
-// Way home: star targets and progress (src/wayhome.ts), on 30 made-up caves.
+// Way home: star targets and progress (src/wayhome.ts), first the two real caves with their own crown, then 30 made-up caves.
+check(homeTargets(CAVES[0]).join() === '160,240,320,380' && homeTargets(CAVES[1]).join() === '170,260,350,400', `caves 1 and 2: ${homeTargets(CAVES[0])} ${homeTargets(CAVES[1])}`);
 CAVES.splice(0, CAVES.length, ...Array.from({ length: 30 }, (_, i) => ({ seed: i, m: i < 5 ? 250 : 500, best: i < 5 ? 1250 : 2050 })));
-check(homeTargets(CAVES[0]).join() === '380,510,770,1190', `short cave targets: ${homeTargets(CAVES[0])}`);
-check(homeTargets({ m: 500, best: 2050 }).join() === '700,900,1310,1950', `500 m targets: ${homeTargets({ m: 500, best: 2050 })}`);
+check(homeTargets(CAVES[0]).join() === '380,650,900,1150', `short cave targets: ${homeTargets(CAVES[0])}`);
+check(homeTargets({ seed: 99, m: 500, best: 2050 }).join() === '700,1120,1510,1900', `500 m targets: ${homeTargets({ seed: 99, m: 500, best: 2050 })}`);
 const three = homeTargets(CAVES[0]).slice(0, 3);
-check([[false, 2000], [true, 379], [true, 380], [true, 509], [true, 510], [true, 769], [true, 770]].map(([o, s]) => starsOut(o as boolean, s as number, three)).join() === '0,0,1,1,2,2,3', 'way home stars');
+check([[false, 2000], [true, 379], [true, 380], [true, 649], [true, 650], [true, 899], [true, 900]].map(([o, s]) => starsOut(o as boolean, s as number, three)).join() === '0,0,1,1,2,2,3', 'way home stars');
 const marks = [120, 349, 350, 600, 700, 1000, 1200].map((m) => homeMarks(m).join('+')).join();
 check(marks === ',,175,300,233+467,250+500+750,240+480+720+960', `checkpoints of a cave: ${marks}`);
 check([120, 199, 200, 1200].map(daylightM).join() === '40,40,80,80', 'daylight of a cave');

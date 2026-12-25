@@ -4,8 +4,11 @@ import { read, write } from './stats';
 import { CAVES } from './wayhome-caves';
 
 /** Where the three stars and the crown sit between the cave's length (flying at x1) and its best score. */
-const SHARES = [0.13, 0.26, 0.52, 0.935];
-export const homeTargets = (c: { m: number; best: number }) => SHARES.map((q) => Math.round((c.m + q * (c.best - c.m)) / 10) * 10);
+const SHARES = [0.13, 0.4, 0.65, 0.9];
+/** By seed: caves 1 and 2 are so short that one early tap costs too large a share, so their crowns sit a little lower. */
+const CROWN_AT: Record<number, number> = { 90864356: 380, 3756356887: 400 };
+export const homeTargets = (c: { seed: number; m: number; best: number }) =>
+  SHARES.map((q, i) => (i === 3 && CROWN_AT[c.seed]) || Math.round((c.m + q * (c.best - c.m)) / 10) * 10);
 /** Checkpoints of a cave: none in a short one, one halfway up to 600 m, above that one about every 250 m. */
 export function homeMarks(m: number) {
   const n = m < 350 ? 0 : m <= 600 ? 1 : Math.round(m / 250) - 1;
