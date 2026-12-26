@@ -19,6 +19,7 @@ https://echopup.pages.dev (Worker version 5836529d). Say "continue" and read thi
 **Open, needs the owner's yes**
 - **itch.io is behind, the file is ready:** `dist/ping-itch.zip` was built and checked on 26 December (evening) and is the same as the live game. The owner uploads it on the
   edit page (same file name replaces the old one; tick "This file will be played in the browser" again, Save). Until then itch.io has the version of 25 December.
+- **Portals:** `docs/portals.md` (CrazyGames from 10 January, Addicting Games now, Y8 entry best made before 1 January, Kongregate). Files are built; nothing is submitted.
 - The same star and crown spacing for the Daily (3,200 / 3,600 / 4,000, crown about 4,400), from a new cave day. Proposed, not decided.
 - Endless asks for a name after every flight of 100 points or more; only on a new best was suggested.
 - Fake live-check rows of 22-24 December are still in `runlog` (one or two flights, distance 0): leave them out when counting, delete only after asking.

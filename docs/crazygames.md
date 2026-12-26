@@ -37,7 +37,8 @@ Tap to flap. Every tap also sends out a sonar ping that lights the cave for a mo
 
 The twist: the less you ping, the more you score. Stay quiet and your multiplier climbs up to x5. Tap for safety or fly blind for points.
 
-- Endless mode, plus a Daily cave that is the same for everyone for one day
+- Way home: 30 caves that start easy and get harder, with stars and crowns
+- A new Daily cave every day, the same for everyone, and an Endless mode
 - Leaderboard with arcade-style names, no account needed
 - Restart in one tap
 
@@ -88,4 +89,4 @@ screenshot, 2026-12-22):
 7. In their preview tool: start a run, die, retry, check mute, and check that the leaderboard loads. Save as a draft;
    submit from 10 Jan.
 
-To rebuild the zip: `npm run build:crazygames`.
+To rebuild the zip: `npm run build:crazygames` (last built and checked 2026-12-27, see `docs/portals.md`).

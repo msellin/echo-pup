@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 const serve = process.argv.includes('--serve');
 const icon = fs.readFileSync('art/icon.svg', 'utf8').trim();
 // Portal builds (PING_PORTAL=crazygames) load the portal's SDK and go to dist-<portal>/ with a zip for upload.
+// PING_PORTAL=portal: the same without any SDK, for Kongregate and as the base for Y8 (docs/portals.md).
 const portal = process.env.PING_PORTAL ?? '';
 const SDK_TAGS = { crazygames: '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>' };
 // Display font (Chakra Petch 600/700, SIL OFL, art/fonts/OFL.txt), subset to Basic Latin and inlined as data URLs:
@@ -28,7 +29,9 @@ const PWA = `<link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Echo Pup" />`;
-const page = template.replace('<!--PWA-->', () => (!portal && api === '' ? PWA : ''));
+// Portals allow no links to our own site: the share-preview and home-screen lines go (nobody shares a portal's inner page).
+const head = portal ? template.replace(/^.*https:\/\/echopup\.pages\.dev.*\n/gm, '') : template;
+const page = head.replace('<!--PWA-->', () => (!portal && api === '' ? PWA : ''));
 const opts = { entryPoints: ['src/main.ts'], bundle: true, format: 'iife', target: 'es2019', minify: !serve, define: { __ESCAPE_FROM__: JSON.stringify(process.env.PING_ESCAPE_FROM ?? ''), __API__: JSON.stringify(api), __TELEMETRY__: JSON.stringify(process.env.PING_TELEMETRY ?? 'on'), __PORTAL__: JSON.stringify(portal), __ADS__: JSON.stringify(process.env.PING_ADS ?? 'off') } };
 
 if (serve) {

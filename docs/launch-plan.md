@@ -1,6 +1,8 @@
 # Launch, platforms and earning (2026-12-23)
 A plan, nothing here is approved, posted or uploaded. Research by AI agents; "O" = page opened, "S" = search summary only. Hours and player numbers are estimates.
 
+**Newer, 2026-12-27: `docs/portals.md`** says which portals take the game (Newgrounds does not: AI rule).
+
 ## Order
 1. **Now: make a visit lead to another visit.** Group board after a run + one-tap invite + "Send it back"; lights-on crash; lit first visit. Count next-day return.
 2. **First web traction (from early January):** r/WebGames and r/playmygame (read their rules first), itch.io, then one Show HN when the first minute is clear.
