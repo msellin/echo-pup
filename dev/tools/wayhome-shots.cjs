@@ -11,7 +11,9 @@ const sizes = [[390, 844], [320, 568], [568, 320], [820, 1180], [1180, 820], [14
 const langs = ['en', 'et'].filter((l) => !onlyLang || l === onlyLang);
 fs.mkdirSync(out, { recursive: true });
 setTimeout(() => { console.error('timed out'); process.exit(2); }, 280000).unref();
-const SEEDS = [...fs.readFileSync(__dirname + '/../../src/wayhome-caves.ts', 'utf8').matchAll(/seed: (\d+)/g)].map((m) => m[1]);
+const CAVES = [...fs.readFileSync(__dirname + '/../../src/wayhome-caves.ts', 'utf8').matchAll(/seed: (\d+), m: (\d+), best: (\d+)/g)].map((c) => c.slice(1).map(Number)), SEEDS = CAVES.map((c) => c[0]);
+// Stars are also worked out from the best score, so a made-up cave needs a score that fits them: halfway is two stars, 75% three.
+const fit = (n, c) => (c.out ? { ...c, score: Math.round(CAVES[n - 1][1] + (c.stars === 3 ? 0.75 : 0.5) * (CAVES[n - 1][2] - CAVES[n - 1][1])) } : c);
 let failed = false;
 (async () => {
   const b = await chromium.launch({ executablePath: exe, headless: true });
@@ -67,7 +69,7 @@ let failed = false;
     const cave = () => p.evaluate(() => __ping.caveNo);
     const expect = async (k, what) => { if (!(await p.evaluate(what))) errs.push(k); };
     await p.addInitScript(() => localStorage.setItem('ping.name.v1', 'Margus')); // the name question has its own check (flock-shots.cjs)
-    const store = (caves) => p.evaluate((c) => localStorage.setItem('ping.wayhome.v3', JSON.stringify(c)), { caves: Object.fromEntries(Object.entries(caves).map(([n, c]) => [SEEDS[n - 1], c])), far: 1 });
+    const store = (caves) => p.evaluate((c) => localStorage.setItem('ping.wayhome.v3', JSON.stringify(c)), { caves: Object.fromEntries(Object.entries(caves).map(([n, c]) => [SEEDS[n - 1], fit(n, c)])), far: 1 });
     const done = (o = {}) => ({ score: 700, stars: 2, m: 300, out: true, skipped: false, crashes: 1, ...o });
 
     await p.goto(`http://localhost:${PORT}/?lang=${lang}`); await p.waitForTimeout(1200);

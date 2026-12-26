@@ -107,12 +107,12 @@ check(renamed.length === 1 && renamed[0].name === 'New' && renamed[0].points ===
 // A robot labelled late is filtered out by the query (bot = 0): without its row the others move up.
 check(points(field(3).slice(1)).join() === '14,10', 'after a robot is labelled');
 // Way home: star targets and progress (src/wayhome.ts), first the two real caves with their own crown, then 30 made-up caves.
-check(homeTargets(CAVES[0]).join() === '160,240,320,380' && homeTargets(CAVES[1]).join() === '170,260,350,400', `caves 1 and 2: ${homeTargets(CAVES[0])} ${homeTargets(CAVES[1])}`);
+check(homeTargets(CAVES[0]).join() === '150,240,320,380' && homeTargets(CAVES[1]).join() === '160,260,350,400', `caves 1 and 2: ${homeTargets(CAVES[0])} ${homeTargets(CAVES[1])}`);
 CAVES.splice(0, CAVES.length, ...Array.from({ length: 30 }, (_, i) => ({ seed: i, m: i < 5 ? 250 : 500, best: i < 5 ? 1250 : 2050 })));
-check(homeTargets(CAVES[0]).join() === '380,650,900,1150', `short cave targets: ${homeTargets(CAVES[0])}`);
-check(homeTargets({ seed: 99, m: 500, best: 2050 }).join() === '700,1120,1510,1900', `500 m targets: ${homeTargets({ seed: 99, m: 500, best: 2050 })}`);
+check(homeTargets(CAVES[0]).join() === '350,650,900,1150', `short cave targets: ${homeTargets(CAVES[0])}`);
+check(homeTargets({ seed: 99, m: 500, best: 2050 }).join() === '660,1120,1510,1900', `500 m targets: ${homeTargets({ seed: 99, m: 500, best: 2050 })}`);
 const three = homeTargets(CAVES[0]).slice(0, 3);
-check([[false, 2000], [true, 379], [true, 380], [true, 649], [true, 650], [true, 899], [true, 900]].map(([o, s]) => starsOut(o as boolean, s as number, three)).join() === '0,0,1,1,2,2,3', 'way home stars');
+check([[false, 2000], [true, 349], [true, 350], [true, 649], [true, 650], [true, 899], [true, 900]].map(([o, s]) => starsOut(o as boolean, s as number, three)).join() === '0,0,1,1,2,2,3', 'way home stars');
 const marks = [120, 349, 350, 600, 700, 1000, 1200].map((m) => homeMarks(m).join('+')).join();
 check(marks === ',,175,300,233+467,250+500+750,240+480+720+960', `checkpoints of a cave: ${marks}`);
 check([120, 199, 200, 1200].map(daylightM).join() === '40,40,80,80', 'daylight of a cave');
@@ -127,6 +127,17 @@ win(1, 1100);
 check(!canSkip(1) && opened(2) && currentCave() === 2 && nextCave(1) === 2 && caveLog(1).stars === 3, 'out opens the next');
 win(1, 300);
 check(caveLog(1).score === 1100 && caveLog(1).stars === 3, 'the best stays');
+{
+  // A best saved without a star, before the first target was lowered: it has the star now, and earned stars stay.
+  const c = CAVES[1];
+  const best = c.best;
+  win(2, 300); // first target 350
+  const before = caveLog(2).stars;
+  c.best = 650; // first target 290
+  const after = caveLog(2).stars;
+  c.best = best;
+  check(before === 0 && after === 1, `a lowered target gives its star: ${before} -> ${after}`);
+}
 for (const n of [2, 3, 4, 5]) win(n);
 crashes(6, 10);
 skipCave(6);

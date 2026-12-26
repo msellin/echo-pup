@@ -1,16 +1,23 @@
 # PAUSED on 2026-12-26 (read this first; older notes below are history)
 
 The owner paused development and is switching Claude accounts. Nothing is half-built: everything is committed, pushed and live at
-https://echopup.pages.dev (Worker version 36a41ad2). Say "continue" and read this section; do not build anything without the owner's yes.
+https://echopup.pages.dev (Worker version 5836529d). Say "continue" and read this section; do not build anything without the owner's yes.
 
 **Live since 25-26 December**
 - The flock in Way home (others by name, challenge links): `dev/active/flock-plan.md`.
 - Fine-tuning and gold / silver / bronze: `docs/tuning-2026-12-25.md`.
-- Way home stars 13 / 40 / 65 %, crown 90 % (caves 1 and 2: 380 and 400): `dev/active/stars-wayhome-plan.md`. Earned stars stay. The Daily is unchanged.
+- Way home stars 10 / 40 / 65 % (first star was 13 % until the evening of 26 December), crown 90 % (caves 1 and 2: 380 and 400): `dev/active/stars-wayhome-plan.md`. Earned stars stay. The Daily is unchanged.
 - "Pick a name", asked once after a win, before the next cave (`askNameOnce` in `src/groups.ts`).
 
+- Rounded boxes (hat, win sign, share poster) also draw in browsers from before 2022-2023 (`src/roundrect.ts`).
+
+**Play data read on 2026-12-26** (57 real players, 248 flights since 22 December; without the owner, tests and scripts)
+- The game itself is fine: 7 of 14 got out of the Daily, 4 of 30 Daily crashes were into a wall never lit. Players per day 39, 16, 2, 2, 4; 5 of 57 seen on a later day.
+- To watch: three iPhones at 30 frames a second or less on 26 December (one at 23): battery saver, or the Way home update of the 25th? `dev/tools/health.sh`.
+- Known, old: the Estonian button "Võta esimene täht" is cut a little at 820x1180 (Estonian is hidden).
+
 **Open, needs the owner's yes**
-- **itch.io is behind:** it has the version of 25 December, without the new stars, crowns and name question. `npm run build:itch`, then upload `dist/ping-itch.zip`
+- **itch.io is behind:** it has the version of 25 December, without the new stars, crowns, name question and the drawing fix. `npm run build:itch`, then upload `dist/ping-itch.zip`
   on the edit page (same file name replaces the old one; tick "This file will be played in the browser" again, Save), commit the zip.
 - The same star and crown spacing for the Daily (3,200 / 3,600 / 4,000, crown about 4,400), from a new cave day. Proposed, not decided.
 - Endless asks for a name after every flight of 100 points or more; only on a new best was suggested.

@@ -1,5 +1,6 @@
 import { setupUpdate } from './update';
 import './move'; // first: brings saved data from the old address before anything reads it
+import './roundrect';
 import { setupHelp } from './help';
 import { t, translatePage } from './i18n';
 import { CFG } from './config';

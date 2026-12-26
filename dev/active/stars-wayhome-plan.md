@@ -29,10 +29,12 @@ Order: 1. stars, released alone. 2. Way home with the same stars. Background: do
 - **Three stars, all from the score** (owner 2026-12-24: getting out alone gives none; "realistic, not too hard"): 3,200, 3,400 and 3,800,
   and a **crown at 4,450** (src/escape.ts). A crash gives none, a win can have none. From the cave of 25 December; earlier days keep their stars.
 - The crash card shows the checkpoints until the first way out. "Tap less, score more!", not "longer pauses".
-- **Way home stars:** target = length + share x (best - length), rounded to 10: 13%, 40% and 65% = the stars, 90% = crown (src/wayhome.ts); crown 380 in cave 1 and 400 in cave 2.
+- **Way home stars:** target = length + share x (best - length), rounded to 10: 10%, 40% and 65% = the stars, 90% = crown (src/wayhome.ts); crown 380 in cave 1 and 400 in cave 2.
   Until 25 Dec 2026 it was 26%, 52% and 93.5%: the third star came too easily and the crown hardly ever. The owner's rule: a good player gets the crown in about 50 flights.
   Tested with a score-minded simulated player whose timing errors (0.10-0.12 s) match the owner's flights in cave 1 and the best Daily scores, 8 players x 50 flights,
   14 of the caves 1-20: at 90% 74% get the crown within 50 (typical try 21, 23% within 5); at 85% 87% (try 8), at 93.5% 37%. Caves 25 and 30 are hard just to finish.
+  **First star 13% -> 10% (owner 2026-12-26):** real beginners fly out at about 10-11% (one: eight caves in a row, 3-20 points short each time). Of 18 first wins 3 had the
+  star at 13%, 15 at 10%. A saved best that reaches the new target gets its star at once (`caveLog`). A steady flight out now usually has one star.
   Only 3 other people had flown Way home by then: check again with real scores later. Earned stars are never taken back. The Daily keeps its numbers.
   Getting out opens the next cave whatever the stars.
 - The mark at the way out is a diamond (cave) and the word "Out" (crash card), never a star that looks earned.

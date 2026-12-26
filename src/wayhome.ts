@@ -4,7 +4,7 @@ import { read, write } from './stats';
 import { CAVES } from './wayhome-caves';
 
 /** Where the three stars and the crown sit between the cave's length (flying at x1) and its best score. */
-const SHARES = [0.13, 0.4, 0.65, 0.9];
+const SHARES = [0.1, 0.4, 0.65, 0.9];
 /** By seed: caves 1 and 2 are so short that one early tap costs too large a share, so their crowns sit a little lower. */
 const CROWN_AT: Record<number, number> = { 90864356: 380, 3756356887: 400 };
 export const homeTargets = (c: { seed: number; m: number; best: number }) =>
@@ -44,7 +44,12 @@ function load(): Saved {
 const all = () => mem ?? load();
 
 /** Caves are numbered from 1. */
-export const caveLog = (n: number): CaveLog => all().caves[CAVES[n - 1]?.seed] ?? NONE;
+export function caveLog(n: number): CaveLog {
+  const c = CAVES[n - 1];
+  const log = all().caves[c?.seed];
+  // Stars also from the saved best: when a target is lowered, a score that now reaches it has its star at once.
+  return log ? { ...log, stars: Math.max(log.stars, starsOut(log.out, log.score, homeTargets(c).slice(0, 3))) } : NONE;
+}
 function save(n: number, change: (was: CaveLog) => Partial<CaveLog>) {
   const s = load(); // another tab may have played meanwhile
   const was = caveLog(n);

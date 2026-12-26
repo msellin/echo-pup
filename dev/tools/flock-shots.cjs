@@ -51,7 +51,7 @@ const WAY = { me: { cave: 6, name: 'Margus' }, bats: [bat('Wwwwwwwwwwwwww', 9, f
   // A flight that ends now: `out` through the way out, else into the floor.
   const end = async (p, out) => { await p.waitForFunction(() => __ping.phase === 'run'); await p.evaluate((out) => { const g = __ping; if (out) { g.px = g.finishM * 20 - 2; g.escaped = true; g.score = 640; g.end(null); } else { g.score = 40; g.py = -100; } }, out); await p.waitForTimeout(2600); };
   const press = (p, q) => (w < 1400 ? p.locator(q).tap() : p.locator(q).click());
-  const caves = Object.fromEntries(SEEDS.slice(0, 5).map((s) => [s, { score: 300, stars: 2, m: 300, out: true, skipped: false, crashes: 3 }]));
+  const caves = Object.fromEntries(SEEDS.slice(0, 5).map((s) => [s, { score: [270, 290, 340, 370, 430][SEEDS.indexOf(s)], stars: 2, m: 300, out: true, skipped: false, crashes: 3 }]));
   const mine = { 'ping.wayhome.v3': { caves, far: 6 }, 'ping.name.v1': 'Margus', 'ping.way.seen.v1': 1 };
   await Promise.all([
     (async () => { // the start screen's news, the list, then a win with all lines
