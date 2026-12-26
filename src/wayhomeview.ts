@@ -79,7 +79,7 @@ export function setupCaveList(play: (n: number, e: MouseEvent) => void, askName:
     news.hidden = !news.textContent;
     const n = others()?.news;
     newsCave = n?.kind === 'beat' ? n.cave : currentCave(); // somebody got ahead: my next cave
-    nameBtn.textContent = t('Name your bat');
+    nameBtn.textContent = t('Pick a name');
     showOthers();
     newsSeen();
     void loadWay();

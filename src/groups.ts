@@ -5,7 +5,7 @@
 // external requests, so there Share copies text without our URL and no group UI is shown.
 import { dayLog } from './days';
 import { crowned, escapeRule } from './escape';
-import { type Dare, befriend, dare, flushFlights, loadWay, setDare, wayPost } from './way';
+import { type Dare, befriend, dare, flushFlights, loadWay, setDare, wayOn, wayPost } from './way';
 import { caveLog } from './wayhome';
 import { CAVES } from './wayhome-caves';
 import { LOCALE, t, withLang } from './i18n';
@@ -162,6 +162,10 @@ const CSS = `
 #gp label { display: block; margin-top: 10px; font-size: 14px; color: #9AA4AD; }
 #gp .err { color: #FF6B81; min-height: 1.2em; font-size: 14px; }
 #gp .link { display: flex; gap: 6px; } #gp .link input { flex: 1; min-width: 0; } #gp .link input[readonly] { font: 13px ui-monospace, Menlo, monospace; }
+/* The name question: on touch at the top, so the on-screen keyboard leaves its buttons free. */
+#gp h2 + .sub:has(+ .ask) { margin-right: 44px; } #gp .ask { margin-top: 10px; min-height: 48px; } #gp .ask + .err:empty { display: none; } #gp .ask ~ .row .go { flex: 1 0 100%; min-height: 50px; font-size: 18px; } #gp .ask ~ .row .no { flex: 1 0 100%; min-height: 44px; background: none; border-color: transparent; color: #C9D2D9; }
+@media (pointer: coarse) { #gp:has(.ask) { align-items: flex-start; padding-top: calc(12px + env(safe-area-inset-top)); } }
+@media (max-height: 380px) { #gp .ask ~ .row .go { flex: 2 0 0; min-height: 44px; } #gp .ask ~ .row .no { flex: 1 0 0; } }
 #gp .note { font-size: 13px; color: #9AA4AD; }
 #gt { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 4; display: none; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
   padding: 7px 14px; border-radius: 999px; font: 700 14px var(--font-display); color: #000; background: #FFF04D; box-shadow: 0 0 14px rgba(255,240,77,.55); text-align: center; pointer-events: none; }
@@ -422,26 +426,48 @@ async function openDare(id: string) {
 }
 /** "Put your name on your bat": others see it in Way home. `then` runs once there is a name. */
 const shows = (e: HTMLElement) => e.isConnected && panel.classList.contains('open');
-export function askName(then: () => void) {
+const ASKED = 'ping.way.asked.v1';
+let askedNow = false; // storage can be blocked: then once per visit
+/** Way home, once per device: no name yet, about to fly the next cave after getting out (src/main.ts). Both buttons fly on. */
+export function askNameOnce(then: () => void): boolean {
+  if (!wayOn || getName() || askedNow || read(ASKED)) return false;
+  askedNow = true;
+  write(ASKED, '1');
+  askName(then, true);
+  return true;
+}
+/** `flyOn`: "Not now" goes on too, and nothing waits for the server. */
+export function askName(then: () => void, flyOn = false) {
   if (getName()) return then();
-  openPanel(`<h2>${t('Name your bat')}</h2><p class="sub">${t('Others see this name in Way home and on the leaderboards.')}</p><label>${t('Your name')}</label>
-    <input class="pname" maxlength="14" autocomplete="nickname" placeholder="${t('Your name')}"><div class="err"></div><div class="row"><button class="go">${t('Save')}</button><button class="no">${t('Not now')}</button></div>`);
+  (document.activeElement as HTMLElement | null)?.blur(); // the win card's button must not take the next key
+  openPanel(`<h2>${t('Pick a name')}</h2><p class="sub">${t('Without one, others see you as "{name}".', { name: t('a bat with no name') })}</p>
+    <input class="pname ask" maxlength="14" autocomplete="nickname" enterkeyhint="go" aria-label="${t('Your name')}" placeholder="${t('Your name')}"><div class="err"></div><div class="row"><button class="go">${t(flyOn ? 'Save and fly on' : 'Save')}</button><button class="no">${t('Not now')}</button></div>`);
   const go = $in<HTMLButtonElement>('.go');
   const save = async () => {
     const name = takeName();
     if (!name || go.disabled) return;
     go.disabled = true;
     keepName(name);
-    await flushFlights();
-    await wayPost('/name', { name });
-    void loadWay();
+    const sent = flushFlights()
+      .then(() => wayPost('/name', { name }))
+      .then(() => void loadWay());
+    if (!flyOn) await sent;
     if (!shows(go)) return; // closed meanwhile
     closePanel();
     then();
   };
   $in('.go').addEventListener('click', save);
-  $in('.no').addEventListener('click', closePanel);
-  $in('.pname').addEventListener('keydown', (e) => (e as KeyboardEvent).key === 'Enter' && save());
+  $in('.no').addEventListener('click', () => {
+    closePanel();
+    if (flyOn) then();
+  });
+  const field = $in<HTMLInputElement>('.pname');
+  field.addEventListener('keydown', (e) => {
+    if (e.repeat && !field.value) e.preventDefault(); // the key that opened this is still down
+    else if (e.key === 'Enter') void save();
+  });
+  // A keyboard: ready to type. Never on touch, where the on-screen keyboard would cover the screen.
+  if (flyOn && matchMedia('(hover: hover) and (pointer: fine)').matches) setTimeout(() => field.focus());
 }
 /** Way home, after getting out: a link that opens this cave with my best score to beat. */
 export function shareCave(cave: number) {
@@ -643,6 +669,18 @@ export function setupGroups(g: Game, play: (e: MouseEvent) => void, playCave: (n
   banner.id = 'gt';
   document.body.append(panel, banner);
   panel.addEventListener('pointerdown', (e) => e.stopPropagation());
+  // "Next cave" opens the name question on touch down (askNameOnce): the end of that tap must not press or close it.
+  let pressedHere = false;
+  addEventListener('pointerdown', (e) => (pressedHere = panel.contains(e.target as Node)), true);
+  panel.addEventListener(
+    'click',
+    (e) => {
+      if (!e.detail || pressedHere) return; // detail 0: a key
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
   panel.addEventListener('click', (e) => e.target === panel && closePanel());
   // While a panel is open, keys belong to it (typing, Enter, Escape), never to the game: keys inside the panel stop
   // at the panel; stray keys (focus on the page) are stopped before the game's window listener sees them.

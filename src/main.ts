@@ -24,7 +24,7 @@ import { flushFlights, friendWaits, loadWay, newsLine, sendFlight, toBeat } from
 import { setupCaveList } from './wayhomeview';
 import { CAVES } from './wayhome-caves';
 import { CROWN, escapeRule } from './escape';
-import { askName, challengeTarget, groupsOpen, setupGroups, shareCave, shareRun } from './groups';
+import { askName, askNameOnce, challengeTarget, groupsOpen, setupGroups, shareCave, shareRun } from './groups';
 import { ICON } from './icons';
 import { fadeShow, layerExit } from './ui';
 import { setupDeathPanel } from './deathpanel';
@@ -175,6 +175,8 @@ function act(type: string, trusted: boolean, button = false) {
     return;
   }
   if (deathPanel.blocks(type, button)) return; // Submit or Don't submit first; a win waits for its button
+  // "Next cave" after a win, still without a name: asked once, between the two caves (src/groups.ts).
+  if (game.phase === 'dead' && game.mode === 'home' && game.escaped && game.queued && game.queued !== game.caveNo && askNameOnce(() => act(type, trusted, true))) return;
   const before = game.phase === 'run' ? game.taps.length : (handTaps = 0);
   game.inputType = trusted ? type : 'script';
   game.input();

@@ -77,10 +77,24 @@ const WAY = { me: { cave: 6, name: 'Margus' }, bats: [bat('Wwwwwwwwwwwwww', 9, f
       await p.evaluate(() => { const g = __ping; g.px = g.finishM * 20 - 2; g.escaped = true; g.score = 700; g.end(null); }); await p.waitForTimeout(2600); await shot(p, 'guestbeat'); await fits(p, 'guestbeat', '#dp .card'); await want(p, 'guestbeat', '#dp .won', /You beat Mari!/); await want(p, 'guestbeat', '#dp .again', /Send it back to Mari/);
       await press(p, '#dp .again'); await p.waitForTimeout(500); await shot(p, 'name'); await fits(p, 'name', '#gp .wb');
     })(),
+    (async () => { // first win, no name: asked once between two caves; both buttons fly on
+      const p = await page({}, '/'), at = () => p.evaluate(() => `${__ping.phase} ${__ping.caveNo} ${document.querySelector('#gp').classList.contains('open') ? 'asks' : 'quiet'}`);
+      const is = async (k, w2) => { await p.waitForTimeout(700); const s = await at(); if (s !== w2) bad.push(`${k}: ${s}, not ${w2}`); };
+      const next = async (k, w2) => { await press(p, '#dp .again'); await is(k, w2); };
+      const again = async () => { await p.evaluate(() => { localStorage.removeItem('ping.way.asked.v1'); }); await p.reload(); await p.waitForTimeout(1200); await press(p, '#mode [data-mode=home]'); }; // a new visit, not asked yet
+      const start = p.locator('#mode [data-mode=home]'); await (w < 1400 ? start.tap() : start.click()); await end(p, true); await p.waitForTimeout(900);
+      await next('ask', 'dead 1 asks'); await shot(p, 'ask'); await fits(p, 'ask', '#gp .wb'); await want(p, 'ask', '#gp h2', /^Pick a name$/);
+      await press(p, '#gp .go'); await is('ask empty', 'dead 1 asks');
+      await press(p, '#gp .x'); await is('ask closed', 'dead 1 quiet'); await next('ask only once', 'run 2 quiet');
+      await again(); await end(p, false); await p.waitForTimeout(900); await next('after a crash', 'run 2 quiet');
+      await end(p, true); await p.waitForTimeout(900); await next('ask 2', 'dead 2 asks'); await press(p, '#gp .no'); await is('not now', 'run 3 quiet');
+      await again(); await end(p, true); await p.waitForTimeout(900); await next('ask 3', 'dead 3 asks'); await p.locator('#gp .pname').fill('Mari'); await press(p, '#gp .go'); await is('saved', 'run 4 quiet');
+      if (!p.sent.some((s) => s.includes('/api/way/name') && s.includes('Mari'))) bad.push('the name was not sent'); await end(p, true); await p.waitForTimeout(900); await next('has a name', 'run 5 quiet');
+    })(),
     (async () => { // nobody else, no name yet: no empty boxes, and the name button
       const p = await page({ 'ping.wayhome.v3': mine['ping.wayhome.v3'] }, '/', { me: null, bats: [], far: null, news: null, now: 5 });
       await press(p, '#mode .caves'); await p.waitForTimeout(400); await shot(p, 'alone'); await fits(p, 'alone', '#wh .panel');
-      await want(p, 'alone', '#wh .far', /^\(hidden\)$/); await want(p, 'alone', '#wh .crowd', /^\(hidden\)$/); await want(p, 'alone', '#wh .name', /Name your bat/);
+      await want(p, 'alone', '#wh .far', /^\(hidden\)$/); await want(p, 'alone', '#wh .crowd', /^\(hidden\)$/); await want(p, 'alone', '#wh .name', /Pick a name/);
     })(),
   ].map((x) => x.catch((e) => bad.push(e.message.slice(0, 300)))));
   await b.close(); console.log(size, lang, bad.length ? 'FAIL ' + bad.join(' | ') : 'ok'); process.exit(bad.length ? 1 : 0);

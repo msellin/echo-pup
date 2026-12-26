@@ -6,6 +6,7 @@ Why and scores: docs/idea-workshop.md, last section. Every player sees at most 5
 - Flock: friends (challenge link, shared group; seen in the last 14 days) first, then strangers near you: two ahead, one beside, one behind. A stranger stays
   until 7 days without play or more than 5 caves apart. With few players, quiet bats stay where they last were.
 - List: small bats on the caves, names under it, "Furthest so far: Mari, cave 23." No name: "a bat with no name".
+- The name is asked once per device, between two caves: "Next cave" after a win, no name yet -> "Pick a name" (Save and fly on / Not now: both fly on; closing it goes back to the win card). Nothing is added to the win card. Until 26 Dec 2026 only the Daily asked, and 2 of 5 players had no name. The button in the list stays until there is a name.
 - After getting out, one line: "You passed Jaan. Next: Mari, 450." On return (start button and list): "Jaan beat your 640 in cave 8".
 - Challenge from the win card: a signed /c/ link with cave, score, name and the sender's public tag (never the player id). Opening it makes both friends.
   A cave the friend had not opened yet is a guest flight: it opens nothing. After 3 crashes: "Start from cave 1".

@@ -66,6 +66,7 @@ let failed = false;
     const getOut = async (score) => { await to(await p.evaluate(() => __ping.finishM - 4), score); await p.waitForFunction(() => __ping.escaped); await p.waitForTimeout(3000); };
     const cave = () => p.evaluate(() => __ping.caveNo);
     const expect = async (k, what) => { if (!(await p.evaluate(what))) errs.push(k); };
+    await p.addInitScript(() => localStorage.setItem('ping.name.v1', 'Margus')); // the name question has its own check (flock-shots.cjs)
     const store = (caves) => p.evaluate((c) => localStorage.setItem('ping.wayhome.v3', JSON.stringify(c)), { caves: Object.fromEntries(Object.entries(caves).map(([n, c]) => [SEEDS[n - 1], c])), far: 1 });
     const done = (o = {}) => ({ score: 700, stars: 2, m: 300, out: true, skipped: false, crashes: 1, ...o });
 
