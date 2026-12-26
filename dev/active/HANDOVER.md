@@ -1,3 +1,29 @@
+# PAUSED on 2026-12-26 (read this first; older notes below are history)
+
+The owner paused development and is switching Claude accounts. Nothing is half-built: everything is committed, pushed and live at
+https://echopup.pages.dev (Worker version 36a41ad2). Say "continue" and read this section; do not build anything without the owner's yes.
+
+**Live since 25-26 December**
+- The flock in Way home (others by name, challenge links): `dev/active/flock-plan.md`.
+- Fine-tuning and gold / silver / bronze: `docs/tuning-2026-12-25.md`.
+- Way home stars 13 / 40 / 65 %, crown 90 % (caves 1 and 2: 380 and 400): `dev/active/stars-wayhome-plan.md`. Earned stars stay. The Daily is unchanged.
+- "Pick a name", asked once after a win, before the next cave (`askNameOnce` in `src/groups.ts`).
+
+**Open, needs the owner's yes**
+- **itch.io is behind:** it has the version of 25 December, without the new stars, crowns and name question. `npm run build:itch`, then upload `dist/ping-itch.zip`
+  on the edit page (same file name replaces the old one; tick "This file will be played in the browser" again, Save), commit the zip.
+- The same star and crown spacing for the Daily (3,200 / 3,600 / 4,000, crown about 4,400), from a new cave day. Proposed, not decided.
+- Endless asks for a name after every flight of 100 points or more; only on a new best was suggested.
+- Fake live-check rows of 22-24 December are still in `runlog` (one or two flights, distance 0): leave them out when counting, delete only after asking.
+
+**To look at later**
+- On a real phone: the on-screen keyboard over "Pick a name", and the two changed sounds (waiting shimmer, lost multiplier).
+- About 1 January: do more Way home players have a name (2 of 5 had none on 26 December), and do real scores fit the stars and crowns?
+- After about 20 Way home players: the order of the caves. Winter theme switches itself off after 6 January. CrazyGames takes submissions again from 10 January.
+- Ideas, none approved: `docs/idea-workshop.md`.
+
+**On the new Claude account:** the code, `npx wrangler` sign-in and git are on this computer and do not depend on the Claude account. The old conversation is not needed.
+
 # State on 2026-12-23 (read this first)
 
 **2026-12-24: read `dev/active/stars-wayhome-plan.md` first.** Stars now come from the score (from the cave of 25 December); Way home is being built.
